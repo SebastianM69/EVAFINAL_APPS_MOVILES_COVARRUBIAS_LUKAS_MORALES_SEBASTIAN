@@ -1,0 +1,19 @@
+{
+  "expo": {
+    "name": "Agenda universitaria",
+    "slug": "agenda-universitaria",
+    "version": "0.1.0",
+    "scheme": "agendauniversitaria",
+    "userInterfaceStyle": "light",
+    "android": {
+      "package": "cl.agendauniversitaria.campus"
+    },
+    "ios": {
+      "bundleIdentifier": "cl.agendauniversitaria.campus"
+    },
+    "plugins": [
+      "expo-router",
+      "expo-font"
+    ]
+  }
+}

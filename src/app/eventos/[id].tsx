@@ -1,0 +1,70 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Text, View } from 'react-native';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { Summary } from '@/components/ActivityCard';
+import { Button, colors, Field, Message, Page, Request, s } from '@/components/ui';
+import { explain } from '@/data/client';
+import { getEvent, readAccount, removeDraft, updateEvent, type Detail } from '@/data/events';
+import { useUserId } from '@/data/session';
+import { actions, formatTime, status, type Account } from '@/events/model';
+import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
+
+export default function DetailRoute() {
+  const uid = useUserId();
+  const { id } = useLocalSearchParams<{ id: string }>();
+  const router = useRouter();
+  const query = useQuery(useCallback(() => Promise.all([getEvent(id), readAccount(uid)]), [id, uid]));
+  return <Page>
+    <Button label="Volver a la agenda" tone="plain" onPress={() => router.dismissTo('/')} />
+    <Request {...query}>
+      {query.data && <EventDetail item={query.data[0]} account={query.data[1]} reload={query.reload} />}
+    </Request>
+  </Page>;
+}
+
+export function EventDetail({ item, account, reload }: { item: Detail; account: Account; reload: () => void }) {
+  const router = useRouter();
+  const [confirming, setConfirming] = useState(false);
+  const [reason, setReason] = useState('');
+  const [missing, setMissing] = useState(false);
+  const request = useSubmit();
+  const now = useClock(useMemo(() => [item], [item]));
+  const allowed = actions(item, account, now);
+  function confirm() {
+    if (allowed.cancel && !reason.trim()) { setMissing(true); return; }
+    void request.submit(async () => {
+      if (allowed.remove) {
+        await removeDraft(item);
+        router.dismissTo('/');
+      } else if (allowed.cancel) {
+        await updateEvent(item, { estado: 'cancelado', motivo_cancelacion: reason.trim() });
+        reload();
+      }
+    });
+  }
+  return <>
+    <Text style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]} accessibilityLiveRegion="polite">
+      {item.estado === 'publicado' ? 'Publicado · ' : ''}{status(item, now)}
+    </Text>
+    <Summary item={item} />
+    {item.motivo_cancelacion && <View style={s.panel}>
+      <Text style={s.label}>Motivo de cancelación</Text><Text style={s.body}>{item.motivo_cancelacion}</Text>
+    </View>}
+    <View style={{ gap: 4 }}>
+      <Text style={s.body}>Organiza: {item.nombre_organizador}</Text>
+      <Text style={s.muted}>Actualizado el {formatTime(item.actualizado_en)} · Versión {item.version}</Text>
+    </View>
+    {allowed.edit && !confirming && <Button label={allowed.remove ? 'Editar o publicar' : 'Editar actividad'}
+      onPress={() => router.push({ pathname: '/editor', params: { id: item.id } })} />}
+    {(allowed.remove || allowed.cancel) && (confirming ? <View style={s.panel}>
+      <Text style={s.heading} accessibilityRole="header">{allowed.remove ? '¿Eliminar el borrador?' : '¿Cancelar la actividad?'}</Text>
+      <Text style={s.muted}>{allowed.remove ? 'Esta acción es definitiva.' : 'Se retirará del catálogo y conservarás la ficha.'}</Text>
+      {allowed.cancel && <Field label="Motivo de cancelación" multiline value={reason} editable={!request.pending}
+        onChangeText={text => { setReason(text); setMissing(false); }} error={missing ? 'Escribe el motivo de la cancelación.' : undefined} />}
+      <Button label={allowed.remove ? 'Confirmar eliminación' : 'Confirmar cancelación'} tone="danger" busy={request.pending} onPress={confirm} />
+      <Button label="Volver sin cambios" tone="secondary" disabled={request.pending} onPress={() => { setConfirming(false); request.clear(); }} />
+    </View> : <Button tone="danger" label={allowed.remove ? 'Eliminar borrador' : 'Cancelar actividad'} onPress={() => setConfirming(true)} />)}
+    {!!request.error && <Message>{explain(request.error)}</Message>}
+    <Button label="Actualizar ficha" tone="plain" onPress={reload} disabled={request.pending} />
+  </>;
+}
