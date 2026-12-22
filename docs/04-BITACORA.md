@@ -1,0 +1,72 @@
+# 04 · Bitácora de decisiones
+
+**22 de diciembre de 2026 · H01 terminado en local, pendiente de revisión del equipo**
+
+## Acuerdos vigentes
+
+- **Producto.** Actividades universitarias, talleres y charlas. Los organizadores habilitados publican. Los estudiantes se inscriben.
+- **Base.** Proyecto independiente, con TypeScript, React Native, Expo y el stack útil de EVA3. Reutilizar módulos solo cuando faciliten el trabajo y superen pruebas en el nuevo contexto.
+- **Evaluación.** Apuntar a los 100 puntos de la rúbrica adjunta, aplicando las aclaraciones posteriores del docente. Mantener un informe formal de seis páginas además del repositorio.
+- **Actualización docente.** Notificaciones en tiempo real y sincronización de datos en tiempo real quedan fuera de evaluación. El calendario recibe poco peso. El profesor aconseja una API REST autenticada con CRUD de eventos.
+- **Backend.** Supabase con Auth, PostgreSQL y API REST. Se conserva el stack móvil de EVA3 y se reemplazan los servicios Firebase de esa evaluación.
+- **Proceso.** Los resultados de cada hito se acreditan con pruebas de este proyecto. No se inicia H02 antes de la revisión de H01.
+- **D04 · Autorización docente.** El equipo confirmó que el profesor admite el stack propuesto para este examen. La justificación y los ejemplos se incorporaron al README.
+- **D09 · Habilitación de la cuenta.** Registro inicial como estudiante y habilitación de organizadores directamente en Supabase. La app móvil no incluye panel administrativo.
+- **D10 y D11 · Cupos y perfiles.** Aforo limitado y lista de espera. Un organizador puede inscribirse con su cuenta en actividades de otros organizadores.
+- **D12 · Oferta.** El primer turno dispone de una hora como máximo para aceptar. La app y el correo electrónico comunican la oferta. Al rechazar o vencer, se atiende el siguiente turno si sigue abierto el plazo.
+- **D13 y D14 · Horarios.** Inscripciones y retiros cierran 30 minutos antes del inicio. Desde ese momento hasta el término se registra asistencia por QR o lista manual.
+
+## Checkpoint H01
+
+**22-12-2026 · Agenda universitaria 0.1.0 · Detenido para revisión del equipo.** H01 está implementado y probado en local. H02 no se ha iniciado ni autorizado. El historial Git independiente comienza en `main` con la aplicación (`70f2908f2b`) y sus pruebas (`ff2694c882`). No se publicó la app ni se modificó EVA3.
+
+### Cómo retomar
+
+1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
+2. Revisar [Mis eventos](evidencias/h01/mis-eventos.png), [publicación](evidencias/h01/revision.png), [ficha de estudiante](evidencias/h01/ficha-estudiante.png) y [conflicto de edición](evidencias/h01/conflicto.png). Las [pruebas por caso](03-PLAN-PRUEBAS.md) explican qué se comprobó y qué sigue pendiente.
+3. Para una demostración interactiva, seguir el [arranque local](../README.md#ejecutar-h01-en-local). Metro, el emulador y los contenedores quedaron detenidos. Conservar los volúmenes y `.env.local`. No reiniciar la base ni sobrescribir las cuentas anteriores. Los talleres de las capturas eran datos de prueba y se retiraron; crear uno nuevo para la demostración.
+4. Revisar los límites de P07 y decidir si se requieren ajustes en H01. Esperar aprobación explícita antes de abordar [H02](08-PLAN-DESARROLLO.md). No hay reservas, correo de ofertas ni asistencia implementados.
+
+**Mensaje para la próxima sesión:**
+
+> Retoma Agenda universitaria desde el checkpoint H01 de `docs/04-BITACORA.md`. Lee `AGENTS.md` y el README. Contrasta el estado actual con las evidencias y muéstrame los avances para revisión. No inicies H02 sin mi autorización.
+
+### Estado de los hitos
+
+| Hito | Estado | Próxima comprobación |
+|---|---|---|
+| H01 · Acceso y CRUD | Implementado y probado en Android y Supabase local | Revisión del equipo antes de autorizar H02 |
+| H02 · Inscripción y espera | Especificado | Prueba de última plaza, reloj de oferta y correo local |
+| H03 · Asistencia | Especificado | Control por QR y lista con un único registro |
+| H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
+| H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
+| H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
+
+Mailpit recibió el correo de recuperación de una cuenta sintética. Esto no acredita el correo de ofertas de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.
+
+## Entrega local H01
+
+- **Acceso y rutas.** [Navegación protegida](../src/app/_layout.tsx), [registro, sesión y recuperación](../src/app/acceso.tsx), [catálogo](../src/app/index.tsx), [ficha](../src/app/eventos/%5Bid%5D.tsx) y [editor](../src/app/editor.tsx). [Formulario](../src/components/EventForm.tsx), [tarjetas](../src/components/ActivityCard.tsx), [reglas de horario y propietario](../src/events/model.ts) y [consultas](../src/hooks/useRequest.ts).
+- **Servicios.** [Cliente local](../src/data/client.ts), [sesión en memoria](../src/data/session.ts), [CRUD y versiones](../src/data/events.ts), [migración de perfiles, permisos y eventos](../supabase/migrations/20261221000000_acceso_y_eventos.sql) y [scripts de preparación y prueba](../scripts/). Solo la administración local habilita organizadores. La app no recibe una clave privilegiada.
+- **Pruebas.** Instalación limpia con `npm ci`, dependencias compatibles, Expo Doctor 20/20, tipos y lint sin errores, dos archivos Jest con 27/27 pruebas y pgTAP 100/100. REST aprobado en P01, P03, P10, P11 y P15 para el alcance del hito. [Resultados](evidencias/h01/verificacion.txt) y [extractos HTTP](evidencias/h01/rest.txt). Se retiraron los datos sintéticos de las pruebas sin eliminar las cuentas de demostración previas.
+- **Android.** Exportación Hermes y APK debug `cl.agendauniversitaria.campus` 0.1.0 x86_64 instalada en el AVD AgendaH01, Android 16 (36.1). Se comprobó el flujo con la APK y se usó Expo Go 58.0.7 como segunda sesión. El binario debug carga el JavaScript de Metro; su SHA-256 no identifica por sí solo ese código. No es una compilación de distribución.
+- **Límites.** P07 parcial. No se evaluaron iOS, teléfono físico, persistencia al reiniciar, recuperación sin red ni rendimiento. Se detuvieron Metro, el AVD y los contenedores de la prueba. Los volúmenes locales se conservaron.
+
+### Diagnóstico y correcciones
+
+| Observación | Corrección y evidencia |
+|---|---|
+| Al pulsar Actualizar, una respuesta inmediata del perfil podía dejar la lista vacía sin repetir la consulta. En Expo Go, tras el registro, la ruta se veía pero no había comenzado la consulta inicial. | El [hook](../src/hooks/useRequest.ts) observa el foco de la ruta y distingue los intentos de carga, incluso cuando la respuesta es inmediata. Las [pruebas de pantalla](../tests/screens.test.tsx) cubren foco, revocación, actualización y respuestas tardías. El emulador mostró el catálogo, la nueva sala y la retirada de la gestión. |
+| Ninja 1.10.2 rechazó una ruta de objeto de 262 caracteres durante `buildCMakeDebug`. | Compilación en directorio corto con `-Pexpo.android.cmakeObjectPathMax=240`. Gradle 9.4.1 terminó correctamente; no se cambió la configuración del sistema. |
+| El cliente debug recibió HTTP 403 al buscar Metro en `10.0.2.2:8081`. | Con puertos ADB invertidos y Metro en localhost se configuró `127.0.0.1:8081` en el menú de desarrollo. La APK abrió el acceso en frío. |
+
+## Registro de avances
+
+| Fecha | Decisión o cambio | Requisito | Evidencia documental | Estado |
+|---|---|---|---|---|
+| 21-12-2026 | Revisión de la pauta y de EVA3 | R1–R9 | Documentos 01 a 05 | Matriz preparada |
+| 21-12-2026 | Aviso docente y elección de Supabase | F02, F04–F06, F09, F16 | Documentos 01, 02, 03 y 06 | Prioridades actualizadas |
+| 21-12-2026 | D04 · Autorización para el examen | R1–R3 | [README](../README.md) y guion del informe | Justificación con ejemplos redactada |
+| 21-12-2026 | D09 · Alta y habilitación | F10, F13 | Plan de pruebas y contrato REST | Modelo aprobado, implementación pendiente |
+| 21-12-2026 | D10–D14 · Cupos, perfiles, oferta y asistencia | F01, F10, F14, F16 | Documentos 06, 07 y 08. Casos P18 a P25 | Acuerdos registrados, pruebas pendientes |
+| 22-12-2026 | H01 · Acceso, catálogo, gestión de talleres y permisos | F01, F07, F10, F13, F15 y F16 · R1, R2, R4–R6 y R8 | [P01, P03, P07, P10, P11, P15 y P17](03-PLAN-PRUEBAS.md) | Alcance local comprobado; revisión del equipo pendiente |

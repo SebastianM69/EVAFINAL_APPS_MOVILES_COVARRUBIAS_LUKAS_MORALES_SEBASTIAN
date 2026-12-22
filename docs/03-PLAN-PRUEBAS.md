@@ -1,0 +1,93 @@
+# 03 · Plan de pruebas y evidencias
+
+**Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
+
+## Resultados de H01 · 22 de diciembre de 2026
+
+Versión local 0.1.0. Las pruebas se ejecutaron antes de inicializar Git. La aplicación y sus pruebas quedaron registradas en `70f2908f2b` y `ff2694c882`, respectivamente. [Arranque y comandos](../README.md) · [Pruebas automatizadas y compilación](evidencias/h01/verificacion.txt) · [Respuestas REST](evidencias/h01/rest.txt). Las capturas proceden del emulador Android 16, API 36.1, x86_64, 900 × 2000 px, 400 dpi. Cuentas y talleres sintéticos. Se distinguieron los dobles de [Jest](../tests/screens.test.tsx) de la [base real local](../supabase/tests/database/acceso_y_eventos.test.sql) y las [peticiones HTTP](../scripts/rest.mjs).
+
+| Caso y alcance | Resultado observado |
+|---|---|
+| P01 · Aprobado en H01 | En la APK, [formulario](evidencias/h01/formulario.png) de «Git en equipo»: el [31 de febrero](evidencias/h01/fecha-invalida.png) no produjo un alta. Tras corregir al 15/03/2027, [revisar](evidencias/h01/revision.png) todavía no escribió datos. Al confirmar apareció [una publicación](evidencias/h01/publicado.png) con 20 plazas. Cancelar sin motivo no cambió la fila. [Cancelar con motivo](evidencias/h01/cancelado.png) preservó la versión 4 en el historial y retiró el taller del catálogo. REST cubrió también una charla. |
+| P03 · Aprobado | En la APK se creó [Encuentro de aula](evidencias/h01/borrador.png), se cambió B-204 por [B-305](evidencias/h01/borrador-editado.png) y se confirmó la [eliminación](evidencias/h01/eliminado.png). Se comprobó la ausencia en PostgreSQL. La prueba REST independiente registró POST 201, GET 200, PATCH 200, DELETE 200 y GET 200 con `[]`. |
+| P07 · Parcial | Se revisaron [acceso](evidencias/h01/acceso.png), [agenda](evidencias/h01/agenda.png), [filtros sin resultados](evidencias/h01/filtros.png), formulario, ficha, foco y mensajes. Véanse los límites de accesibilidad debajo. |
+| P10 · Aprobado en línea | Otra sesión del titular cambió B-204 a B-305, versión 3. Al guardar B-303 desde la versión 2 se conservó la [edición en conflicto](evidencias/h01/conflicto.png). Solo al descartar se mostró la [versión vigente](evidencias/h01/version-vigente.png). En Expo Go el catálogo pasó de B-204 a B-305 al pulsar **Actualizar**. |
+| P11 · Aprobado para acceso y roles | [Alta como estudiante](evidencias/h01/alta.png), habilitación externa, [gestión propia](evidencias/h01/mis-eventos.png), revocación y actualización sin salir. Se cerró sesión, se ingresó con otra cuenta y se recuperó el acceso con un correo recibido en Mailpit. La nueva contraseña permitió entrar. Los ajustes de preferencias y la función premium de usuario no forman parte de H01. |
+| P15 · Aprobado para eventos y perfiles | Una estudiante vio la [ficha sin gestión](evidencias/h01/ficha-estudiante.png). Su PATCH directo devolvió HTTP 200 con `[]` y no cambió B-204. También se rechazaron cambios del organizador ajeno y anónimo, incluso sin filtros. La cuenta premium sin habilitación no publicó. Al [revocar durante el guardado](evidencias/h01/permiso-retirado.png) no hubo alta, se conservó el título y al rehabilitar se guardó un solo borrador. No se probaron inscripciones. |
+| P17 · Diagnóstico Android | Se reprodujo una [espera al acceder](evidencias/h01/espera.png) en Expo Go y se comprobó su corrección en Expo Go y la APK. La [bitácora](04-BITACORA.md) recoge además la compilación y la conexión a Metro. |
+
+### Alcance de accesibilidad
+
+- Con el texto al 135 %, la [tarjeta](evidencias/h01/teclado.png) situó la fecha encima de los datos. Tab recorrió Cerrar sesión, Buscar y filtrar, Actualizar y la tarjeta. Enter abrió la [ficha ampliada](evidencias/h01/ficha-ampliada.png) y permitió volver. Al variar la escala con la app abierta, Android recreó la actividad y volvió al catálogo. Después de buscar, el teclado virtual Gboard pudo reaparecer con Tab. No se certifica el recorrido completo con teclado físico.
+- TalkBack 16.0.0.777931756: se observó [foco de accesibilidad en la ficha](evidencias/h01/talkback.png). No se verificó la locución ni una tarea completa sin vista. Se restauraron la escala y los servicios de accesibilidad del emulador.
+- Contraste calculado por luminancia relativa sRGB a partir de los [colores de la interfaz](../src/components/ui.tsx): texto principal sobre fondo 13,62:1, texto secundario 6,46:1, texto blanco sobre botón azul 7,51:1, error sobre fondo 6,49:1 y borde del campo sobre fondo 3,39:1. Es una muestra de estados, no una certificación WCAG.
+
+Los casos no enumerados siguen pendientes. El reintento de publicación tras un fallo de red se cubrió con dobles en Jest. En el emulador, quitar el túnel de ADB no impidió la publicación; esa maniobra no acredita desconexión. P09 y P13 siguen sin ejecutar. No hay validación en iOS ni dispositivo físico.
+
+## Demostración propuesta
+
+Un organizador habilitado crea el taller «Introducción a Git» en la sala B‑204 y lo publica. Una estudiante lo encuentra, se inscribe y lo ve en su agenda. Un retiro permite comprobar el aviso de oferta en la app y el buzón de prueba. El organizador cambia la sala a B‑305 y la estudiante comprueba el cambio al actualizar la app. El titular registra asistencia mediante QR y manualmente. Para demostrar cancelación y eliminación se utilizan otras dos actividades, una publicada y un borrador. Ver el [ejemplo con reloj y cupos](07-FLUJO-EVENTOS.md).
+
+Esta historia permite mostrar el valor de la app en pocos minutos. El escenario de pérdida de red se ejecuta aparte para poder observar qué datos permanecen locales y cuándo se publican. Los nombres de salas y de personas son datos sintéticos.
+
+## Orden de comprobación propuesto
+
+1. **Contrato REST.** Preparar dos cuentas organizadoras, una estudiante y una sesión anónima de prueba. Verificar acceso, CRUD, reglas por fila y que ninguna cuenta se pueda habilitar a sí misma.
+2. **Recorrido mínimo.** Iniciar sesión, crear un taller, publicarlo, inscribirse con otra cuenta, cambiar la sala y comprobar el resultado al actualizar.
+3. **Resistencia a fallos.** Cortar la red, cerrar la app, reconectar y gestionar cambios concurrentes. Reintentar sin duplicar eventos ni inscripciones.
+4. **Experiencia completa.** Cubrir periféricos, información externa, difusión, preferencias, acceso premium y accesibilidad. Medir las consultas. Validar por separado recordatorios locales y calendario de alcance acotado.
+5. **Cierre.** Repetir la demostración desde una instalación limpia. Verificar los enlaces de la entrega, el informe y la trazabilidad de R1 a R9.
+
+## Casos reproducibles
+
+| Caso | Ejecución | Resultado esperado y evidencia |
+|---|---|---|
+| P01 · Gestión | Con cuenta de organizador habilitado, crear una charla con fecha inválida, corregirla, guardarla, modificar la sala y cancelarla. | Mensaje comprensible, una sola alta, cambios visibles, cancelación inequívoca y regreso a la agenda. Capturas y prueba del formulario. |
+| P02 · Asistencia | Una cuenta de estudiante se inscribe dos veces, retira su inscripción y consulta una actividad cancelada. | Como máximo una inscripción activa por cuenta y evento. Rechazo coherente después de la cancelación. Conservar llamadas y conteos saneados. |
+| P03 · CRUD REST | Con una sesión organizadora, crear un borrador, obtenerlo, editar un campo y eliminarlo. Buscar otra vez el identificador. | Registrar POST, GET, PATCH y DELETE con filtros exactos. Comprobar los datos en cada respuesta y la ausencia final con una cuenta habilitada. Conservar evidencia sin tokens. |
+| P04 · Recordatorio local | Programar un aviso en el teléfono. Cambiar hora o zona y cancelar el evento. Repetir con permiso rechazado. | Tras actualizar el evento, queda un único recordatorio vigente o ninguno según corresponda. Usar reloj de prueba y validar en el dispositivo. |
+| P05 · Añadir al calendario | Elegir un calendario autorizado, añadir el taller, cambiar la sala y actualizar la misma entrada desde la app. Repetir sin permiso. | Confirmar una sola entrada, fecha y lugar correctos. Registrar dispositivo y calendario probados. Si el permiso falla, conservar la inscripción. |
+| P06 · Importar del calendario | Seleccionar una entrada, importarla dos veces y repetir con un evento de día completo. | Una sola copia personal sin publicación institucional ni cambio de fecha. Automatizar la correspondencia de datos y comprobar un caso real. |
+| P07 · Accesibilidad | Recorrer agenda, detalle, inscripción y formulario con lector, teclado y texto aumentado. Ejecutar antes y después de los cambios visuales. | Registrar orden de foco, etiquetas, contraste, mensajes de error y acciones operables. Conservar las mediciones, hallazgos y resolución por plataforma. |
+| P08 · Usabilidad | Pedir a participantes que encuentren un taller, se inscriban e identifiquen un cambio de sala sin instrucciones de navegación. | Anotar tiempo, éxito, errores y ayudas. Priorizar una mejora a partir de lo observado y repetir la tarea. Separar sesiones reales de pruebas internas. |
+| P09 · Sin conexión | Con sesión de organizador habilitado, desconectar, crear o editar una actividad propia, cerrar, abrir y reconectar dos veces. | Persistencia tras reinicio, estado pendiente explícito y un solo cambio remoto confirmado. Conservar captura de ambos estados y conteo remoto. |
+| P10 · Actualización y conflictos | Abrir una actividad, cambiarla con otra sesión autorizada y actualizar la agenda manualmente. Intentar guardar después una edición desactualizada. | La consulta devuelve la última versión. La edición antigua exige resolver el conflicto. No se espera propagación instantánea. |
+| P11 · Acceso y perfil | Registrar una cuenta y verificar su perfil inicial de estudiante. Habilitarla en Supabase, actualizar su sesión, publicar un evento propio, revocar el permiso y repetir. Probar preferencias, acceso sin sesión, cambio de usuario y premium por separado. | Solo la cuenta habilitada puede publicar. Al revocar, la siguiente operación remota deberá rechazarse. El cambio de cuenta aísla los datos privados. |
+| P12 · API externa | Consultar ubicación y sugerencias. Repetir con respuesta vacía, inválida, lenta, límite de peticiones y error transitorio. | Validación del contrato, estados comprensibles, reintentos limitados y acceso a información ya guardada cuando corresponda. Adjuntar una respuesta real anonimizada. |
+| P13 · Rendimiento | Medir el mismo recorrido antes y después de una mejora. Comparar primera carga y repetición por separado. | Datos brutos, mediana, peticiones y explicación de resultados. Si no mejora, registrarlo y revisar la hipótesis. |
+| P14 · Compartir | Elegir un destino social real con datos sintéticos. Inspeccionar la previsualización y cancelar. Verificar entrega de prueba solo en un destino autorizado. | Conservar título, fecha y enlace permitidos. Excluir listas de asistentes, identificadores privados, credenciales y códigos personales. Distinguir apertura del selector y publicación. |
+| P15 · Seguridad | Ejecutar pruebas de políticas de PostgreSQL y peticiones REST directas en un entorno de prueba. Intentar publicar como estudiante, con y sin premium, cambiar el rol propio, editar un evento ajeno o inscribir a otra persona. | Verificar datos protegidos intactos y repetir cada operación con un usuario legítimo. Comprobar filas afectadas además del estado HTTP. |
+| P16 · Periféricos | Probar la ubicación por GPS y la cámara para leer el QR personal de un inscrito. Probar permiso concedido, rechazo, revocación, espera agotada y lectura repetida. | Medir respuesta, evitar lecturas dobles y confirmar que se puede completar el flujo sin permiso mediante entrada manual. |
+| P17 · Depuración | Registrar versión de emulador o dispositivo, compilación, pasos de reproducción, error, causa y corrección. Repetir el escenario en las plataformas de entrega. | Informe de regresión con resultado por plataforma. Un binario compilado no demuestra una prueba funcional superada. |
+| P18 · Última plaza | Solicitar simultáneamente el único cupo desde dos sesiones distintas que admiten espera. Reintentar la ganadora. | Una confirmación, una persona en espera y ningún duplicado. Confirmadas más reservas vigentes no exceden el aforo. |
+| P19 · Oferta por orden | Liberar un cupo con dos personas esperando. Intentar tomarlo desde una tercera cuenta. Aceptar dos veces como primer turno. | La oferta reserva la plaza. Solo su titular puede aceptarla. Queda una inscripción confirmada y un QR vigente. |
+| P20 · Vencimiento | Con reloj de prueba, emitir a las 16:10 para un taller de las 18:00. Probar aceptación a las 17:09:59 y en un caso independiente a las 17:10. Repetir con rechazo. | El primer intento en plazo se admite. Al vencer o rechazar se ofrece al siguiente. El nuevo vencimiento no pasa de las 17:30. |
+| P21 · Frontera | Antes y exactamente a las 17:30 intentar inscripción, retiro, aceptación y control en un taller de las 18:00. Intentar control exactamente a las 19:30, hora de fin. | A las 17:30 solo se habilita el control. A las 19:30 se cierra también el control. Una oferta no confirmada queda sin plaza. |
+| P22 · QR y lista | Escanear dos veces un QR correcto, repetir por lista y probar otra persona sin cámara. | Una marca por persona, conservando autor, hora y método iniciales. No contar dos veces. |
+| P23 · Control inválido | Intentar marcar con otro organizador, QR de evento ajeno, inscripción retirada, oferta sin aceptar o actividad cancelada. | Ninguna marca nueva. La vía manual exige los mismos permisos y horario. |
+| P24 · Aviso y correo | Verificar el aviso al actualizar la agenda y el mensaje en buzón local. Simular fallo, reintento, duplicación y demora después del vencimiento. | Una oferta y un mensaje lógico por destinatario. El fallo de correo no altera el plazo. Descartar envíos pendientes obsoletos y proteger datos personales. |
+| P25 · Cambios | Inscribir a un organizador en evento ajeno y luego en el propio. Reducir aforo por debajo de la ocupación, ampliarlo y cancelar con fila activa. | Solo se admite la inscripción ajena. Se rechaza la reducción inválida. Una ampliación atiende la fila. Una cancelación invalida ofertas y QR sin ofrecer nuevas plazas. |
+
+## Casos de autorización que deben comprobarse por separado
+
+- El registro normal crea un estudiante incluso si se intenta enviar un rol como dato de perfil. El cliente móvil carece de panel de administración y de permisos para modificar habilitaciones.
+- Un organizador habilitado publica un taller y una estudiante lo consulta y se inscribe.
+- Una estudiante intenta publicar y cambiar la sala de un taller desde un cliente de pruebas sin pasar por la UI. El servicio rechaza la operación incluso si la cuenta es premium.
+- Un segundo organizador intenta modificar o cancelar un taller ajeno. Verificar la política de propiedad acordada.
+- Una estudiante importa una actividad personal. Verificar que no aparezca en el catálogo común ni modifique el original de otro organizador.
+- Un organizador guarda un borrador sin red. Se le retira la autorización y se reconecta tras actualizar su sesión. La publicación debe rechazarse y se conserva el borrador con una explicación.
+
+## Cómo medir sin sesgar el resultado
+
+**Ejemplo para R9.** Cargar la agenda con un conjunto fijo de eventos de prueba. Comparar una consulta inicial que descarga todos los campos permitidos con una proyección de los campos necesarios en la lista. Mantener los mismos identificadores, orden, límite, caché, condiciones de red y dispositivo. Medir por separado el primer acceso y la reapertura. Ejecutar cinco repeticiones por condición como protocolo interno y conservar las mediciones. Comprobar que la ficha completa sigue disponible y que actualizar muestra un cambio de sala.
+
+| Versión | Condición | Repeticiones | Mediana hasta contenido útil | Peticiones y bytes | Datos correctos |
+|---|---|---:|---|---|---|
+| Base | Primera carga y reapertura, por separado | 0 | Sin medir | Sin medir | Pendiente |
+| Optimizada | Mismas condiciones | 0 | Sin medir | Sin medir | Pendiente |
+
+## Registro de resultados
+
+Cada ejecución debe identificar caso, fecha, commit, plataforma, versión, entorno, datos sintéticos, pasos, resultado esperado, observación real y enlace a la evidencia. Usar los estados pendiente, aprobado, fallido o bloqueado. Para un bloqueo, indicar causa e impacto. Separar pruebas unitarias con dobles, Supabase local y servicios externos reales.
+
+Ejecutar en cada cambio las pruebas rápidas de tipos, estilo, lógica y reglas pertinentes. Ampliar las pruebas de dispositivo cuando un recorrido corto sea reproducible. Conservar resultados por separado para que una falla en un entorno no oculte los casos correctos. Ocultar credenciales, tokens y datos personales antes de publicar capturas o registros.

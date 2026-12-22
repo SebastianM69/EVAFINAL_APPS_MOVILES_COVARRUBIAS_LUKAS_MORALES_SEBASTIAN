@@ -1,0 +1,139 @@
+Extractos de npm run test:rest · Supabase local · H01
+Datos sintéticos. UUID sustituidos por alias consistentes, sin cabeceras ni tráfico de Auth.
+
+H01 · Supabase local uuid-1 2026-12-22T11:49:45.563Z win32 v24.19.0
+
+P03 · POST, GET, PATCH, DELETE y GET final con la misma sesión habilitada
+titular POST /rest/v1/eventos → HTTP 201
+  envío: {"id":"uuid-2","titulo":"Introducción a Git","lugar":"B-204"}
+  representación y BD: [{"id":"uuid-2","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":null,"descripcion":null,"inicio":null,"fin":null,"zona":"America/Santiago","sede":null,"lugar":"B-204","aforo":null,"estado":"borrador","motivo_cancelacion":null,"version":1,"actualizado_en":"2026-12-22T11:49:49.725052+00:00"}]
+titular GET /rest/v1/eventos?id=eq.uuid-2 → HTTP 200
+  representación: [{"id":"uuid-2","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":null,"descripcion":null,"inicio":null,"fin":null,"zona":"America/Santiago","sede":null,"lugar":"B-204","aforo":null,"estado":"borrador","motivo_cancelacion":null,"version":1,"actualizado_en":"2026-12-22T11:49:49.725052+00:00"}]
+titular PATCH /rest/v1/eventos?id=eq.uuid-2&version=eq.1 → HTTP 200
+  envío: {"lugar":"B-305"}
+  representación y BD: [{"id":"uuid-2","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":null,"descripcion":null,"inicio":null,"fin":null,"zona":"America/Santiago","sede":null,"lugar":"B-305","aforo":null,"estado":"borrador","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:49:49.91217+00:00"}]
+titular DELETE /rest/v1/eventos?id=eq.uuid-2&estado=eq.borrador&version=eq.2 → HTTP 200
+  representación: [{"id":"uuid-2","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":null,"descripcion":null,"inicio":null,"fin":null,"zona":"America/Santiago","sede":null,"lugar":"B-305","aforo":null,"estado":"borrador","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:49:49.91217+00:00"}]
+titular GET /rest/v1/eventos?id=eq.uuid-2 → HTTP 200
+  representación: []
+P03 OK · ausencia confirmada en PostgreSQL
+
+P01 · Fecha inválida, corrección con el mismo id, publicación y cancelación
+titular POST /rest/v1/eventos → HTTP 400 23514
+  envío: {"titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T11:49:45+00:00","sede":"Campus Central","lugar":"B-204","aforo":20,"id":"uuid-4"}
+  validación: 23514; BD sin alta
+titular POST /rest/v1/eventos → HTTP 201
+  envío: {"titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","sede":"Campus Central","lugar":"B-204","aforo":20,"id":"uuid-4"}
+  representación y BD: [{"id":"uuid-4","organizador_id":"uuid-3","titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-204","aforo":20,"estado":"borrador","motivo_cancelacion":null,"version":1,"actualizado_en":"2026-12-22T11:49:50.345521+00:00"}]
+titular POST /rest/v1/eventos → HTTP 409 23505
+  envío: {"titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","sede":"Campus Central","lugar":"B-204","aforo":20,"id":"uuid-4"}
+  duplicado: 23505; BD intacta
+titular PATCH /rest/v1/eventos?id=eq.uuid-4&version=eq.1 → HTTP 200
+  envío: {"estado":"publicado"}
+  representación y BD: [{"id":"uuid-4","organizador_id":"uuid-3","titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-204","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:49:50.642537+00:00"}]
+titular PATCH /rest/v1/eventos?id=eq.uuid-4&version=eq.2 → HTTP 200
+  envío: {"lugar":"B-305"}
+  representación y BD: [{"id":"uuid-4","organizador_id":"uuid-3","titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":3,"actualizado_en":"2026-12-22T11:49:50.77761+00:00"}]
+estudiante GET /rest/v1/eventos?id=eq.uuid-4 → HTTP 200
+  representación: [{"id":"uuid-4","organizador_id":"uuid-3","titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":3,"actualizado_en":"2026-12-22T11:49:50.77761+00:00"}]
+
+titular DELETE /rest/v1/eventos?id=eq.uuid-4 → HTTP 200
+  sin filas: []; BD intacta
+titular PATCH /rest/v1/eventos?id=eq.uuid-4&version=eq.3 → HTTP 200
+  envío: {"estado":"cancelado","motivo_cancelacion":"Sala no disponible"}
+  representación y BD: [{"id":"uuid-4","organizador_id":"uuid-3","titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"cancelado","motivo_cancelacion":"Sala no disponible","version":4,"actualizado_en":"2026-12-22T11:49:52.052915+00:00"}]
+titular GET /rest/v1/eventos?id=eq.uuid-4 → HTTP 200
+  representación: [{"id":"uuid-4","organizador_id":"uuid-3","titulo":"Charla de datos","tipo":"charla","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"cancelado","motivo_cancelacion":"Sala no disponible","version":4,"actualizado_en":"2026-12-22T11:49:52.052915+00:00"}]
+estudiante GET /rest/v1/eventos?id=eq.uuid-4 → HTTP 200
+  representación: []
+titular PATCH /rest/v1/eventos?id=eq.uuid-4&version=eq.4 → HTTP 400 23514
+  envío: {"estado":"publicado"}
+  validación: 23514; BD intacta
+titular DELETE /rest/v1/eventos?id=eq.uuid-4 → HTTP 200
+  sin filas: []; BD intacta
+P01 OK · parte REST
+
+P11/P15 · Sesiones ordinarias, propiedad y cambio de cuenta
+otro GET /rest/v1/eventos?id=eq.uuid-5 → HTTP 200
+  representación: []
+otro GET /rest/v1/eventos?id=eq.uuid-6&select=*,nombre_organizador → HTTP 200
+  representación: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-204","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:49:56.446787+00:00","nombre_organizador":"Alex"}]
+otro PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.2 → HTTP 200
+  envío: {"lugar":"C-001"}
+  sin filas: []; BD intacta
+otro PATCH /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  envío: {"estado":"cancelado","motivo_cancelacion":"Sala no disponible"}
+  sin filas: []; BD intacta
+
+estudiante GET /rest/v1/eventos?id=eq.uuid-6&select=*,nombre_organizador → HTTP 200
+  representación: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-204","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:49:56.446787+00:00","nombre_organizador":"Alex"}]
+estudiante PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.2 → HTTP 200
+  envío: {"lugar":"C-001"}
+  sin filas: []; BD intacta
+estudiante PATCH /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  envío: {"estado":"cancelado","motivo_cancelacion":"Sala no disponible"}
+  sin filas: []; BD intacta
+
+anónimo GET /rest/v1/eventos?id=eq.uuid-6 → HTTP 401 42501
+  permiso: 42501; BD intacta
+anónimo PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.2 → HTTP 401 42501
+  envío: {"lugar":"C-001"}
+  permiso: 42501; BD intacta
+anónimo PATCH /rest/v1/eventos?id=eq.uuid-6 → HTTP 401 42501
+  envío: {"estado":"cancelado","motivo_cancelacion":"Sala no disponible"}
+  permiso: 42501; BD intacta
+anónimo PATCH /rest/v1/eventos?id=eq.uuid-5&version=eq.1 → HTTP 401 42501
+  envío: {"estado":"publicado"}
+  permiso: 42501; BD intacta
+anónimo DELETE /rest/v1/eventos?id=eq.uuid-5 → HTTP 401 42501
+  permiso: 42501; BD intacta
+anónimo POST /rest/v1/eventos → HTTP 401 42501
+  envío: {"id":"uuid-7","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","sede":"Campus Central","lugar":"B-204","aforo":20}
+  permiso: 42501; BD sin alta
+
+P10 · Dos sesiones del titular, actualización explícita y conflicto por versión
+titular A GET /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  representación: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-204","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:49:56.446787+00:00"}]
+titular B PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.2 → HTTP 200
+  envío: {"lugar":"B-305"}
+  representación y BD: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":3,"actualizado_en":"2026-12-22T11:50:01.05136+00:00"}]
+titular A GET /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  representación: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":3,"actualizado_en":"2026-12-22T11:50:01.05136+00:00"}]
+estudiante GET /rest/v1/eventos?select=id,titulo,inicio,lugar,estado&estado=eq.publicado&order=inicio.asc,id.asc&limit=20&id=eq.uuid-6 → HTTP 200
+  representación: [{"id":"uuid-6","titulo":"Introducción a Git","inicio":"2026-12-23T11:49:45+00:00","lugar":"B-305","estado":"publicado"}]
+titular A PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.2 → HTTP 200
+  envío: {"lugar":"B-100"}
+  sin filas: []; BD intacta
+titular A GET /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  representación: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":3,"actualizado_en":"2026-12-22T11:50:01.05136+00:00"}]
+P10 OK · versión vigente intacta
+
+P11/P15 · Revocación sin renovar la sesión
+titular A PATCH /rest/v1/eventos?id=eq.uuid-5&version=eq.1 → HTTP 200
+  envío: {"estado":"publicado"}
+  sin filas: []; BD intacta
+titular A GET /rest/v1/permisos → HTTP 200
+  representación: [{"id":"uuid-3","organizador":false,"premium":false}]
+titular A PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.3 → HTTP 200
+  envío: {"lugar":"B-306"}
+  sin filas: []; BD intacta
+titular A DELETE /rest/v1/eventos?id=eq.uuid-5&estado=eq.borrador&version=eq.1 → HTTP 200
+  sin filas: []; BD intacta
+titular A POST /rest/v1/eventos → HTTP 403 42501
+  envío: {"id":"uuid-8","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","sede":"Campus Central","lugar":"B-204","aforo":20}
+  permiso: 42501; BD sin alta
+titular A GET /rest/v1/permisos → HTTP 200
+  representación: [{"id":"uuid-3","organizador":true,"premium":false}]
+titular A PATCH /rest/v1/eventos?id=eq.uuid-5&version=eq.1 → HTTP 200
+  envío: {"estado":"publicado"}
+  representación y BD: [{"id":"uuid-5","organizador_id":"uuid-3","titulo":"Próximo taller","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-204","aforo":20,"estado":"publicado","motivo_cancelacion":null,"version":2,"actualizado_en":"2026-12-22T11:50:02.496507+00:00"}]
+titular A PATCH /rest/v1/eventos?id=eq.uuid-6&version=eq.3 → HTTP 200
+  envío: {"estado":"cancelado","motivo_cancelacion":"Sala no disponible"}
+  representación y BD: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"cancelado","motivo_cancelacion":"Sala no disponible","version":4,"actualizado_en":"2026-12-22T11:50:02.642583+00:00"}]
+estudiante GET /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  representación: []
+titular A GET /rest/v1/eventos?id=eq.uuid-6 → HTTP 200
+  representación: [{"id":"uuid-6","organizador_id":"uuid-3","titulo":"Introducción a Git","tipo":"taller","descripcion":"Control de versiones para principiantes","inicio":"2026-12-23T11:49:45+00:00","fin":"2026-12-23T13:19:45+00:00","zona":"America/Santiago","sede":"Campus Central","lugar":"B-305","aforo":20,"estado":"cancelado","motivo_cancelacion":"Sala no disponible","version":4,"actualizado_en":"2026-12-22T11:50:02.642583+00:00"}]
+P11/P15 OK · acceso y permisos H01; sin inscripciones ni función premium
+Limpieza de cuentas y eventos de la corrida confirmada
+H01 REST OK · P01 (API), P03, P10, P11 y P15 (alcance H01)

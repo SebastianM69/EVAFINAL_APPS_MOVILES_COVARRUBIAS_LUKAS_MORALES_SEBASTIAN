@@ -1,0 +1,239 @@
+# Agenda de actividades universitarias
+
+**Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
+
+**H01 · Acceso y gestión de actividades. Versión local 0.1.0, 22 de diciembre de 2026.** Se comprobó el recorrido de organizador y estudiante en Android con Supabase local. La primera versión está lista para revisión. H02 no ha comenzado.
+
+[Retomar desde el checkpoint H01](docs/04-BITACORA.md#checkpoint-h01) · [Resultados por caso](docs/03-PLAN-PRUEBAS.md) · [Bitácora y límites](docs/04-BITACORA.md) · [Pruebas y compilación](docs/evidencias/h01/verificacion.txt) · [Peticiones REST saneadas](docs/evidencias/h01/rest.txt) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
+
+| Mis eventos | Revisión antes de publicar | Ficha de estudiante |
+|---|---|---|
+| ![El titular gestiona sus talleres desde Mis eventos](docs/evidencias/h01/mis-eventos.png) | ![Resumen con horario, sede, sala y aforo antes de confirmar](docs/evidencias/h01/revision.png) | ![Ficha de solo lectura con la sala actualizada y la versión 3](docs/evidencias/h01/ficha-estudiante.png) |
+
+## Qué problema resuelve
+
+La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades publicadas, abrir una ficha y actualizar la agenda. Solo los organizadores habilitados en Supabase pueden crear, editar, publicar o cancelar sus propias actividades y eliminar sus borradores. La inscripción, la espera y el control de asistencia quedan para hitos posteriores.
+
+## Ejecutar H01 en local
+
+Entorno comprobado: Windows, Node.js 24.19.0, npm 11.17.0, Docker Desktop con motor 29.10.1, Supabase CLI 3.7.0 incluida en el proyecto y un emulador Android 16 (36.1, x86_64). Usar Bash desde la raíz y abrir Docker Desktop antes de comenzar. En una copia nueva:
+
+```bash
+npm ci
+docker network inspect agenda-h01-local >/dev/null 2>&1 || docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 agenda-h01-local
+npm run db:start
+if [ ! -f .env.local ]; then npm run config:local; fi
+```
+
+Supabase utiliza la [configuración local](supabase/config.jsonc) y las [migraciones](supabase/migrations/). La API usa el puerto 54321, PostgreSQL el 54322 y el buzón de pruebas [Mailpit](http://127.0.0.1:54324) el 54324. `config:local` crea `.env.local` con la URL y la clave publicable. No sobrescribe archivos ni copia claves administrativas. Consultar [.env.example](.env.example).
+
+**Aislamiento:** usar solo datos sintéticos en una red de confianza. Docker Desktop publicó esos tres puertos en todas las interfaces incluso con la opción de red indicada. Restringir las conexiones entrantes desde el host. No publicar `.env.local`, la salida de arranque de Supabase, códigos del correo ni sesiones.
+
+### Abrir la app
+
+Con un solo emulador iniciado, conectar los dos puertos y mantener Metro abierto en esta terminal. Con varios dispositivos, indicar `-s` y el identificador del emulador en cada comando `adb`.
+
+```bash
+adb reverse tcp:54321 tcp:54321
+adb reverse tcp:8081 tcp:8081
+npm start -- --port 8081 --max-workers 1
+```
+
+En otra terminal, con Expo Go compatible con SDK 58 instalado (probado con 58.0.7):
+
+```bash
+adb shell am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent
+```
+
+La sesión se mantiene en memoria. Al reiniciar el proceso se debe volver a entrar. Si se olvida la contraseña, solicitar el código desde **Olvidé mi contraseña**, leer el mensaje en Mailpit y usarlo antes de 10 minutos. La app vuelve al acceso después del cambio.
+
+### Preparar y probar los roles
+
+1. Registrar dos cuentas de prueba desde la app. Por ejemplo, `responsable@example.test` y `asistente@example.test`. Ambas deben empezar sin **Mis eventos**.
+2. En una terminal administrativa del entorno local, habilitar solo a la primera. El comando debe devolver `UPDATE 1`. Para revocar, repetirlo con `false` en lugar de `true`.
+
+```bash
+docker exec -i supabase_db_agenda-universitaria-h01 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "UPDATE public.permisos AS p SET organizador = true FROM auth.users AS u WHERE p.id = u.id AND u.email = 'responsable@example.test';"
+```
+
+3. Con la cuenta habilitada, pulsar **Actualizar**, entrar en **Mis eventos** y crear un borrador con título y sala. Editar la sala y comprobar la versión. Eliminar el borrador con confirmación.
+4. Crear otro taller, completar los datos, elegir un inicio a más de 30 minutos y un término posterior en hora de Santiago. Revisar y confirmar la publicación.
+5. Cerrar sesión y entrar con la otra cuenta. Buscar el taller por título y tipo, abrirlo y comprobar que no se ofrecen acciones de gestión. Si el titular cambia la sala, pulsar **Actualizar** o **Actualizar ficha**.
+6. Volver como titular y cancelar con motivo. La publicación sale de **Explorar** y conserva su historial en **Mis eventos**.
+
+Como alternativa para una base nueva, `npm run demo` prepara `organizador@example.test`, `organizadora@example.test` y `estudiante@example.test`. Definir `AGENDA_DEMO_PASSWORD` en el entorno local con una contraseña de prueba de al menos ocho caracteres. No guardarla en el proyecto. Si las cuentas ya existen, el script requiere la contraseña original y comprueba que sean de la demo. No restablece accesos. Si se desconoce, usar cuentas nuevas con el procedimiento anterior.
+
+### Repetir las comprobaciones
+
+```bash
+npx expo install --check
+npx expo-doctor
+npm ls --depth=0
+npm run typecheck
+npm run lint
+npm test
+npm run test:db
+npm run test:rest
+npm run build -- --max-workers 1
+```
+
+Jest usa dobles en las pantallas. Las dos pruebas de servicio requieren Supabase local: pgTAP revierte la transacción y REST retira los registros de su propia ejecución. `npm run build` exporta JavaScript para Hermes a `dist/`. **No genera una APK.**
+
+### Compilar la APK de depuración en Windows
+
+Se usaron JDK 21.0.12.1, Android SDK 37, Build Tools 37.0.0, NDK 27.1.12297006 y CMake 3.22.1. Configurar `JAVA_HOME` y `ANDROID_HOME`. Usar una copia de compilación en una carpeta vacía de ruta corta, fuera del proyecto, con espacio para dependencias y Gradle. Definir `NATIVE_DIR` con esa carpeta. En Bash, desde la raíz:
+
+```bash
+(
+  set -e
+  : "${NATIVE_DIR:?Indica una carpeta de compilación vacía y de ruta corta}"
+  cp -r src app.json tsconfig.json package.json package-lock.json .env.local "$NATIVE_DIR/"
+  cd "$NATIVE_DIR"
+  mkdir -p temp
+  export TEMP="$PWD/temp" TMP="$PWD/temp" GRADLE_USER_HOME="$PWD/gradle" CI=1
+  npm ci --no-fund --no-audit
+  npx expo prebuild --platform android --no-install
+  cd android
+  NODE_ENV=development ./gradlew.bat :app:assembleDebug \
+    -Pexpo.android.cmakeObjectPathMax=240 -PreactNativeArchitectures=x86_64 \
+    -Pkotlin.compiler.execution.strategy=in-process \
+    '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC' \
+    --max-workers=2 --no-parallel --no-daemon --console=plain
+  adb install -r app/build/outputs/apk/debug/app-debug.apk
+)
+```
+
+La opción de CMake evita el error de Ninja `Filename longer than 260 characters` sin cambiar el registro de Windows. Esta APK es para el emulador x86_64, no para distribución. Usa el código servido por Metro desde el proyecto original. Con los puertos conectados y Metro listo, abrir **Agenda universitaria**. Si intenta conectarse a `10.0.2.2` y recibe HTTP 403, abrir el menú con `adb shell input keyevent 82`, elegir **Change Bundle Location**, indicar `127.0.0.1:8081`, aplicar y volver a abrir la app.
+
+Para terminar, cerrar sesión, detener Metro con Ctrl+C y detener los servicios locales con `npx supabase stop` desde la raíz. No usar `--no-backup` ni reiniciar la base para repetir las pruebas.
+
+## Demostración prevista para el examen completo
+
+En H01 están disponibles el acceso, la gestión, la consulta y la actualización explícita. Los pasos de inscripción, ofertas y asistencia de este guion aún no están implementados.
+
+1. Un organizador inicia sesión, crea un taller y lo publica.
+2. Una estudiante consulta la ficha, se inscribe y ve el taller en su agenda.
+3. Con aforo completo, otra persona se anota en la fila. Un retiro genera una oferta para el primer turno por un máximo de una hora. Se muestra en la app y se avisa por correo. Solo se confirma al aceptar.
+4. La sala cambia. Una actualización muestra el nuevo lugar. La estudiante intenta modificar el taller mediante la API y se comprueba que los datos quedan intactos.
+5. Treinta minutos antes del inicio cierran las inscripciones y retiros. Desde entonces hasta el término, el titular registra la asistencia por QR o lista manual.
+6. En un caso separado, el organizador elimina un borrador y cancela otra actividad publicada. El historial de la actividad cancelada permanece disponible.
+
+El profesor recomienda una API REST con autenticación y CRUD de eventos. Excluye de la evaluación las notificaciones y la sincronización de datos en tiempo real, y asigna poco peso al calendario. El proyecto conserva el uso sin red y la actualización de pendientes al reconectar.
+
+## Justificación de la elección tecnológica
+
+El profesor autorizó el uso de **TypeScript, React Native y Expo** como alternativa a Ionic y Capacitor para este examen. Conservamos React y Node.js. Para la autenticación, la base de datos y la API REST elegimos **Supabase con PostgreSQL**.
+
+Tomamos dos decisiones distintas. En el teléfono mantenemos las herramientas que usamos en [EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/tree/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561) para trabajar con permisos, navegación y almacenamiento local. En EVA3 las tareas eran privadas. En este examen un taller admite a muchos estudiantes y cada estudiante puede asistir a varios talleres. Cambiamos de Firebase a Supabase para representar esa relación en PostgreSQL, controlar duplicados con una restricción y exponer el CRUD mediante la API REST del mismo servicio.
+
+Los ejemplos siguen un mismo taller, **Introducción a Git**, utilizado en las [pruebas REST](scripts/rest.mjs). En las capturas del emulador el taller se llama **Git en equipo**. Se distingue el alcance actual de las propuestas posteriores.
+
+### 1. El organizador elige la sala desde el teléfono
+
+En H01 la sala se escribe en el [formulario](src/components/EventForm.tsx) y se comprueba en el [resumen](docs/evidencias/h01/revision.png). El GPS no forma parte de esta versión.
+
+[Ionic React](https://ionicframework.com/docs/react/overview) y [Capacitor](https://capacitorjs.com/docs) permiten construir una interfaz web con HTML y CSS y acceder a funciones del dispositivo. Serían una opción natural si partiéramos de un portal web que quisiéramos llevar al teléfono. El antecedente del equipo es una aplicación móvil que ya trabaja con [vistas nativas de Android e iOS](https://reactnative.dev/docs/intro-react-native-components).
+
+Por ejemplo, el [módulo de ubicación de EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/blob/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561/src/features/location/ubicacion.ts) ya contempla la denegación del permiso y limita la espera del GPS. Con [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) proponemos adaptar esa lógica para sugerir la ubicación del campus cuando el organizador lo solicite. La sala B-204 se introduce a mano, porque una coordenada del edificio no identifica el aula. Si se deniega el permiso, el formulario conserva los datos y permite ingresar la dirección.
+
+React y TypeScript también se pueden utilizar con Ionic. La ventaja para este equipo es conservar el código de interfaz y permisos que supere las pruebas del nuevo proyecto. El costo es comprobar los permisos, la navegación y la accesibilidad en cada plataforma. Por ejemplo, el [botón de retorno de EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/blob/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561/src/components/BackButton.tsx) todavía anuncia «Volver a mis tareas». Al adaptarlo para la ficha deberá anunciar «Volver a la agenda» al lector de pantalla.
+
+### 2. El organizador guarda un cambio de sala sin conexión
+
+El guardado sin conexión corresponde a H04. En H01 el [cliente REST](src/data/events.ts) exige confirmación del servidor. Los [casos de interfaz](tests/screens.test.tsx) verifican que un error conserve la edición y que una respuesta antigua no confirme el cambio.
+
+El taller se traslada a la sala B-305. El organizador pierde la conexión al guardar. Mostrar «Publicado» en ese momento le daría a entender que los estudiantes ya ven el cambio. Con [TypeScript estricto](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions) podemos distinguir tres resultados y exigir los datos que corresponden a cada uno.
+
+```ts
+type CambioDeSala =
+  | { estado: "pendiente"; sala: string }
+  | { estado: "confirmado"; sala: string; versionServidor: number }
+  | { estado: "rechazado"; sala: string; motivo: string };
+
+function mensaje(cambio: CambioDeSala): string {
+  switch (cambio.estado) {
+    case "pendiente":
+      return "Cambio guardado en el teléfono. Falta enviarlo.";
+    case "confirmado":
+      return `Sala ${cambio.sala} publicada. Versión ${cambio.versionServidor}.`;
+    case "rechazado":
+      return `No se publicó el cambio. ${cambio.motivo}`;
+  }
+}
+```
+
+Al comprobar los tipos, una confirmación sin versión se detectaría antes de ejecutar la aplicación. La app deberá validar también la respuesta real de la API. Elegimos [SQLite](https://docs.expo.dev/versions/latest/sdk/sqlite/) para guardar la edición y su operación pendiente en una sola transacción. Si se cierra la app al guardar, evitamos que quede un cambio sin instrucción de envío. SQLCipher protegerá la base local y [SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/) custodiará su clave. Esta elección requiere comprobar una compilación nativa y la recuperación tras reiniciar la app.
+
+Cuando vuelva la red, la app enviará el cambio con la versión que el organizador editó. Si alguien ya modificó el taller, se conservará la edición local para resolver el conflicto. La interfaz solo mostrará la confirmación después de comprobar la fila actualizada.
+
+### 3. Una estudiante se inscribe dos veces
+
+La [ficha compartida](src/app/eventos/%5Bid%5D.tsx) permite consultar el taller. La inscripción y su control de duplicados corresponden a H02.
+
+La estudiante abre el taller desde el catálogo o desde su agenda. [Expo Router](https://docs.expo.dev/router/introduction/) permite usar una sola ruta de detalle, por ejemplo `/eventos/[id]`, para ambas entradas. Al pulsar «Inscribirme», la ficha y la agenda compartirán el [estado de la inscripción](https://react.dev/learn/sharing-state-between-components). Mientras se procesa la solicitud, el botón indicará «Inscripción en curso». Ambas vistas mostrarán el mismo resultado al terminar.
+
+La primera petición podría completarse aunque se pierda la respuesta. Si la app reintenta, la [restricción de unicidad de PostgreSQL](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS) sobre `(evento_id, estudiante_id)`, con ambos campos obligatorios, impedirá crear una segunda fila. En el esquema propuesto se expresa como `UNIQUE (evento_id, estudiante_id)`. El cliente consultará la inscripción existente antes de informar el resultado. Así se cubren tanto el doble toque como el reintento de red.
+
+### 4. Una cuenta de estudiante intenta publicar
+
+Implementado en H01: [alta y políticas de PostgreSQL](supabase/migrations/20261221000000_acceso_y_eventos.sql), [acciones por perfil](src/events/model.ts) y [pruebas de permisos](supabase/tests/database/acceso_y_eventos.test.sql).
+
+[Supabase Auth](https://supabase.com/docs/guides/auth/quickstarts/react-native) identifica a quien inicia sesión. Las cuentas nuevas comienzan como estudiantes. La habilitación de organizadores se administra directamente en Supabase. Como el registro nunca asigna privilegios de publicación, podemos prescindir de un panel administrativo dentro de la app.
+
+El estudiante puede consultar el taller. Si intenta cambiar la sala mediante una petición directa, los [permisos y las políticas de seguridad por fila](https://supabase.com/docs/guides/api/securing-your-api) impiden la modificación. La base comprueba la habilitación vigente y la propiedad del evento. En la prueba, solo el titular cambió la sala. La estudiante y el organizador ajeno recibieron una lista vacía de filas modificadas incluso con HTTP 200.
+
+### 5. La agenda solicita solo los datos que necesita
+
+El CRUD y el control de versión funcionan en H01. El [listado base](src/data/events.ts) todavía consulta todas las columnas en páginas de 20. La proyección y la mejora de rendimiento son una hipótesis para P13, no un resultado medido.
+
+La [API REST de Supabase](https://supabase.com/docs/guides/api) expone los recursos con PostgREST. El organizador puede crear un borrador con `POST`, consultarlo con `GET`, modificarlo con `PATCH` y eliminarlo con `DELETE`. Un taller publicado se cancela conservando su ficha. En H02 la cancelación deberá conservar también las inscripciones.
+
+La agenda necesita título, hora y lugar. La descripción completa se consulta al abrir la ficha. Esta es la línea de petición propuesta para la primera página de actividades publicadas. Se omiten las cabeceras de sesión.
+
+```http
+GET /rest/v1/eventos?select=id,titulo,inicio,lugar,estado&estado=eq.publicado&order=inicio.asc,id.asc&limit=20 HTTP/1.1
+```
+
+Compararemos esta [selección de columnas](https://docs.postgrest.org/en/stable/references/api/tables_views.html#vertical-filtering) con una consulta que traiga todos los campos permitidos para los mismos 20 eventos de prueba, en el mismo orden. Mediremos bytes transferidos, número de solicitudes y tiempo hasta que se pueda usar la lista. También abriremos una ficha para comprobar cuál es el costo total del recorrido completo. Solo afirmaremos una mejora si las mediciones la demuestran.
+
+### Cómo defenderemos la elección con evidencia
+
+| Situación | Prueba prevista | Evidencia que esperamos obtener |
+|---|---|---|
+| El organizador deniega el GPS | P07 y P16 · Dispositivo con permiso rechazado y lector de pantalla | Formulario operable y sala guardada manualmente |
+| Se pierde la red al editar | P09 y P10 · Reinicio, reconexión y edición concurrente | Estado pendiente conservado y cambio confirmado una sola vez o conflicto visible |
+| La estudiante reintenta | P02 · Componente de React y dos solicitudes con la misma identidad | Ficha y agenda consistentes, una inscripción en PostgreSQL |
+| Un usuario intenta publicar sin permiso | P11 y P15 · Peticiones con tres cuentas y pruebas de políticas | Solo el organizador titular modifica la sala de su taller |
+| Se consulta la agenda | P03 y P13 · CRUD y comparación con datos equivalentes | Respuestas verificables y mediciones reproducibles |
+
+Usamos [Jest y React Native Testing Library](https://docs.expo.dev/develop/unit-testing/) para mensajes y estados de pantalla y [pruebas de PostgreSQL](https://supabase.com/docs/guides/database/testing) para las reglas de datos. La [cobertura por plataforma](docs/03-PLAN-PRUEBAS.md) separa la simulación de las pruebas con Supabase y el emulador.
+
+## Correspondencia con las indicaciones del examen
+
+| Indicación de la pauta | Enfoque del proyecto | Cómo se verificará |
+|---|---|---|
+| Ionic CLI y Node.js | Expo CLI y Node.js | Instalación limpia, versiones fijadas y compilación reproducible |
+| Angular, React o Vue | React con TypeScript estricto | Componentes, propiedades, estado, hooks y comprobación de tipos |
+| HTML, CSS e interfaz de Ionic | Componentes nativos y `StyleSheet` | Formularios, listas, navegación, contraste, tamaños de texto y estados |
+| Capacitor para push | Avisos en tiempo real excluidos de la evaluación. Se conservan recordatorios locales en el plan. | Programación y cancelación local, si el usuario habilita el permiso |
+| Capacitor para calendario | Expo Calendar como propuesta de alcance acotado | Añadir, actualizar e importar desde un calendario del dispositivo, detallando los límites |
+| WCAG y accesibilidad de Ionic | Criterios aplicables a software móvil, API nativas y pruebas de uso | Lector de pantalla, navegación por teclado, foco y contraste |
+| Pruebas como Jest y Appium | Jest, React Native Testing Library y piloto de automatización móvil | Resultados por entorno, incluidos permisos, aislamiento y sincronización |
+
+## Guía de lectura
+
+| Documento | Uso |
+|---|---|
+| [01 · Requisitos y rúbrica](docs/01-REQUISITOS-RUBRICA.md) | Nueve indicadores, 100 puntos y condiciones verificables |
+| [02 · Decisiones y arquitectura](docs/02-DECISIONES-ARQUITECTURA.md) | Base técnica, evaluación de módulos de EVA3, roles y límites |
+| [03 · Plan de pruebas](docs/03-PLAN-PRUEBAS.md) | Veinticinco casos, recorrido demostrativo y protocolo de medición |
+| [04 · Bitácora](docs/04-BITACORA.md) | Acuerdos, asuntos pendientes y siguiente decisión |
+| [05 · Guion del informe](docs/05-INFORME.md) | Distribución de las seis páginas y comparación de tecnologías |
+| [06 · Contrato REST](docs/06-CONTRATO-REST.md) | Operaciones, permisos, validación y pruebas con Supabase |
+| [07 · Ciclo de una actividad](docs/07-FLUJO-EVENTOS.md) | Cupos, lista, ofertas, asistencia y horario de ejemplo |
+| [08 · Plan de desarrollo](docs/08-PLAN-DESARROLLO.md) | Seis hitos, pantallas y criterios de cierre |
+| [Instrucciones de trabajo](AGENTS.md) | Reglas para la futura sesión del agente |
+
+## Evidencias de entrega
+
+Las [evidencias de H01](docs/evidencias/h01/) corresponden solo a este examen y a Android local. No acreditan iOS ni un teléfono físico. La publicación del repositorio y el informe formal de seis páginas quedan fuera de esta revisión.
