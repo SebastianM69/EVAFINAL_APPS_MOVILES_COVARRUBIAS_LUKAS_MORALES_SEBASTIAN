@@ -78,8 +78,13 @@ export function validate(data: FormData, publish: boolean, now: number):
     if (!data.lugar.trim()) errors.lugar = 'Indica la sala o el lugar.';
   }
   const capacity = data.aforo.trim();
-  if ((publish || capacity) && (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > maxCapacity)) {
-    errors.aforo = `Indica un aforo entero entre 1 y ${maxCapacity}.`;
+  const aforo = capacity ? Number(capacity) : null;
+  if (aforo === null) {
+    if (publish) errors.aforo = 'Indica cuántos cupos tendrá la actividad.';
+  } else if (!/^\d+$/.test(capacity) || aforo < 1) {
+    errors.aforo = 'Usa un número entero mayor que cero.';
+  } else if (aforo > maxCapacity) {
+    errors.aforo = 'El aforo es demasiado alto. Reduce la cantidad de cupos.';
   }
   const inicio = data.inicio ? parseTime(data.inicio) : null;
   const fin = data.fin ? parseTime(data.fin) : null;
@@ -93,7 +98,7 @@ export function validate(data: FormData, publish: boolean, now: number):
   return { value: {
     titulo: data.titulo.trim(), tipo: data.tipo, descripcion: data.descripcion.trim() || null,
     sede: data.sede.trim() || null, lugar: data.lugar.trim() || null, zona: zone,
-    inicio, fin, aforo: capacity ? Number(capacity) : null,
+    inicio, fin, aforo,
   } };
 }
 

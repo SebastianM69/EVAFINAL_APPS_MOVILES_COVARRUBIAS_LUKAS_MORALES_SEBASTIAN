@@ -1,5 +1,5 @@
-import { useMemo, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
-import { Alert, Image, Keyboard, type ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
+import { createRef, useLayoutEffect, useMemo, useRef, useState, type ComponentRef, type PropsWithChildren } from 'react';
+import { AccessibilityInfo, Alert, Image, Keyboard, type ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
 import { randomUUID } from 'expo-crypto';
 import { usePreventRemove } from 'expo-router';
 import { Changed, explain } from '@/data/client';
@@ -29,6 +29,9 @@ function Section({ title, children }: PropsWithChildren<{ title: keyof typeof ic
   </View>;
 }
 
+type InputHandle = ComponentRef<typeof TextInput>;
+type ButtonHandle = ComponentRef<typeof View>;
+
 type Props = { original?: Activity; back: () => void; done: (id: string) => void };
 export function EventForm({ original, back, done }: Props) {
   const [id] = useState(() => original?.id ?? randomUUID());
@@ -40,7 +43,13 @@ export function EventForm({ original, back, done }: Props) {
   const [leaving, setLeaving] = useState(false);
   const request = useSubmit();
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
-  const capacityInput = useRef<ComponentRef<typeof TextInput>>(null);
+  // El orden visual no depende del orden en que se validan las reglas.
+  const [controls] = useState(() => ({
+    titulo: createRef<InputHandle>(), tipo: createRef<ButtonHandle>(), descripcion: createRef<InputHandle>(),
+    sede: createRef<InputHandle>(), lugar: createRef<InputHandle>(),
+    inicio: createRef<ButtonHandle>(), fin: createRef<ButtonHandle>(), aforo: createRef<InputHandle>(),
+  }));
+  const pendingFocus = useRef<keyof FormData | undefined>(undefined);
   const published = base?.estado === 'publicado';
   const conflict = request.error instanceof Changed;
   const dirty = (Object.keys(saved) as (keyof FormData)[]).some(key => saved[key] !== data[key]);
@@ -73,21 +82,47 @@ export function EventForm({ original, back, done }: Props) {
     done(id);
   }
   function revealCapacity() {
-    if (capacityInput.current?.isFocused()) scroll.current?.scrollToEnd({ animated: false });
+    // Android termina de ajustar el área desplazable al abrir el teclado.
+    requestAnimationFrame(() => {
+      if (controls.aforo.current?.isFocused()) scroll.current?.scrollToEnd({ animated: false });
+    });
   }
+  useLayoutEffect(() => {
+    // Esperar a que se monten los mensajes, también al volver desde la revisión.
+    const key = pendingFocus.current;
+    if (!key) return;
+    pendingFocus.current = undefined;
+    const target = controls[key].current;
+    const page = scroll.current;
+    if (!target || !page) return;
+    if (key === 'tipo' || key === 'inicio' || key === 'fin') Keyboard.dismiss();
+    const content = page.getInnerViewRef();
+    if (!content) return;
+    target.measureLayout(content, (_, y) => {
+      // Desplazar antes de enfocar para que Android no alinee el campo con el borde.
+      if (key === 'aforo') page.scrollToEnd({ animated: false });
+      else page.scrollTo({ y: Math.max(0, y - 52), animated: false });
+      target.focus();
+      AccessibilityInfo.sendAccessibilityEvent(target, 'focus');
+    });
+  }, [controls, errors]);
   function change<K extends keyof FormData>(key: K, value: FormData[K] | ((previous: FormData[K]) => FormData[K])) {
     setData(previous => ({ ...previous, [key]: typeof value === 'function' ? value(previous[key]) : value }));
     setErrors(previous => previous[key] ? { ...previous, [key]: undefined } : previous);
   }
   function field(key: 'titulo' | 'descripcion' | 'sede' | 'lugar' | 'aforo') {
-    return { value: data[key], error: errors[key], editable: !request.pending,
+    return { ref: controls[key], value: data[key], error: errors[key], editable: !request.pending,
       onChangeText: (text: string) => change(key, text) };
   }
   function save(publish: boolean) {
     const result = validate(data, publish, Date.now());
     setErrors(result.errors ?? {});
+    if (result.errors) {
+      pendingFocus.current = (Object.keys(controls) as (keyof FormData)[]).find(key => result.errors[key]);
+      setReview(undefined);
+      return;
+    }
     top();
-    if (result.errors) { setReview(undefined); return; }
     const fields = result.value;
     if (publish && !review) { setReview(fields); return; }
     void request.submit(async () => {
@@ -116,9 +151,9 @@ export function EventForm({ original, back, done }: Props) {
     </View>
   </View>;
   return <Page scrollRef={scroll} footer={footer} onLayout={revealCapacity}>
-    <View style={styles.header}>
+    <View style={s.between}>
       <Button label={review ? 'Volver a editar' : 'Volver'} icon="volver" tone="plain" disabled={request.pending}
-        onPress={review ? edit : () => confirmExit(() => { release(); back(); })} />
+        takeFocus={!!review} onPress={review ? edit : () => confirmExit(() => { release(); back(); })} />
       <View style={styles.brand}>
         <Image source={require('../assets/marca.png')} accessible={false} style={styles.logo} />
         <Text style={styles.brandText}>Agenda universitaria</Text>
@@ -135,12 +170,11 @@ export function EventForm({ original, back, done }: Props) {
     {!!request.error && !original && base && <Text style={s.body}>Ya tienes un borrador en Mis eventos.</Text>}
     {conflict && <Button label="Descartar mis cambios y recargar ficha" tone="secondary" onPress={() => confirmExit(showDetail)} />}
     {review ? <Summary item={review} /> : <>
-      {Object.values(errors).some(Boolean) && <Message>Revisa los campos indicados.</Message>}
       <Section title="Información general">
         <Field label="Título" {...field('titulo')} placeholder="Ej. Robótica para principiantes" />
         <View style={s.group}>
           <Text style={s.label}>Tipo de actividad</Text>
-          <Types value={data.tipo} onChange={type => change('tipo', type)} disabled={request.pending} />
+          <Types ref={controls.tipo} error={errors.tipo} value={data.tipo} onChange={type => change('tipo', type)} disabled={request.pending} />
           {errors.tipo && <Message>{errors.tipo}</Message>}
         </View>
         <Field label="Descripción" {...field('descripcion')} placeholder="¿De qué trata y a quién se dirige?" multiline />
@@ -151,32 +185,32 @@ export function EventForm({ original, back, done }: Props) {
       </Section>
       <Section title="Programación">
         <Text style={s.muted}>Hora de Santiago. Para publicar, el inicio debe quedar a más de 30 minutos.</Text>
-        <ScheduleField label="Inicio" value={data.inicio} error={errors.inicio} disabled={request.pending}
+        <ScheduleField ref={controls.inicio} label="Inicio" value={data.inicio} error={errors.inicio} disabled={request.pending}
           onChange={value => change('inicio', value)} />
-        <ScheduleField label="Término" value={data.fin} start={data.inicio} error={errors.fin} disabled={request.pending}
+        <ScheduleField ref={controls.fin} label="Término" value={data.fin} start={data.inicio} error={errors.fin} disabled={request.pending}
           onChange={value => change('fin', value)} />
       </Section>
       <Section title="Aforo">
-        <Text style={s.muted}>Número de plazas para la actividad.</Text>
-        <View style={styles.stepper}>
+        {errors.aforo
+          ? <Message>{errors.aforo}</Message>
+          : <Text style={s.muted}>Número de cupos para la actividad.</Text>}
+        <View style={styles.stepper} onLayout={revealCapacity}>
           <Button label="−" accessibilityLabel="Disminuir aforo" tone="secondary" style={styles.step}
             disabled={request.pending || !(capacity > 1 && capacity <= maxCapacity)}
             onPress={() => change('aforo', previous => String(Math.max(1, Number(previous) - 1)))} />
-          <Input accessibilityLabel="Aforo" {...field('aforo')} inputMode="numeric" placeholder="Plazas" style={styles.count}
-            ref={capacityInput} onFocus={revealCapacity} />
+          <Input accessibilityLabel="Aforo" {...field('aforo')} inputMode="numeric" placeholder="Cupos" style={styles.count}
+            onFocus={revealCapacity} />
           <Button label="+" accessibilityLabel="Aumentar aforo" tone="secondary" style={styles.step}
             disabled={request.pending || !(capacity < maxCapacity)}
             onPress={() => change('aforo', previous => String(Math.min(maxCapacity, Number(previous) + 1)))} />
         </View>
-        {errors.aforo && <Message>{errors.aforo}</Message>}
       </Section>
     </>}
   </Page>;
 }
 
 const styles = StyleSheet.create({
-  header: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 12 },
-  brand: { flexDirection: 'row', alignItems: 'center', gap: 9, flexShrink: 1 },
+  brand: { flexDirection: 'row', alignItems: 'center', gap: 9, maxWidth: '100%' },
   logo: { width: 34, height: 34 },
   brandText: { flexShrink: 1, fontFamily: display, fontSize: 17, color: colors.ink, letterSpacing: -0.5 },
   intro: { flexDirection: 'row', gap: 8, alignItems: 'center' },

@@ -52,10 +52,10 @@ El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Para los ca
 
 | Operación | Ruta relativa a `/rest/v1` | Regla de aceptación |
 |---|---|---|
-| Consultar plazas | `POST /rpc/disponibilidad_evento` | Devuelve aforo, plazas libres y estado personal. El usuario ve su posición y su propia oferta, sin datos de otros inscritos |
-| Solicitar una plaza | `POST /rpc/inscribirme` | Recibe evento, consentimiento para entrar en espera e identificador de operación. Confirma una reserva, asigna turno o informa que se requiere consentimiento |
+| Consultar cupos | `POST /rpc/disponibilidad_evento` | Devuelve aforo, cupos libres y estado personal. El usuario ve su posición y su propia oferta, sin datos de otros inscritos |
+| Solicitar un cupo | `POST /rpc/inscribirme` | Recibe evento, consentimiento para entrar en espera e identificador de operación. Confirma una reserva, asigna turno o informa que se requiere consentimiento |
 | Consultar agenda | `GET /inscripciones?estudiante_id=eq.{uid}` | Lectura de las filas propias y sus actividades, con estado efectivo de las ofertas. El filtro no sustituye las políticas de acceso |
-| Retirarse o salir de espera | `POST /rpc/retirar_inscripcion` | Solo titular, antes del cierre. Liberar la plaza si la tenía, invalidar el QR y atender a la fila |
+| Retirarse o salir de espera | `POST /rpc/retirar_inscripcion` | Solo titular, antes del cierre. Liberar el cupo si lo tenía, invalidar el QR y atender a la fila |
 | Aceptar o rechazar | `POST /rpc/responder_oferta` | Cuenta destinataria, identificador de la oferta exacta, respuesta e identificador de operación. Rechazar una oferta antigua o fuera de plazo |
 | Ver QR propio | `POST /rpc/credencial_inscripcion` | Emitir o recuperar la referencia de la inscripción personal confirmada en una actividad vigente |
 | Lista de control | `POST /rpc/lista_asistencia` | Solo el organizador habilitado del evento. Exponer el mínimo necesario para identificar a las personas confirmadas |
@@ -66,16 +66,16 @@ El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Para los ca
 - Añadir a `inscripciones` un estado, un turno estable para cada entrada en espera y la fecha del último cambio. Mantener una fila por combinación de evento y usuario. Una nueva solicitud posterior al retiro genera un turno nuevo y deja inválidas las referencias de la inscripción anterior.
 - Mantener `ofertas` con identidad propia, inscripción, fecha de emisión, fecha límite y resultado. Una única oferta activa por inscripción. Reservar capacidad mientras esté vigente. Conservar el resultado de las ofertas antiguas para impedir que una acción atrasada acepte una oferta posterior.
 - Mantener `asistencias` con inscripción única, organizador que marca, hora del servidor y método. Las credenciales personales y la cola de correo deben quedar fuera de las vistas de catálogo y de los registros públicos.
-- Serializar los cambios de una actividad con un [bloqueo de su fila](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) o mecanismo transaccional equivalente. Una vez adquirido, obtener la hora actual, revisar autorización y estado, invalidar ofertas vencidas, comprobar la operación y atender los turnos. Antes de conceder una plaza nueva, resolver las personas que ya esperaban.
-- Conservar un identificador estable por acción y usuario. Un reintento de la misma petición no debe emitir otra oferta, liberar dos veces una plaza ni producir una segunda marca. El resultado se confirma al completar la transacción. Evitar llamadas de red dentro del bloqueo.
+- Serializar los cambios de una actividad con un [bloqueo de su fila](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) o mecanismo transaccional equivalente. Una vez adquirido, obtener la hora actual, revisar autorización y estado, invalidar ofertas vencidas, comprobar la operación y atender los turnos. Antes de conceder un cupo nuevo, atender a las personas que ya esperaban.
+- Conservar un identificador estable por acción y usuario. Un reintento de la misma petición no debe emitir otra oferta, liberar dos veces un cupo ni producir una segunda marca. El resultado se confirma al completar la transacción. Evitar llamadas de red dentro del bloqueo.
 - Para emitir una oferta, tomar el menor turno elegible. Calcular `vence = min(emisión + 1 hora, inicio − 30 minutos)`. Emitir solo si queda tiempo positivo. La aceptación exige `ahora < vence`. El control exige `inicio − 30 minutos ≤ ahora < fin`. Calcular todos los instantes en el servidor. El cliente únicamente presenta el horario local.
 - La edición del aforo y la cancelación deben aplicar las mismas garantías aunque el titular use el endpoint REST directo. Proteger las transiciones mediante validaciones y controles en la base. Impedir ediciones directas de inscripciones, ofertas o asistencias que omitan las operaciones autorizadas. No permitir que una cuenta se otorgue privilegios.
 
 ### Vencimientos y correo electrónico
 
-**Acuerdo funcional.** La app muestra la oferta al consultar la agenda y el servidor envía un correo. El plazo empieza al crear la oferta, independientemente de cuándo se lea el mensaje. El correo informa y la app autenticada concede la plaza.
+**Acuerdo funcional.** La app muestra la oferta al consultar la agenda y el servidor envía un correo. El plazo empieza al crear la oferta, independientemente de cuándo se lea el mensaje. El correo informa y la app autenticada concede el cupo.
 
-**Propuesta técnica para H02.** Una tarea de [Supabase Cron](https://supabase.com/docs/guides/cron) revisa los vencimientos cada minuto y atiende las plazas, incluso si nadie tiene la aplicación abierta. Las operaciones de reserva y consulta de disponibilidad deben comprobar también los vencimientos. El intervalo de la tarea nunca amplía el plazo válido. Probar la función de revisión directamente con datos de prueba antes de conectar el programador.
+**Propuesta técnica para H02.** Una tarea de [Supabase Cron](https://supabase.com/docs/guides/cron) revisa los vencimientos cada minuto y asigna los cupos, incluso si nadie tiene la aplicación abierta. Las operaciones de reserva y consulta de disponibilidad deben comprobar también los vencimientos. El intervalo de la tarea nunca amplía el plazo válido. Probar la función de revisión directamente con datos de prueba antes de conectar el programador.
 
 En la misma transacción que genera una oferta, crear un aviso en una cola privada con clave única por oferta y canal. Una [Edge Function programada](https://supabase.com/docs/guides/functions/schedule-functions) recoge mensajes después de la confirmación. Antes de enviar, comprueba que la oferta sigue vigente. Registra intentos y resultado, aplica reintentos acotados con la misma clave de idempotencia y descarta el aviso pendiente si la oferta caduca o se cancela. Si el proveedor ya aceptó el correo, el estado vigente de la app sigue siendo la referencia.
 
@@ -87,7 +87,7 @@ En la misma transacción que genera una oferta, crear un aviso en una cola priva
 
 - Activar RLS en las tablas expuestas y conceder únicamente los permisos necesarios. Restringir la escritura de permisos, identidad y versiones mediante privilegios, políticas y validación del servidor.
 - Impedir que una cuenta sin sesión, un estudiante o un organizador ajeno editen una actividad del titular. Verificar que un usuario premium sin habilitación tampoco publique.
-- Verificar en la base las condiciones de inscripción. Usar unicidad por evento y usuario para evitar duplicados. El límite es obligatorio. Resolver la última plaza en una transacción y simular solicitudes simultáneas.
+- Verificar en la base las condiciones de inscripción. Usar unicidad por evento y usuario para evitar duplicados. El límite es obligatorio. Asignar el último cupo en una transacción y simular solicitudes simultáneas.
 - Al reintentar un alta tras un corte, usar la misma identidad local y comprobar si ya fue aceptada. Un cambio de cuenta nunca debe transferir pendientes a otro usuario.
 - Reservar claves privilegiadas para entornos controlados. Excluir credenciales, tokens y datos personales de ejemplos, capturas y registros.
 

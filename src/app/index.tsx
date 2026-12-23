@@ -13,7 +13,8 @@ import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
 export default function Agenda() {
   const id = useUserId();
   const [mine, setMine] = useState(false);
-  const [filters, setFilters] = useState(false);
+  const [filters, setFilters] = useState<'closed' | 'editing' | 'submitted'>('closed');
+  const expanded = filters !== 'closed';
   const [text, setText] = useState('');
   const [title, setTitle] = useState('');
   const [type, setType] = useState<Fields['tipo']>(null);
@@ -27,6 +28,7 @@ export default function Agenda() {
   }
   function search() {
     Keyboard.dismiss();
+    setFilters('submitted');
     setPage(0); setTitle(text.trim());
   }
   return <Page>
@@ -54,13 +56,15 @@ export default function Agenda() {
         <View style={styles.section}>
           <Heading>{own ? 'Mis eventos' : 'Agenda del campus'}</Heading>
           <View style={s.between}>
-            <Button icon="buscar" label={filters ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain" onPress={() => setFilters(!filters)} />
+            <Button icon="buscar" label={expanded ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain"
+              takeFocus={!expanded} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />
             <Button icon="actualizar" label="Actualizar" onPress={profile.reload} tone="plain" />
           </View>
         </View>
-        {filters && <View style={s.group}>
-          <Field label="Buscar por título" value={text} onChangeText={setText} returnKeyType="search" onSubmitEditing={search} />
-          <Button label="Buscar" onPress={search} />
+        {expanded && <View style={s.group}>
+          <Field label="Buscar por título" value={text} onChangeText={setText} returnKeyType="search"
+            onFocus={() => setFilters('editing')} onSubmitEditing={search} />
+          <Button label="Buscar" takeFocus={filters === 'submitted'} onPress={search} />
           <Text style={s.label}>Filtrar por tipo</Text>
           <Types value={type} onChange={next => { setPage(0); setType(next); }} />
         </View>}

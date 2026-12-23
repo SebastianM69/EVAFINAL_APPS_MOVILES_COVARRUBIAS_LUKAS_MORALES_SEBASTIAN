@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
-  Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle,
+  ActivityIndicator, codegenNativeCommands, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
+  Text, TextInput, View, type HostInstance, type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { explain } from '@/data/client';
@@ -66,13 +66,17 @@ const icons = {
 type ButtonProps = {
   label: string; onPress: () => void; tone?: keyof typeof tones; busy?: boolean; disabled?: boolean;
   selected?: boolean; accessibilityLabel?: string; icon?: keyof typeof icons; style?: StyleProp<ViewStyle>;
+  ref?: Ref<ComponentRef<typeof Pressable>>; accessibilityHint?: string; takeFocus?: boolean;
 };
-export function Button({ label, onPress, tone = 'primary', busy, disabled, selected, accessibilityLabel, icon, style }: ButtonProps) {
+export function Button({ label, onPress, tone = 'primary', busy, disabled, selected, accessibilityLabel, accessibilityHint, icon, style, ref, takeFocus }: ButtonProps) {
   const [focused, setFocused] = useState(false);
   const [backgroundColor, color] = tones[tone];
   const foreground = disabled && !busy ? colors.muted : color;
-  return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
+  // En Android, focusable permite tabular pero no transfiere el foco al desmontar el formulario.
+  // Sin esa transferencia, Gboard conserva el último campo y se reabre al pulsar Tab.
+  return <Pressable ref={ref} accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label} accessibilityHint={accessibilityHint}
     accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy, selected }}
+    hasTVPreferredFocus={Platform.OS === 'android' && takeFocus}
     disabled={busy || disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [s.button, { backgroundColor, opacity: pressed ? 0.75 : 1 },
       tone === 'plain' && { paddingHorizontal: 4 }, style, disabled && !busy && { backgroundColor: colors.tint }, focused && s.focus]}>
@@ -86,6 +90,17 @@ export function Message({ children }: PropsWithChildren) {
   return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.error}>{children}</Text>;
 }
 
+// Al salir con Tab, React Native ya olvidó el campo y Keyboard.dismiss() no llega a Android.
+const androidInput = codegenNativeCommands<{ blur(input: HostInstance): void }>({ supportedCommands: ['blur'] });
+
+function closeKeyboardAfterBlur(input: HostInstance | number) {
+  if (Platform.OS !== 'android' || typeof input === 'number') return;
+  requestAnimationFrame(() => {
+    // De un campo a otro, mantener el teclado del nuevo destino.
+    if (input.isConnected && !TextInput.State.currentlyFocusedInput()) androidInput.blur(input);
+  });
+}
+
 type InputProps = TextInputProps & { error?: string; ref?: Ref<ComponentRef<typeof TextInput>> };
 
 export function Input({ error, ...props }: InputProps) {
@@ -93,7 +108,11 @@ export function Input({ error, ...props }: InputProps) {
   return <TextInput placeholderTextColor={colors.muted} selectionColor={colors.blue} {...props}
     accessibilityHint={error || props.accessibilityHint}
     onFocus={event => { setFocused(true); props.onFocus?.(event); }}
-    onBlur={event => { setFocused(false); props.onBlur?.(event); }}
+    onBlur={event => {
+      setFocused(false);
+      closeKeyboardAfterBlur(event.currentTarget);
+      props.onBlur?.(event);
+    }}
     style={[s.input, props.style, props.multiline && { minHeight: 90, textAlignVertical: 'top' },
       !!error && { borderColor: colors.red }, focused && s.focus]} />;
 }

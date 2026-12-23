@@ -6,13 +6,13 @@
 
 Las reglas complementarias de campos, edición y manejo de errores son criterios de diseño propuestos para implementar estas decisiones.
 
-El ciclo distingue tres hechos. Publicar hace visible una actividad. Inscribirse ocupa una plaza. Registrar asistencia deja constancia de la presencia de una persona inscrita. La pantalla muestra cada estado por separado.
+El ciclo distingue tres hechos. Publicar hace visible una actividad. Inscribirse ocupa un cupo. Registrar asistencia deja constancia de la presencia de una persona inscrita. La pantalla muestra cada estado por separado.
 
 ## 1. Alta, publicación y edición
 
 Un organizador abre **Mis eventos** y pulsa **Crear actividad**. Con el título ya puede usar **Guardar borrador** sin desplazarse hasta el final. Para publicar, completa la información general, la ubicación, la programación y el aforo. **Revisar publicación** muestra el resumen sin enviar nada. Desde ahí puede **Volver a editar** o **Confirmar publicación**. En una actividad publicada solo corresponde **Revisar cambios** y **Guardar cambios**.
 
-El calendario y el reloj usan la hora de Santiago. El término sugiere una hora después del inicio si todavía está vacío. **Listo** aplica la selección y **Cancelar** mantiene el valor anterior. El aforo se puede escribir o ajustar de una plaza en una. Si se intenta salir con cambios sin guardar, se puede seguir editando o descartarlos.
+El calendario y el reloj usan la hora de Santiago. El término sugiere una hora después del inicio si todavía está vacío. **Listo** aplica la selección y **Cancelar** mantiene el valor anterior. El aforo se puede escribir o ajustar de un cupo en uno. Al guardar o revisar, la app lleva al primer campo con error. Para publicar se exige un número entero de cupos mayor que cero. Si se intenta salir con cambios sin guardar, se puede seguir editando o descartarlos.
 
 | Dato | Guardar borrador | Publicar |
 |---|---|---|
@@ -48,21 +48,21 @@ Una actualización con una versión antigua debe conservar el formulario y ofrec
 
 **Acuerdos.** Todas las actividades tienen cupos limitados y lista de espera. Una cuenta organizadora también puede inscribirse en actividades ajenas. El titular nunca ocupa un cupo de su propio evento. La oferta de un cupo exige aceptación explícita.
 
-| Estado personal | Qué ve la persona | ¿Ocupa una plaza? | ¿Tiene QR válido? |
+| Estado personal | Qué ve la persona | ¿Ocupa un cupo? | ¿Tiene QR válido? |
 |---|---|---|---|
 | Sin inscripción | Inscribirme o Unirme a la lista de espera | No | No |
 | En espera | Lugar en la fila, hora de cierre y acción para salir | No | No |
 | Oferta pendiente | Cupo disponible, hora exacta de vencimiento, Aceptar y Rechazar | Sí, reservada temporalmente | No |
 | Confirmada | Ver mi QR y, antes del cierre, Retirarme | Sí | Sí, sujeto al horario de control |
 | Retirada, oferta rechazada o vencida | Resultado y posibilidad de volver a solicitar si sigue abierto | No | No |
-| Lista cerrada sin cupo | Mensaje «Las inscripciones cerraron sin una plaza confirmada» | No | No |
+| Lista cerrada sin cupo | Mensaje «Las inscripciones cerraron sin un cupo confirmado» | No | No |
 | Actividad cancelada | Motivo, sin posibilidad de aceptar ni asistir | No | No |
 
-### Cómo se obtiene una plaza
+### Cómo se obtiene un cupo
 
 ```mermaid
 flowchart TD
-    A["Solicitud antes del cierre"] --> B{"¿Hay plaza libre y nadie esperando?"}
+    A["Solicitud antes del cierre"] --> B{"¿Hay un cupo libre y nadie esperando?"}
     B -->|Sí| C["Inscripción confirmada"]
     B -->|No| D["Entrar a la lista si la persona acepta"]
     D --> E["Esperar turno y una vacante"]
@@ -78,14 +78,14 @@ El retorno a la fila representa el turno de la siguiente persona. Al cierre se e
 
 ### Reglas de la fila
 
-1. Si hay una plaza libre y nadie está esperando, confirmar la inscripción. Con aforo completo ofrecer la opción de unirse a la fila. Si se agota el último cupo mientras la persona confirma, explicar el cambio y pedir que elija si desea entrar a la lista.
-2. Ordenar por turno de ingreso asignado en la base de datos. Al liberarse una plaza, reservarla para el primer turno activo. Si se liberan dos, ofrecer una a cada uno de los dos primeros. Quien tenga una oferta pendiente deja de contar como persona en espera.
+1. Si hay un cupo libre y nadie está esperando, confirmar la inscripción. Con aforo completo ofrecer la opción de unirse a la fila. Si se agota el último cupo mientras la persona confirma, explicar el cambio y pedir que elija si desea entrar a la lista.
+2. Ordenar por turno de ingreso asignado en la base de datos. Al liberarse un cupo, reservarlo para el primer turno activo. Si se liberan dos, ofrecer uno a cada uno de los dos primeros. Quien tenga una oferta pendiente deja de contar como persona en espera.
 3. La oferta vence al cumplirse **una hora** desde su emisión o al cierre de inscripciones, lo que ocurra primero. El plazo empieza cuando el servidor emite la oferta. Abrir la app más tarde no reinicia el reloj. Mostrar la hora exacta y el tiempo restante.
-4. Aceptar confirma la plaza reservada y habilita el QR. Rechazar o dejar vencer libera la reserva para el siguiente turno. Antes del cierre, quien se retiró, rechazó o perdió una oferta puede volver a solicitar con un turno nuevo, sin recuperar su prioridad anterior.
+4. Aceptar confirma el cupo reservado y habilita el QR. Rechazar o dejar vencer libera la reserva para el siguiente turno. Antes del cierre, quien se retiró, rechazó o perdió una oferta puede volver a solicitar con un turno nuevo, sin recuperar su prioridad anterior.
 5. Una reducción de aforo no puede dejar fuera reservas confirmadas ni ofertas vigentes. Al aumentar cupos se atiende primero la fila. Si se mueve la hora de inicio, recalcular el cierre y acortar cualquier oferta que ahora lo exceda, sin prolongar ofertas anteriores.
 6. El cierre detiene nuevas inscripciones, retiros, ofertas y aceptaciones. Justo al vencer se pierde la oferta. Una respuesta recibida a la hora límite es tardía. Las solicitudes sin confirmar se muestran como cerradas. Al cancelar el evento se invalidan todas las ofertas y los QR sin promover a nadie.
 
-**Control del aforo.** La suma de las inscripciones confirmadas y las ofertas vigentes nunca supera el aforo. Los presentes forman parte del grupo confirmado. La lista de espera, por sí sola, no reserva plazas.
+**Control del aforo.** La suma de las inscripciones confirmadas y las ofertas vigentes nunca supera el aforo. Los presentes forman parte del grupo confirmado. La lista de espera, por sí sola, no reserva cupos.
 
 ### Avisos por dos canales
 
@@ -121,18 +121,18 @@ El servicio calcula el cierre como inicio menos 30 minutos. La decisión de acep
 
 La agenda ya descargada se puede consultar con su fecha de actualización. El organizador puede guardar un evento nuevo o una edición local. Al reconectar se valida de nuevo su permiso y la versión del evento antes de enviar. Los cambios pendientes deben distinguirse del contenido publicado.
 
-Como criterio de diseño, solicitar conexión para operaciones que prometan un cupo, cambien la lista, cancelen la actividad o acrediten presencia. Ante un corte posterior al envío, consultar el resultado por identificador de operación y recuperar el estado antes de reintentar. Un borrador local no reserva plazas. Si la app pierde la red al aceptar una oferta, no anunciar éxito hasta comprobar la respuesta del servicio.
+Como criterio de diseño, solicitar conexión para operaciones que prometan un cupo, cambien la lista, cancelen la actividad o acrediten presencia. Ante un corte posterior al envío, consultar el resultado por identificador de operación y recuperar el estado antes de reintentar. Un borrador local no reserva cupos. Si la app pierde la red al aceptar una oferta, no anunciar éxito hasta comprobar la respuesta del servicio.
 
 ## 6. Caso de aceptación con datos de prueba
 
-Taller con dos plazas, inicio a las 18:00 y fin a las 19:30, en horario de Santiago. Se simula el reloj en pruebas aisladas. Las horas pertenecen al mismo día.
+Taller con dos cupos, inicio a las 18:00 y fin a las 19:30, en horario de Santiago. Se simula el reloj en pruebas aisladas. Las horas pertenecen al mismo día.
 
 | Hora | Acción | Resultado después de la acción |
 |---|---|---|
 | 14:00 | Ana y Bruno se inscriben | 2 confirmadas, 0 disponibles |
 | 14:05 | Carla y Diego se unen a la lista, en ese orden | Carla queda primera y Diego segundo |
-| 16:10 | Bruno se retira | Carla recibe oferta en la app y por correo hasta las 17:10. Queda 1 confirmada y 1 plaza reservada |
-| 17:10 | Carla no respondió a tiempo | Su oferta vence. El servidor ofrece la plaza a Diego, con límite a las 17:30 |
+| 16:10 | Bruno se retira | Carla recibe oferta en la app y por correo hasta las 17:10. Quedan 1 inscripción confirmada y 1 cupo reservado |
+| 17:10 | Carla no respondió a tiempo | Su oferta vence. El servidor ofrece el cupo a Diego, con límite a las 17:30 |
 | 17:15 | Diego acepta y vuelve a pulsar Aceptar | Quedan 2 confirmadas. Diego obtiene una sola inscripción y un QR válido |
 | 17:30 | Carla intenta inscribirse y Ana intenta retirarse | Ambas operaciones se rechazan por cierre. Comienza la asistencia |
 | 17:33 | El organizador escanea dos veces el QR de Ana | Se conserva una sola marca de asistencia |

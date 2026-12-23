@@ -15,8 +15,15 @@ test('P01: título recortado basta para borrador, no para publicar', () => {
   expect(validate({ ...data, titulo: '  ' }, false, start).errors?.titulo).toBeTruthy();
 });
 
-test.each(['0', '-2', '1.5', '1e3', '2147483648'])('P01: aforo inválido %s incluso en borrador', aforo => {
-  expect(validate({ ...data, aforo }, false, 0).errors?.aforo).toBeTruthy();
+test.each(['0', '-2', '1.5', '1e3'])('P01: aforo inválido %s incluso en borrador', aforo => {
+  expect(validate({ ...data, aforo }, false, 0).errors?.aforo).toMatch(/entero mayor que cero/);
+});
+
+test('P01: acepta el máximo de cupos y explica el exceso sin exponer el límite de la base', () => {
+  expect(validate({ ...data, aforo: '2147483647' }, true, 0).value?.aforo).toBe(2147483647);
+  const error = validate({ ...data, aforo: '2147483648' }, false, 0).errors?.aforo;
+  expect(error).toMatch(/Reduce la cantidad de cupos/);
+  expect(error).not.toMatch(/\d/);
 });
 
 test.each(['31/02/2030 18:30', '15/03/2030 25:20', '15/03/2030 12:6', '08/09/2024 00:15', '06/04/2024 23:30'])(

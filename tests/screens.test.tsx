@@ -113,7 +113,27 @@ test('P01: una hora inexistente de Santiago no se desplaza silenciosamente ni se
   expect(createDraft).not.toHaveBeenCalled();
 });
 
-test('P01/P07: el aforo admite escritura y ajustes sin cruzar los límites ni inventar plazas en un borrador', async () => {
+test('P01/P07: el aforo vacío impide revisar y explica cómo corregirlo sin perder los demás datos', async () => {
+  await render(<EventForm original={{ ...draft, aforo: null }} done={jest.fn()} back={jest.fn()} />);
+  await press('Revisar publicación');
+  const hint = 'Indica cuántos cupos tendrá la actividad.';
+  expect(screen.getByText(hint)).toBeVisible();
+  expect(screen.getByHintText(hint)).toHaveAccessibleName('Aforo');
+  expect(screen.queryByRole('button', { name: 'Confirmar publicación' })).toBeNull();
+  await fill('Aforo', '0');
+  await press('Revisar publicación');
+  expect(screen.queryByText(hint)).toBeNull();
+  expect(screen.getByHintText('Usa un número entero mayor que cero.')).toHaveAccessibleName('Aforo');
+  await fill('Aforo', '12');
+  expect(screen.queryByText('Usa un número entero mayor que cero.')).toBeNull();
+  expect(screen.getByText('Número de cupos para la actividad.')).toBeVisible();
+  await press('Revisar publicación');
+  expect(screen.getByText('Aforo: 12')).toBeVisible();
+  expect(screen.getByText('B-204')).toBeVisible();
+  expect(updateEvent).not.toHaveBeenCalled();
+});
+
+test('P01/P07: el aforo admite escritura y ajustes sin cruzar los límites ni inventar cupos en un borrador', async () => {
   jest.mocked(createDraft).mockResolvedValue({ ...draft, aforo: null });
   const done = jest.fn();
   await render(<EventForm done={done} back={jest.fn()} />);

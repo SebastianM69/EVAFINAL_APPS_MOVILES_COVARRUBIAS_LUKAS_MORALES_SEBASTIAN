@@ -1,4 +1,4 @@
-import { useState, type Dispatch, type SetStateAction } from 'react';
+import { useState, type ComponentProps, type Dispatch, type SetStateAction } from 'react';
 import { Keyboard, Modal, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { Temporal } from '@js-temporal/polyfill';
 import { wallTime, zone } from '@/events/model';
@@ -8,16 +8,17 @@ const months = ['enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 
 const digits = (n: number) => String(n).padStart(2, '0');
 type Props = {
   label: 'Inicio' | 'Término'; value: string; start?: string; error?: string;
-  disabled: boolean; onChange: (value: string) => void;
+  disabled: boolean; onChange: (value: string) => void; ref?: ComponentProps<typeof Button>['ref'];
 };
 
-export function ScheduleField({ label, value, start, error, disabled, onChange }: Props) {
+export function ScheduleField({ label, value, start, error, disabled, onChange, ref }: Props) {
   const [open, setOpen] = useState(false);
   const name = label.toLowerCase();
   return <View style={{ gap: 6 }}>
     <Text style={s.label}>{label}</Text>
     <View style={styles.row}>
-      <Button label={value || 'Elegir fecha y hora'} accessibilityLabel={value ? `Cambiar ${name}, ${value}` : `Elegir ${name}`}
+      <Button ref={ref} accessibilityHint={error} label={value || 'Elegir fecha y hora'}
+        accessibilityLabel={value ? `Cambiar ${name}, ${value}` : `Elegir ${name}`}
         tone="plain" style={[styles.field, !!error && { borderColor: colors.red }]} disabled={disabled}
         onPress={() => { Keyboard.dismiss(); setOpen(true); }} />
       {!!value && <Button label="Quitar" accessibilityLabel={`Quitar ${name}`} tone="plain" disabled={disabled} onPress={() => onChange('')} />}

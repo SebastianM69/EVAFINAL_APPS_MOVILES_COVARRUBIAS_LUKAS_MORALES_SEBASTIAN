@@ -15,7 +15,7 @@
 | D09 · Habilitación de organizadores | Aprobada por el equipo | Toda cuenta nueva comienza como estudiante. La habilitación del organizador se realiza directamente en Supabase. Se excluye el panel administrativo de esta versión. |
 | D10 · Cupos | Aprobada por el equipo | Aforo limitado obligatorio y lista de espera por orden de inscripción. |
 | D11 · Participación del organizador | Aprobada por el equipo | Una sola cuenta permite organizar y participar solo en actividades ajenas. |
-| D12 · Oferta de plaza | Aprobada por el equipo | Al primer turno se le ofrece una reserva por una hora como máximo, sin pasar del cierre. Debe aceptar. Aviso en la app y por correo. |
+| D12 · Oferta de cupo | Aprobada por el equipo | Al primer turno se le ofrece una reserva por una hora como máximo, sin pasar del cierre. Debe aceptar. Aviso en la app y por correo. |
 | D13 · Cierre | Aprobada por el equipo | Cerrar inscripciones, retiros y aceptación de ofertas 30 minutos antes del inicio. |
 | D14 · Asistencia | Aprobada por el equipo | Desde el cierre de inscripciones hasta el término, el organizador titular escanea el QR del inscrito o lo marca en la lista. |
 

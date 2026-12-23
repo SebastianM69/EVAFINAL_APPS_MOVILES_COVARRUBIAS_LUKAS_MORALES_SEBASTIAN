@@ -1,6 +1,6 @@
 # 04 · Bitácora de decisiones
 
-**22 de diciembre de 2026 · H01 terminado en local, pendiente de revisión del equipo**
+**23 de diciembre de 2026 · H01 pendiente de revisión del equipo**
 
 ## Acuerdos vigentes
 
@@ -18,7 +18,7 @@
 
 ## Checkpoint H01
 
-**22-12-2026 · Agenda universitaria 0.1.0 · Detenido para revisión del equipo.** H01 está implementado y probado en local. H02 no se ha iniciado ni autorizado. El historial Git independiente comienza en `main` con la aplicación (`70f2908f2b`) y sus pruebas (`ff2694c882`). No se publicó la app ni se modificó EVA3.
+**23-12-2026 · Agenda universitaria 0.1.0 · Detenido para revisión del equipo.** H01 está implementado y probado en local. H02 no se ha iniciado ni autorizado. La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) parte de `34ef710` en `main`. Se corrigieron y verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). P07 sigue parcial. No se publicó la app ni se modificó EVA3.
 
 ### Cómo retomar
 
@@ -38,7 +38,7 @@
 | Hito | Estado | Próxima comprobación |
 |---|---|---|
 | H01 · Acceso y CRUD | Implementado y probado en Android y Supabase local | Revisión del equipo antes de autorizar H02 |
-| H02 · Inscripción y espera | Especificado | Prueba de última plaza, reloj de oferta y correo local |
+| H02 · Inscripción y espera | Especificado | Prueba del último cupo, reloj de oferta y correo local |
 | H03 · Asistencia | Especificado | Control por QR y lista con un único registro |
 | H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
 | H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
@@ -76,3 +76,5 @@ Mailpit recibió el correo de recuperación de una cuenta sintética. Esto no ac
 | 22-12-2026 | H01 · [Acceso y recuperación](../src/app/acceso.tsx), [agenda](../src/app/index.tsx), [controles](../src/components/ui.tsx), [ilustraciones](../src/assets/), [remitente local](../supabase/config.jsonc) y [correo](../supabase/templates/recuperar.html) | F07, F10 y F13 · R4–R6 | [P07, P11 y P15](03-PLAN-PRUEBAS.md#interfaz-de-h01) · [13 pruebas de pantalla](../tests/screens.test.tsx) aprobadas | Android y Mailpit comprobados. P07 parcial; revisión del equipo pendiente |
 | 22-12-2026 | H01 · [Editor](../src/components/EventForm.tsx), [calendario y reloj](../src/components/ScheduleField.tsx), [controles](../src/components/ui.tsx), [iconos](../src/assets/), [horarios y aforo](../src/events/model.ts) y [flujo de publicación](07-FLUJO-EVENTOS.md) | F01 y F07 · R4–R6 y R8 | [P01, P07 y P10 en Android](03-PLAN-PRUEBAS.md#editor-de-actividades) · 33 pruebas de [modelo](../tests/model.test.ts) y [pantallas](../tests/screens.test.tsx) aprobadas | Borrador, revisión, publicación, edición y salida comprobados. P07 parcial. Revisar con el equipo antes de H02. |
 | 22-12-2026 | H01 · [Organizadores de demostración](../scripts/demo.mjs) y [correos de acceso](../README.md#preparar-y-probar-los-roles) | F10 y F13 · R4–R6 y R8 | [P11 y P15 · Identidad y permisos](03-PLAN-PRUEBAS.md#cuentas-de-demostración) | Dos perfiles actualizados sin duplicar usuarios. Ingreso comprobado en Android con cuentas aisladas. H02 pendiente de aprobación. |
+| 23-12-2026 | H01 · [Primer campo incorrecto](../src/components/EventForm.tsx), [selectores](../src/components/ScheduleField.tsx), [tipo](../src/components/Types.tsx), [foco](../src/components/ui.tsx) y [mensajes de cupos](../src/events/model.ts) | F01 y F07 · R4–R6 | [P01 y P07 en Android](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android), [modelo](../tests/model.test.ts) y [pantallas](../tests/screens.test.tsx): 34/34 | El aviso de aforo queda visible con Gboard al 100 % y al 135 %. P07 parcial: foco de TalkBack observado, sin acreditar locución en español ni teclado físico. |
+| 23-12-2026 | H01 · [Encabezado del editor](../src/components/EventForm.tsx), [teclado y foco](../src/components/ui.tsx) y [búsqueda en la agenda](../src/app/index.tsx) | F07 · R4–R6 | [P07 en Android](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado), tipos y lint sin errores, 18/18 [pruebas de pantalla](../tests/screens.test.tsx) | Nombre completo al 135 %. Tab conserva la escritura entre campos y cierra Gboard al pasar a botones. P07 parcial; revisar en teclado físico y con voz en español. |

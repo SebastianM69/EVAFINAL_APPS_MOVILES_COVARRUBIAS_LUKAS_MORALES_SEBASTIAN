@@ -2,7 +2,7 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H01 · Acceso y gestión de actividades. Versión local 0.1.0, 22 de diciembre de 2026.** Se comprobó el recorrido de organizador y estudiante en Android con Supabase local. La primera versión está lista para revisión. H02 no ha comenzado.
+**H01 · Acceso y gestión de actividades. Versión local 0.1.0, 23 de diciembre de 2026.** Se comprobó el recorrido de organizador y estudiante en Android con Supabase local. La primera versión está lista para revisión. H02 no ha comenzado.
 
 [Retomar desde el checkpoint H01](docs/04-BITACORA.md#checkpoint-h01) · [Resultados por caso](docs/03-PLAN-PRUEBAS.md) · [Bitácora y límites](docs/04-BITACORA.md) · [Pruebas y compilación](docs/evidencias/h01/verificacion.txt) · [Peticiones REST saneadas](docs/evidencias/h01/rest.txt) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
 
@@ -10,7 +10,11 @@
 |---|---|---|
 | ![Acceso a Agenda universitaria con la ilustración del campus](docs/evidencias/h01/interfaz/acceso.png) | ![Lukas Covarrubias en la agenda del campus](docs/evidencias/h01/interfaz/explorar-lukas.png) | ![Sebastian Morales en Mis eventos](docs/evidencias/h01/interfaz/mis-eventos-sebastian.png) |
 
-[Recuperación en dos pasos, correo y teclado](docs/03-PLAN-PRUEBAS.md#interfaz-de-h01) · [Crear una actividad](docs/03-PLAN-PRUEBAS.md#editor-de-actividades) · [Revisión antes de publicar](docs/evidencias/h01/interfaz/revision-editor.png) · [Ficha de estudiante](docs/evidencias/h01/ficha-estudiante.png)
+[Recuperación en dos pasos, correo y teclado](docs/03-PLAN-PRUEBAS.md#interfaz-de-h01) · [Crear una actividad](docs/03-PLAN-PRUEBAS.md#editor-de-actividades) · [Revisión antes de publicar](docs/evidencias/h01/interfaz/tab-resumen-100.png) · [Ficha de estudiante](docs/evidencias/h01/ficha-estudiante.png)
+
+Para guardar un borrador basta el título. Al revisar una publicación, el editor lleva al primer campo incorrecto. Si falta el aforo, muestra la indicación encima del campo y solicita el teclado numérico. [Validación de cupos y TalkBack en Android](docs/03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android).
+
+En Android, Tab mantiene el teclado entre campos de escritura y lo cierra al pasar a un botón. Si el encabezado no cabe junto a **Volver a editar**, el nombre de la app pasa a la línea siguiente. [Navegación con Tab y texto al 135 %](docs/03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado).
 
 ## Qué problema resuelve
 
