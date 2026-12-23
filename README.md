@@ -6,9 +6,11 @@
 
 [Retomar desde el checkpoint H01](docs/04-BITACORA.md#checkpoint-h01) · [Resultados por caso](docs/03-PLAN-PRUEBAS.md) · [Bitácora y límites](docs/04-BITACORA.md) · [Pruebas y compilación](docs/evidencias/h01/verificacion.txt) · [Peticiones REST saneadas](docs/evidencias/h01/rest.txt) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
 
-| Mis eventos | Revisión antes de publicar | Ficha de estudiante |
+| Acceso | Explorar | Mis eventos |
 |---|---|---|
-| ![El titular gestiona sus talleres desde Mis eventos](docs/evidencias/h01/mis-eventos.png) | ![Resumen con horario, sede, sala y aforo antes de confirmar](docs/evidencias/h01/revision.png) | ![Ficha de solo lectura con la sala actualizada y la versión 3](docs/evidencias/h01/ficha-estudiante.png) |
+| ![Acceso a Agenda universitaria con la ilustración del campus](docs/evidencias/h01/interfaz/acceso.png) | ![Lukas Covarrubias en la agenda del campus](docs/evidencias/h01/interfaz/explorar-lukas.png) | ![Sebastian Morales en Mis eventos](docs/evidencias/h01/interfaz/mis-eventos-sebastian.png) |
+
+[Recuperación en dos pasos, correo y teclado](docs/03-PLAN-PRUEBAS.md#interfaz-de-h01) · [Crear una actividad](docs/03-PLAN-PRUEBAS.md#editor-de-actividades) · [Revisión antes de publicar](docs/evidencias/h01/interfaz/revision-editor.png) · [Ficha de estudiante](docs/evidencias/h01/ficha-estudiante.png)
 
 ## Qué problema resuelve
 
@@ -49,19 +51,29 @@ La sesión se mantiene en memoria. Al reiniciar el proceso se debe volver a entr
 
 ### Preparar y probar los roles
 
-1. Registrar dos cuentas de prueba desde la app. Por ejemplo, `responsable@example.test` y `asistente@example.test`. Ambas deben empezar sin **Mis eventos**.
+1. Registrar dos cuentas de prueba desde la app. Por ejemplo, `responsable@agendauniversitaria.com` y `asistente@agendauniversitaria.com`. Ambas deben empezar sin **Mis eventos**.
 2. En una terminal administrativa del entorno local, habilitar solo a la primera. El comando debe devolver `UPDATE 1`. Para revocar, repetirlo con `false` en lugar de `true`.
 
 ```bash
-docker exec -i supabase_db_agenda-universitaria-h01 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "UPDATE public.permisos AS p SET organizador = true FROM auth.users AS u WHERE p.id = u.id AND u.email = 'responsable@example.test';"
+docker exec -i supabase_db_agenda-universitaria-h01 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "UPDATE public.permisos AS p SET organizador = true FROM auth.users AS u WHERE p.id = u.id AND u.email = 'responsable@agendauniversitaria.com';"
 ```
 
 3. Con la cuenta habilitada, pulsar **Actualizar**, entrar en **Mis eventos** y crear un borrador con título y sala. Editar la sala y comprobar la versión. Eliminar el borrador con confirmación.
-4. Crear otro taller, completar los datos, elegir un inicio a más de 30 minutos y un término posterior en hora de Santiago. Revisar y confirmar la publicación.
+4. En **Mis eventos**, elegir **Crear actividad**. Completar la información general y la ubicación. Elegir el día en el [calendario](docs/evidencias/h01/interfaz/selector-fecha.png) y la hora en el [reloj](docs/evidencias/h01/interfaz/selector-hora.png). El inicio debe quedar a más de 30 minutos y el término debe ser posterior, en hora de Santiago. Escribir el aforo o ajustarlo con **−** y **+**. Pulsar **Revisar publicación** para ver el resumen. Solo **Confirmar publicación** hace visible la actividad.
 5. Cerrar sesión y entrar con la otra cuenta. Buscar el taller por título y tipo, abrirlo y comprobar que no se ofrecen acciones de gestión. Si el titular cambia la sala, pulsar **Actualizar** o **Actualizar ficha**.
 6. Volver como titular y cancelar con motivo. La publicación sale de **Explorar** y conserva su historial en **Mis eventos**.
 
-Como alternativa para una base nueva, `npm run demo` prepara `organizador@example.test`, `organizadora@example.test` y `estudiante@example.test`. Definir `AGENDA_DEMO_PASSWORD` en el entorno local con una contraseña de prueba de al menos ocho caracteres. No guardarla en el proyecto. Si las cuentas ya existen, el script requiere la contraseña original y comprueba que sean de la demo. No restablece accesos. Si se desconoce, usar cuentas nuevas con el procedimiento anterior.
+En una base nueva, `npm run demo` prepara las siguientes [cuentas de demostración](scripts/demo.mjs). Usarlas solo con Supabase local y [Mailpit](http://127.0.0.1:54324), sin envío a buzones externos.
+
+| Nombre visible | Correo de acceso | Rol |
+|---|---|---|
+| Lukas Covarrubias | `organizador@agendauniversitaria.com` | Organizador |
+| Sebastian Morales | `organizador2@agendauniversitaria.com` | Organizador |
+| Emilia Rojas | `estudiante@agendauniversitaria.com` | Estudiante |
+
+En la base de revisión ya están actualizadas. Para entrar con la segunda cuenta, usar **organizador2** antes de la arroba y la misma contraseña de antes. No es necesario volver a ejecutar el script.
+
+Definir `AGENDA_DEMO_PASSWORD` en el entorno local con una contraseña de prueba de al menos ocho caracteres. No guardarla en el proyecto. Si las cuentas ya existen, el script requiere su contraseña y comprueba que sean de la demo. No restablece accesos. Para recuperar una cuenta, usar **Olvidé mi contraseña** con su correo actual y consultar el código en Mailpit.
 
 ### Repetir las comprobaciones
 
@@ -130,7 +142,7 @@ Los ejemplos siguen un mismo taller, **Introducción a Git**, utilizado en las [
 
 ### 1. El organizador elige la sala desde el teléfono
 
-En H01 la sala se escribe en el [formulario](src/components/EventForm.tsx) y se comprueba en el [resumen](docs/evidencias/h01/revision.png). El GPS no forma parte de esta versión.
+En H01 la sala se escribe en la sección **Ubicación** del [formulario](src/components/EventForm.tsx) y se comprueba en el [resumen](docs/evidencias/h01/interfaz/revision-editor.png). El GPS no forma parte de esta versión.
 
 [Ionic React](https://ionicframework.com/docs/react/overview) y [Capacitor](https://capacitorjs.com/docs) permiten construir una interfaz web con HTML y CSS y acceder a funciones del dispositivo. Serían una opción natural si partiéramos de un portal web que quisiéramos llevar al teléfono. El antecedente del equipo es una aplicación móvil que ya trabaja con [vistas nativas de Android e iOS](https://reactnative.dev/docs/intro-react-native-components).
 

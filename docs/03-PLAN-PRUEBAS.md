@@ -2,9 +2,32 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
+## Interfaz de H01
+
+Revisión posterior al checkpoint `85fcac4`. Android 16 (36.1), 900 × 2000 px a 400 dpi. La prueba usó una instancia local aislada de Supabase y cuentas sintéticas, no las contraseñas de la demostración.
+
+- **P11 · Acceso.** Desde la [portada](evidencias/h01/interfaz/acceso.png) se abrieron el [registro de estudiante](evidencias/h01/interfaz/registro.png) y la [solicitud del código](evidencias/h01/interfaz/recuperar.png). Se recibió el [correo en Mailpit](evidencias/h01/interfaz/correo.png) con el nombre de la aplicación. La captura oculta el código. En el [segundo paso](evidencias/h01/interfaz/codigo.png) se cambió la contraseña y se inició sesión con la nueva.
+- **P07 · Teclado y texto ampliado.** Con Gboard abierto, el botón **Cambiar contraseña** quedó completo, con 86 dp libres debajo en tamaño normal y 88,4 dp [con texto al 135 %](evidencias/h01/interfaz/teclado-grande.png). Tab pasó del campo de contraseña al botón. La prueba no acredita una tarea completa con TalkBack ni con teclado físico.
+- **P07 y P15 · Listas vacías.** Se distinguieron [Explorar](evidencias/h01/interfaz/explorar.png), [Mis eventos](evidencias/h01/interfaz/mis-eventos.png) y la [agenda de estudiante](evidencias/h01/interfaz/estudiante.png). Solo la cuenta habilitada abrió el editor desde Mis eventos. Una búsqueda sin coincidencias ofreció quitar los filtros.
+
+### Cuentas de demostración
+
+- **P11 · Identidad.** En la base de revisión se actualizaron los dos organizadores existentes. Se verificaron el nombre visible y el correo en el perfil y en Supabase Auth. Se conservaron identificadores, contraseñas, permisos y sesiones. No había actividades asociadas. La cuenta de Emilia Rojas no cambió.
+- **P11 y P15 · Ingreso y permisos.** En una instancia aislada se probaron el alta con el [script de demostración](../scripts/demo.mjs) y el cambio de los perfiles anteriores. Las mismas contraseñas sintéticas permitieron entrar con las [direcciones actuales](../README.md#preparar-y-probar-los-roles). En Android, [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) y [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) accedieron a **Mis eventos** y **Crear actividad**. La estudiante no recibió esas acciones. Se cerraron las tres sesiones. Las capturas anteriores conservan los nombres de sus respectivas pruebas.
+
+### Editor de actividades
+
+Android 16 (API 36.1), APK de depuración y Supabase local aislado. Datos sintéticos. Estas capturas corresponden a la revisión del editor, no al recorrido inicial de la tabla inferior.
+
+- **P01 · Crear y editar.** En [Crear actividad](evidencias/h01/interfaz/editor.png) se guardó «Taller de podcast» solo con el título. Se comprobó en la base un borrador en versión 1, sin fechas ni aforo. Al editarlo se completaron el tipo, la descripción y la [ubicación, programación y capacidad](evidencias/h01/interfaz/programacion.png).
+- **P01 · Horario y plazas.** Se pasó de diciembre a enero con el [calendario](evidencias/h01/interfaz/selector-fecha.png). El [reloj](evidencias/h01/interfaz/selector-hora.png) fijó el inicio el 14/01/2027 a las 18:30 de Santiago y sugirió las 19:30 para el término. Se eligieron las 20:00, se sumó y restó un minuto y se ajustaron las plazas de 29 a 31 y luego a 30.
+- **P01 y P10 · Confirmación.** Abrir la [revisión](evidencias/h01/interfaz/revision-editor.png), volver con Atrás y revisarla otra vez no cambió la versión 1. Solo al confirmar quedó [publicada con 30 plazas](evidencias/h01/interfaz/publicacion-editor.png), versión 2. Al editarla se ofreció **Revisar cambios**, sin opción de volver a borrador. Guardar 31 plazas conservó la publicación y dejó la versión 3.
+- **P07 · Salida y teclado.** Sin cambios, la flecha volvió sin advertencia. Con cambios, [Seguir editando](evidencias/h01/interfaz/descartar.png) conservó el título. Descartar desde Atrás no creó una fila. Se comprobaron las [acciones con Gboard](evidencias/h01/interfaz/borrador-teclado.png), el [editor al 135 %](evidencias/h01/interfaz/editor-grande.png), los selectores y el aforo con teclado numérico. No se certifica TalkBack, teclado físico ni iOS.
+- **Pruebas focales.** `npm run typecheck` y `npm run lint` sin errores. `npm test -- tests/model.test.ts tests/screens.test.tsx`: 33 aprobadas. Incluyen días imposibles, horas ambiguas o inexistentes en Santiago, límite de 30 minutos, cambio de año, límites de aforo, conflicto de versión y reintento sin duplicar el alta.
+
 ## Resultados de H01 · 22 de diciembre de 2026
 
-Versión local 0.1.0. Las pruebas se ejecutaron antes de inicializar Git. La aplicación y sus pruebas quedaron registradas en `70f2908f2b` y `ff2694c882`, respectivamente. [Arranque y comandos](../README.md) · [Pruebas automatizadas y compilación](evidencias/h01/verificacion.txt) · [Respuestas REST](evidencias/h01/rest.txt). Las capturas proceden del emulador Android 16, API 36.1, x86_64, 900 × 2000 px, 400 dpi. Cuentas y talleres sintéticos. Se distinguieron los dobles de [Jest](../tests/screens.test.tsx) de la [base real local](../supabase/tests/database/acceso_y_eventos.test.sql) y las [peticiones HTTP](../scripts/rest.mjs).
+Versión local 0.1.0. Las pruebas de esta tabla y sus capturas corresponden al diseño inicial, anterior a Git. La aplicación y sus pruebas quedaron registradas en `70f2908f2b` y `ff2694c882`, respectivamente. [Arranque y comandos](../README.md) · [Pruebas automatizadas y compilación](evidencias/h01/verificacion.txt) · [Respuestas REST](evidencias/h01/rest.txt). Las capturas proceden del emulador Android 16, API 36.1, x86_64, 900 × 2000 px, 400 dpi. Cuentas y talleres sintéticos. Se distinguieron los dobles de [Jest](../tests/screens.test.tsx) de la [base real local](../supabase/tests/database/acceso_y_eventos.test.sql) y las [peticiones HTTP](../scripts/rest.mjs).
 
 | Caso y alcance | Resultado observado |
 |---|---|

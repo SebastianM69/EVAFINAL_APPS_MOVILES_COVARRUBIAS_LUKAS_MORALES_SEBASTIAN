@@ -10,7 +10,9 @@ El ciclo distingue tres hechos. Publicar hace visible una actividad. Inscribirse
 
 ## 1. Alta, publicación y edición
 
-Un organizador abre **Mis eventos**, pulsa **Crear actividad**, introduce los datos y elige **Guardar borrador** o **Publicar**. La publicación muestra antes un resumen editable con fecha, lugar y cupos. La ficha se reutiliza en el catálogo y en la agenda. Los permisos deciden qué acciones aparecen.
+Un organizador abre **Mis eventos** y pulsa **Crear actividad**. Con el título ya puede usar **Guardar borrador** sin desplazarse hasta el final. Para publicar, completa la información general, la ubicación, la programación y el aforo. **Revisar publicación** muestra el resumen sin enviar nada. Desde ahí puede **Volver a editar** o **Confirmar publicación**. En una actividad publicada solo corresponde **Revisar cambios** y **Guardar cambios**.
+
+El calendario y el reloj usan la hora de Santiago. El término sugiere una hora después del inicio si todavía está vacío. **Listo** aplica la selección y **Cancelar** mantiene el valor anterior. El aforo se puede escribir o ajustar de una plaza en una. Si se intenta salir con cambios sin guardar, se puede seguir editando o descartarlos.
 
 | Dato | Guardar borrador | Publicar |
 |---|---|---|
