@@ -1,4 +1,5 @@
 import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { Alert } from 'react-native';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useIsFocused } from 'expo-router';
 import { EventForm } from '@/components/EventForm';
@@ -14,6 +15,7 @@ const mockRouter = { dismissTo: jest.fn(), push: jest.fn() };
 jest.mock('expo-router', () => ({
   useRouter: () => mockRouter,
   useIsFocused: jest.fn(),
+  usePreventRemove: () => jest.fn(),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: () => '40000000-0000-4000-8000-000000000002' }));
 jest.mock('@/data/events');
@@ -50,21 +52,123 @@ test('P11: registro sin rol, errores por campo y recuperación de un fallo de ac
   expect(screen.getByLabelText('Contraseña')).toHaveDisplayValue('');
 });
 
+test('P11: la recuperación mantiene el destino y no traslada la contraseña nueva al acceso', async () => {
+  const resetPasswordForEmail = jest.fn().mockResolvedValue({ error: null });
+  jest.mocked(client).mockReturnValue({ auth: { resetPasswordForEmail } } as unknown as SupabaseClient);
+  await render(<Access />);
+  await press('Olvidé mi contraseña');
+  await fill('Correo electrónico', '  camila@example.test ');
+  await press('Enviar código');
+  expect(resetPasswordForEmail).toHaveBeenCalledWith('camila@example.test');
+  expect(screen.getByText('camila@example.test')).toBeVisible();
+  expect(screen.queryByLabelText('Correo electrónico')).toBeNull();
+  await fill('Código del correo', '12');
+  await fill('Nueva contraseña', 'x'.repeat(10));
+  await press('Cambiar contraseña');
+  expect(screen.getByText('Escribe los seis dígitos.')).toBeVisible();
+  await press('Volver al acceso');
+  expect(screen.getByLabelText('Contraseña')).toHaveDisplayValue('');
+});
+
+async function schedule(field: string, date: string, hour: string, minute: string) {
+  await press(field);
+  await press(date);
+  await press('Elegir hora');
+  await press(`Hora ${hour}`);
+  await press(`Minuto ${minute}`);
+  await press('Listo');
+}
+
+test('P01: cancelar no aplica la fecha y el término sugerido respeta el minuto exacto al cambiar de año', async () => {
+  jest.mocked(Date.now).mockReturnValue(Date.parse('2029-12-03T15:00Z'));
+  await render(<EventForm done={jest.fn()} back={jest.fn()} />);
+  await press('Elegir inicio');
+  await press('Mes siguiente');
+  await press('1 de enero de 2030');
+  await press('Cancelar');
+  expect(button('Elegir inicio')).toBeVisible();
+  await schedule('Elegir inicio', '31 de diciembre de 2029', '23', '55');
+  await press('Cambiar inicio, 31/12/2029 23:55');
+  await press('Elegir hora');
+  await press('Sumar un minuto');
+  await press('Listo');
+  await press('Elegir término');
+  expect(button('Fecha, 01/01/2030')).toBeVisible();
+  expect(button('Hora, 00:56')).toBeVisible();
+  await press('Cancelar');
+  await press('Quitar inicio');
+  expect(button('Elegir inicio')).toBeVisible();
+  expect(button('Elegir término')).toBeVisible();
+  expect(createDraft).not.toHaveBeenCalled();
+});
+
+test('P01: una hora inexistente de Santiago no se desplaza silenciosamente ni se guarda', async () => {
+  jest.mocked(Date.now).mockReturnValue(Date.parse('2024-09-02T15:00Z'));
+  await render(<EventForm done={jest.fn()} back={jest.fn()} />);
+  await fill('Título', 'Taller nocturno');
+  await schedule('Elegir inicio', '8 de septiembre de 2024', '00', '15');
+  await press('Guardar borrador');
+  expect(screen.getByText('Usa una fecha y hora válidas de Santiago.')).toBeVisible();
+  expect(button('Cambiar inicio, 08/09/2024 00:15')).toBeVisible();
+  expect(createDraft).not.toHaveBeenCalled();
+});
+
+test('P01/P07: el aforo admite escritura y ajustes sin cruzar los límites ni inventar plazas en un borrador', async () => {
+  jest.mocked(createDraft).mockResolvedValue({ ...draft, aforo: null });
+  const done = jest.fn();
+  await render(<EventForm done={done} back={jest.fn()} />);
+  await fill('Título', 'Electrónica');
+  await press('Aumentar aforo');
+  expect(screen.getByLabelText('Aforo')).toHaveDisplayValue('1');
+  expect(button('Disminuir aforo')).toBeDisabled();
+  await fill('Aforo', '2147483646');
+  await press('Aumentar aforo');
+  expect(button('Aumentar aforo')).toBeDisabled();
+  await press('Disminuir aforo');
+  expect(screen.getByLabelText('Aforo')).toHaveDisplayValue('2147483646');
+  await fill('Aforo', '');
+  await press('Guardar borrador');
+  expect(createDraft).toHaveBeenCalledWith(draft.id, expect.objectContaining({ titulo: 'Electrónica', aforo: null, inicio: null, fin: null }));
+  expect(done).toHaveBeenCalledWith(draft.id);
+});
+
+test('P07: salir permite seguir editando y no pregunta por cambios revertidos', async () => {
+  const back = jest.fn();
+  const ask = jest.spyOn(Alert, 'alert');
+  await render(<EventForm original={event} done={jest.fn()} back={back} />);
+  expect(screen.queryByRole('button', { name: 'Guardar borrador' })).toBeNull();
+  await press('Aumentar aforo');
+  await press('Revisar cambios');
+  expect(screen.getByText('Aforo: 21')).toBeVisible();
+  await press('Volver a editar');
+  expect(ask).not.toHaveBeenCalled();
+  await press('Volver');
+  expect(back).not.toHaveBeenCalled();
+  const options = ask.mock.calls[0]![2]!;
+  expect(options.find(option => option.style === 'cancel')?.text).toBe('Seguir editando');
+  await press('Disminuir aforo');
+  await press('Volver');
+  expect(ask).toHaveBeenCalledTimes(1);
+  expect(back).toHaveBeenCalledTimes(1);
+  expect(updateEvent).not.toHaveBeenCalled();
+});
+
 test('P01/P07: error de fecha junto al campo, revisión editable, guardado bloqueado durante envío', async () => {
   const done = jest.fn();
   const pending = Promise.withResolvers<typeof event>();
   jest.mocked(updateEvent).mockReturnValue(pending.promise);
   await render(<EventForm original={draft} done={done} back={jest.fn()} />);
-  await fill('Inicio', '310220301800');
-  await press('Publicar');
-  expect(screen.getByText('Usa una fecha y hora válidas de Santiago.')).toBeVisible();
+  await schedule('Cambiar inicio, 15/03/2030 18:00', '16 de marzo de 2030', '18', '00');
+  await press('Revisar publicación');
+  expect(screen.getByText('El término debe ser posterior al inicio.')).toBeVisible();
   expect(updateEvent).not.toHaveBeenCalled();
-  await fill('Inicio', '150320301800');
-  await press('Publicar');
+  await schedule('Cambiar inicio, 16/03/2030 18:00', '15 de marzo de 2030', '18', '00');
+  await press('Revisar publicación');
   expect(screen.getByText('Aforo: 20')).toBeVisible();
+  expect(updateEvent).not.toHaveBeenCalled();
   await press('Volver a editar');
   await fill('Sala o lugar', 'B-305');
-  await press('Publicar');
+  await press('Revisar publicación');
   expect(screen.getByText('B-305')).toBeVisible();
   await press('Confirmar publicación');
   expect(button('Confirmar publicación')).toBeDisabled();
@@ -76,6 +180,7 @@ test('P01/P07: error de fecha junto al campo, revisión editable, guardado bloqu
 });
 
 test('P01: si falla la publicación se conserva el formulario y no se duplica el alta', async () => {
+  jest.mocked(Date.now).mockReturnValue(Date.parse('2030-03-01T15:00Z'));
   jest.mocked(createDraft).mockResolvedValue(draft);
   jest.mocked(updateEvent).mockRejectedValueOnce(new TypeError('network')).mockResolvedValueOnce(event);
   const done = jest.fn();
@@ -85,16 +190,17 @@ test('P01: si falla la publicación se conserva el formulario y no se duplica el
   await fill('Descripción', event.descripcion!);
   await fill('Sede', 'Centro');
   await fill('Sala o lugar', 'B-204');
-  await fill('Inicio', '150320301800');
-  await fill('Término', '150320301930');
+  await schedule('Elegir inicio', '15 de marzo de 2030', '18', '00');
+  await schedule('Elegir término', '15 de marzo de 2030', '19', '30');
   await fill('Aforo', '20');
-  await press('Publicar');
+  await press('Revisar publicación');
+  expect(createDraft).not.toHaveBeenCalled();
   await press('Confirmar publicación');
   expect(screen.getByText(/Ya tienes un borrador/)).toBeVisible();
   expect(done).not.toHaveBeenCalled();
   await press('Volver a editar');
   expect(screen.getByLabelText('Sala o lugar')).toHaveDisplayValue('B-204');
-  await press('Publicar');
+  await press('Revisar publicación');
   await press('Confirmar publicación');
   expect(createDraft).toHaveBeenCalledTimes(1);
   expect(done).toHaveBeenCalledWith(event.id);
@@ -110,7 +216,10 @@ test('P10: conflicto conserva la sala propuesta; recargar exige acción explíci
   expect(screen.getByLabelText('Sala o lugar')).toHaveDisplayValue('B-305');
   expect(button('Guardar borrador')).toBeDisabled();
   expect(done).not.toHaveBeenCalled();
+  const ask = jest.spyOn(Alert, 'alert');
   await press('Descartar mis cambios y recargar ficha');
+  expect(done).not.toHaveBeenCalled();
+  await act(async () => { ask.mock.calls[0]![2]!.find(option => option.style === 'destructive')!.onPress!(); });
   expect(done).toHaveBeenCalledWith(draft.id);
 });
 
@@ -176,6 +285,19 @@ test('P11/P15: la agenda se abre al recibir foco y retira la gestión tras revoc
   expect(screen.getByText('Agenda del campus')).toBeVisible();
   expect(screen.queryByText('Crear actividad')).toBeNull();
   expect(screen.queryByText('Mis eventos')).toBeNull();
+});
+
+test('P07/P15: solo el titular habilitado puede empezar un borrador desde su lista vacía', async () => {
+  jest.mocked(readAccount).mockResolvedValue(organizer);
+  jest.mocked(listEvents).mockResolvedValue({ items: [], more: false });
+  await render(<SessionId.Provider value={organizer.id}><Agenda /></SessionId.Provider>);
+  expect(screen.queryByText('Crear actividad')).toBeNull();
+  await press('Mis eventos');
+  await press('Crear actividad');
+  expect(mockRouter.push).toHaveBeenCalledWith('/editor');
+  jest.mocked(readAccount).mockResolvedValue({ ...organizer, organizador: false });
+  await press('Actualizar');
+  expect(screen.queryByText('Crear actividad')).toBeNull();
 });
 
 test('P07/P10/P11: carga, reintento, vacío y actualización de la lista sin controles de organizador', async () => {

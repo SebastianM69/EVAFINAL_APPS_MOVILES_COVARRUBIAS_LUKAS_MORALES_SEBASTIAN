@@ -40,7 +40,9 @@
   },
   "local_smtp": {
     "enabled": true,
-    "port": 54324
+    "port": 54324,
+    "sender_name": "Agenda universitaria",
+    "admin_email": "acceso@agendauniversitaria.com"
   },
   "realtime": {
     "enabled": false

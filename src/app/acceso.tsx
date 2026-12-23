@@ -1,6 +1,6 @@
-import { useState } from 'react';
-import { Keyboard, StyleSheet, Text, View } from 'react-native';
-import { Button, colors, display, Field, Message, Page, s } from '@/components/ui';
+import { useRef, useState, type ComponentRef } from 'react';
+import { Image, Keyboard, type ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
+import { Button, colors, Field, Message, Page, s } from '@/components/ui';
 import { client, explain } from '@/data/client';
 import { changePassword } from '@/data/session';
 import { useSubmit } from '@/hooks/useRequest';
@@ -17,8 +17,17 @@ export default function Access() {
   const [notice, setNotice] = useState('');
   const [errors, setErrors] = useState<{ email?: string; password?: string; name?: string; code?: string }>({});
   const request = useSubmit();
+  const login = mode === 'login';
   const register = mode === 'register';
+  const reset = mode === 'reset';
+  const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
+  const lastField = useRef<ComponentRef<typeof TextInput>>(null);
+  // El teclado puede cambiar de altura después de que el último campo recibe el foco.
+  function revealSubmit() {
+    if (lastField.current?.isFocused()) scroll.current?.scrollToEnd({ animated: false });
+  }
   function switchMode(next: Mode, message = '') {
+    Keyboard.dismiss();
     request.clear();
     setMode(next);
     setErrors({});
@@ -41,61 +50,94 @@ export default function Access() {
       if (mode === 'recover') {
         const { error } = await auth.resetPasswordForEmail(address);
         if (error) throw error;
-        switchMode('reset', 'Si existe la cuenta, recibirás un código válido por 10 minutos.');
+        switchMode('reset');
       } else if (mode === 'reset') {
         await changePassword(address, code, password);
         switchMode('login', 'Contraseña cambiada. Inicia sesión.');
       } else {
-        const login = { email: address, password };
+        const credentials = { email: address, password };
         const { error, data } = register
-          ? await auth.signUp({ ...login, options: { data: { nombre: name.trim() } } })
-          : await auth.signInWithPassword(login);
+          ? await auth.signUp({ ...credentials, options: { data: { nombre: name.trim() } } })
+          : await auth.signInWithPassword(credentials);
         if (error) throw error;
         if (!data.session) switchMode('login', 'Revisa tu correo para confirmar el registro.');
       }
     });
   }
-  return <Page>
-    <View style={styles.masthead}>
-      <View importantForAccessibility="no-hide-descendants" accessibilityElementsHidden style={styles.campus}>
-        <View style={styles.roof} />
-        <View style={{ flexDirection: 'row', gap: 5 }}>
-          {[0, 1, 2, 3].map(n => <View key={n} style={styles.column} />)}
+  return <Page key={mode} scrollRef={scroll} onLayout={revealSubmit}>
+    <View style={[styles.form, reset && styles.resetForm]}>
+      {login ? <View style={styles.cover}>
+        <Image accessible={false} source={require('../assets/campus.png')} style={styles.campus} />
+        <Text accessibilityRole="header" style={[s.title, styles.wordmark]}>Agenda universitaria</Text>
+        <Text style={[s.body, styles.subtitle]}>Talleres y charlas de tu campus</Text>
+      </View> : <>
+        <View style={styles.brand}>
+          <Image accessible={false} source={require('../assets/marca.png')} style={styles.logo} />
+          <Text style={[s.heading, styles.brandName]}>Agenda universitaria</Text>
         </View>
-        <View style={styles.base} />
+        {mode === 'recover' && <Image accessible={false} source={require('../assets/correo.png')} style={styles.envelope} />}
+        <View style={styles.intro}>
+          {!register && <Text style={s.tag}>Paso {reset ? 2 : 1} de 2</Text>}
+          <Text accessibilityRole="header" style={[s.title, styles.heading]}>
+            {register ? 'Registro de estudiante' : reset ? 'Cambia tu contraseña' : 'Recupera tu acceso'}
+          </Text>
+          {mode === 'recover' && <Text style={s.muted}>Escribe el correo de tu cuenta. Te enviaremos un código de seis dígitos.</Text>}
+          {reset && <View accessibilityLiveRegion="polite" style={styles.destination}>
+            <Text style={s.muted}>Si existe la cuenta, recibirás un código en:</Text>
+            <Text style={s.label}>{email.trim()}</Text>
+            <Text style={s.muted}>El código vence en 10 minutos.</Text>
+          </View>}
+        </View>
+      </>}
+      {!!notice && <Text accessibilityLiveRegion="polite" style={[s.label, styles.notice]}>{notice}</Text>}
+      {register && <Field label="Nombre visible" value={name} onChangeText={setName} error={errors.name}
+        editable={!request.pending} autoComplete="name" />}
+      {reset ? <Field label="Código del correo" inputMode="numeric" maxLength={6} value={code} style={styles.code}
+        onChangeText={setCode} error={errors.code} editable={!request.pending} autoComplete="one-time-code" />
+        : <Field label="Correo electrónico" keyboardType="email-address" autoCapitalize="none" autoCorrect={false}
+          autoComplete="email" value={email} onChangeText={setEmail} error={errors.email} editable={!request.pending}
+          style={styles.email} ref={mode === 'recover' ? lastField : undefined} onFocus={revealSubmit}
+          returnKeyType={mode === 'recover' ? 'send' : undefined} onSubmitEditing={mode === 'recover' ? send : undefined} />}
+      {mode !== 'recover' && <View style={styles.password}>
+        <Field ref={lastField} onFocus={revealSubmit} label={reset ? 'Nueva contraseña' : 'Contraseña'}
+          value={password} onChangeText={setPassword}
+          error={errors.password} secureTextEntry autoCapitalize="none" autoCorrect={false} editable={!request.pending}
+          autoComplete={login ? 'current-password' : 'new-password'} hint={login ? undefined : 'Mínimo 8 caracteres'}
+          returnKeyType="done" onSubmitEditing={send} />
+        {login && <View style={styles.forgot}>
+          <Button label="Olvidé mi contraseña" tone="plain" disabled={request.pending} onPress={() => switchMode('recover')} />
+        </View>}
+      </View>}
+      {!!request.error && <Message>{explain(request.error)}</Message>}
+      <View style={s.group}>
+        <Button label={labels[mode]} onPress={send} busy={request.pending} />
+        {login ? <View style={[s.inline, styles.signup]}>
+          <Text style={s.muted}>¿No tienes cuenta?</Text>
+          <Button label="Crear cuenta" tone="plain" disabled={request.pending} onPress={() => switchMode('register')} />
+        </View> : <Button icon="volver" label="Volver al acceso" tone="plain" disabled={request.pending} onPress={() => switchMode('login')} />}
       </View>
-      <Text accessibilityRole="header" style={styles.brand}>Agenda{'\n'}universitaria</Text>
-      <Text style={styles.sub}>Talleres y charlas de tu campus</Text>
-    </View>
-    {register && <><Text style={s.heading} accessibilityRole="header">Registro de estudiante</Text>
-      <Field label="Nombre visible" value={name} onChangeText={setName} error={errors.name} editable={!request.pending} autoComplete="name" /></>}
-    {(mode === 'recover' || mode === 'reset') && <Text style={s.heading} accessibilityRole="header">Recupera tu acceso</Text>}
-    {!!notice && <Text accessibilityLiveRegion="polite" style={s.body}>{notice}</Text>}
-    <Field label="Correo electrónico" keyboardType="email-address" autoCapitalize="none" autoCorrect={false} autoComplete="email"
-      value={email} onChangeText={setEmail} error={errors.email} editable={!request.pending && mode !== 'reset'} />
-    {mode === 'reset' && <Field label="Código del correo" inputMode="numeric" maxLength={6} value={code}
-      onChangeText={setCode} error={errors.code} editable={!request.pending} />}
-    {mode !== 'recover' && <Field label={mode === 'reset' ? 'Nueva contraseña' : 'Contraseña'}
-      value={password} onChangeText={setPassword} error={errors.password} secureTextEntry autoCapitalize="none"
-      autoComplete={mode === 'login' ? 'current-password' : 'new-password'} editable={!request.pending}
-      hint={mode === 'login' ? undefined : 'Mínimo 8 caracteres'} returnKeyType="done" onSubmitEditing={send} />}
-    {!!request.error && <Message>{explain(request.error)}</Message>}
-    <View style={s.group}>
-      <Button label={labels[mode]} onPress={send} busy={request.pending} />
-      {mode === 'login' ? <>
-        <Button label="Crear cuenta" tone="secondary" disabled={request.pending} onPress={() => switchMode('register')} />
-        <Button label="Olvidé mi contraseña" tone="plain" disabled={request.pending} onPress={() => switchMode('recover')} />
-      </> : <Button label="Volver al acceso" tone="plain" disabled={request.pending} onPress={() => switchMode('login')} />}
     </View>
   </Page>;
 }
 
 const styles = StyleSheet.create({
-  masthead: { backgroundColor: colors.ink, padding: 24, gap: 8, borderRadius: 24 },
-  brand: { fontSize: 38, fontFamily: display, letterSpacing: -1.4, color: colors.white },
-  sub: { fontSize: 16, lineHeight: 23, color: colors.tint },
-  campus: { alignSelf: 'flex-start', alignItems: 'center', gap: 3, marginBottom: 8 },
-  roof: { borderLeftWidth: 22, borderRightWidth: 22, borderBottomWidth: 11, borderColor: 'transparent', borderBottomColor: colors.apricot },
-  column: { width: 5, height: 16, backgroundColor: colors.apricot },
-  base: { height: 4, width: 44, backgroundColor: colors.apricot },
+  form: { width: '100%', maxWidth: 440, alignSelf: 'center', gap: 20 },
+  resetForm: { paddingBottom: 56 },
+  cover: { paddingTop: 12, alignItems: 'center', gap: 5, marginBottom: 6 },
+  campus: { width: '100%', height: 'auto', maxWidth: 344, aspectRatio: 324 / 164, resizeMode: 'contain', marginBottom: 6 },
+  wordmark: { fontSize: 30, textAlign: 'center' },
+  subtitle: { color: colors.muted, textAlign: 'center' },
+  brand: { flexDirection: 'row', gap: 10, alignItems: 'center', paddingVertical: 6 },
+  brandName: { flexShrink: 1, fontSize: 20 },
+  logo: { width: 40, height: 40 },
+  envelope: { width: '48%', height: 'auto', maxWidth: 164, aspectRatio: 210 / 138, resizeMode: 'contain', alignSelf: 'center' },
+  intro: { gap: 6 },
+  heading: { fontSize: 28 },
+  destination: { gap: 4, marginTop: 4 },
+  email: { fontSize: 16, paddingHorizontal: 12 },
+  code: { fontSize: 22, letterSpacing: 6, textAlign: 'center', fontWeight: '600', fontVariant: ['tabular-nums'] },
+  notice: { color: colors.teal, backgroundColor: colors.white, padding: 14, borderRadius: 12 },
+  password: { gap: 4 },
+  forgot: { alignSelf: 'flex-end' },
+  signup: { justifyContent: 'center', gap: 2 },
 });

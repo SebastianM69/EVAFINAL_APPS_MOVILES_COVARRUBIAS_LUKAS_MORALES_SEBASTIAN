@@ -1,3 +1,39 @@
-<p>Para cambiar la contraseña de Agenda universitaria, escribe este código en la aplicación antes de 10 minutos:</p>
-<p><strong>{{ .Token }}</strong></p>
-<p>Si no lo solicitaste, ignora este mensaje.</p>
+<!doctype html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>Recupera tu acceso a Agenda universitaria</title>
+</head>
+<body style="margin:0;background:#F3F6FF;color:#14274D;font-family:Arial,Helvetica,sans-serif">
+  <div style="display:none;max-height:0;overflow:hidden">Tu código de recuperación vence en 10 minutos. No lo compartas.</div>
+  <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:#F3F6FF">
+    <tr><td align="center" style="padding:24px 12px">
+      <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:480px;background:#FFFFFF;border-radius:18px;text-align:left">
+        <tr><td style="padding:22px 24px;background:#14274D;border-radius:18px 18px 0 0">
+          <table role="presentation" cellpadding="0" cellspacing="0">
+            <tr>
+              <td aria-hidden="true" style="padding-right:14px">
+                <div style="width:0;border-left:16px solid transparent;border-right:16px solid transparent;border-bottom:9px solid #FFB58F"></div>
+                <div style="width:16px;border-left:5px solid white;border-right:5px solid white;margin:3px auto"><div style="width:5px;height:12px;background:white;margin:auto"></div></div>
+                <div style="height:3px;background:#FFB58F"></div>
+              </td>
+              <td style="font-size:20px;font-weight:bold;color:#FFFFFF">Agenda universitaria</td>
+            </tr>
+          </table>
+        </td></tr>
+        <tr><td style="padding:26px 24px 22px">
+          <h1 style="margin:0 0 12px;font-size:24px;line-height:1.2">Recupera tu acceso</h1>
+          <p style="margin:0 0 20px;font-size:16px;line-height:1.5">Escribe este código en la aplicación para cambiar tu contraseña.</p>
+          <div style="padding:18px 6px;background:#F3F6FF;border-radius:12px;text-align:center">
+            <div style="font-size:13px;color:#00685F;font-weight:bold;letter-spacing:1px">CÓDIGO DE RECUPERACIÓN</div>
+            <strong dir="ltr" style="display:block;margin:10px 0;font:700 32px/1.2 'Courier New',monospace;letter-spacing:5px;color:#14274D">{{ .Token }}</strong>
+            <div style="font-size:15px;color:#495A76">Vence en 10 minutos</div>
+          </div>
+          <p style="margin:22px 0 0;color:#495A76;font-size:15px;line-height:1.5"><strong>No compartas este código.</strong> Si no solicitaste el cambio, ignora este mensaje. Tu contraseña seguirá igual.</p>
+        </td></tr>
+      </table>
+    </td></tr>
+  </table>
+</body>
+</html>

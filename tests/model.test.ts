@@ -1,4 +1,4 @@
-import { actions, formatTime, formData, maskDate, status, validate } from '@/events/model';
+import { actions, formatTime, formData, status, validate } from '@/events/model';
 import { confirmed } from '@/data/events';
 import { Changed } from '@/data/client';
 import { event, organizer } from './fixtures';
@@ -25,7 +25,8 @@ test.each(['31/02/2030 18:30', '15/03/2030 25:20', '15/03/2030 12:6', '08/09/202
   });
 
 test('P01: hora de Santiago independiente de la zona del equipo, invierno y verano', () => {
-  expect(maskDate('150320301800')).toBe('15/03/2030 18:00');
+  expect(validate({ ...data, inicio: '15/07/2026 18:00', fin: '' }, false, 0).value?.inicio).toBe('2026-07-15T22:00:00Z');
+  expect(validate({ ...data, inicio: '15/01/2026 18:00', fin: '' }, false, 0).value?.inicio).toBe('2026-01-15T21:00:00Z');
   expect(formatTime('2026-07-15T22:00:00Z')).toBe('15/07/2026 18:00');
   expect(formatTime('2026-01-15T21:00:00Z')).toBe('15/01/2026 18:00');
   expect(Date.parse(validate(data, true, close - 1).value!.inicio!)).toBe(start);

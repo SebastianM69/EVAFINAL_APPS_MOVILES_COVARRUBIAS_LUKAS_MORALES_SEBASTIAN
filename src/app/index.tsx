@@ -1,9 +1,9 @@
 import { useCallback, useState } from 'react';
-import { Keyboard, Text, View } from 'react-native';
+import { Image, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
 import { Types } from '@/components/Types';
-import { Button, Field, Heading, Message, Page, Request, s } from '@/components/ui';
+import { Button, colors, Field, Heading, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
 import { listEvents, readAccount } from '@/data/events';
 import { signOut, useUserId } from '@/data/session';
@@ -12,7 +12,6 @@ import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
 
 export default function Agenda() {
   const id = useUserId();
-  const router = useRouter();
   const [mine, setMine] = useState(false);
   const [filters, setFilters] = useState(false);
   const [text, setText] = useState('');
@@ -32,24 +31,32 @@ export default function Agenda() {
   }
   return <Page>
     <View style={s.between}>
-      <View style={{ flexShrink: 1 }}>
-        <Text style={s.tag}>{account?.organizador ? 'Organizador' : account ? 'Estudiante' : 'Mi cuenta'}</Text>
-        <Text style={s.label}>{account?.nombre}</Text>
+      <View style={styles.profile}>
+        <Image accessible={false} source={require('../assets/marca.png')} style={styles.logo} />
+        <View style={styles.identity}>
+          <Text style={s.tag}>{account?.organizador ? 'Organizador' : account ? 'Estudiante' : 'Mi cuenta'}</Text>
+          <Text style={[s.label, styles.name]}>{account?.nombre}</Text>
+        </View>
       </View>
       <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(signOut)} busy={out.pending} />
     </View>
     {!!out.error && <Message>{explain(out.error)}</Message>}
     <Request {...profile}>
       {account && <>
-        {account.organizador && <View style={s.inline}>
-          <Button selected={!own} label="Explorar" tone={own ? 'secondary' : 'primary'} onPress={() => { clear(); setMine(false); }} />
-          <Button selected={own} label="Mis eventos" tone={own ? 'primary' : 'secondary'} onPress={() => { clear(); setMine(true); }} />
+        {account.organizador && <View style={styles.switcher}>
+          <View style={styles.tab}>
+            <Button selected={!own} label="Explorar" tone={own ? 'secondary' : 'primary'} onPress={() => { clear(); setMine(false); }} />
+          </View>
+          <View style={styles.tab}>
+            <Button selected={own} label="Mis eventos" tone={own ? 'primary' : 'secondary'} onPress={() => { clear(); setMine(true); }} />
+          </View>
         </View>}
-        <Heading>{own ? 'Mis eventos' : 'Agenda del campus'}</Heading>
-        {own && <Button label="Crear actividad" onPress={() => router.push('/editor')} />}
-        <View style={s.between}>
-          <Button label={filters ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain" onPress={() => setFilters(!filters)} />
-          <Button label="Actualizar" onPress={profile.reload} tone="plain" />
+        <View style={styles.section}>
+          <Heading>{own ? 'Mis eventos' : 'Agenda del campus'}</Heading>
+          <View style={s.between}>
+            <Button icon="buscar" label={filters ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain" onPress={() => setFilters(!filters)} />
+            <Button icon="actualizar" label="Actualizar" onPress={profile.reload} tone="plain" />
+          </View>
         </View>
         {filters && <View style={s.group}>
           <Field label="Buscar por título" value={text} onChangeText={setText} returnKeyType="search" onSubmitEditing={search} />
@@ -70,19 +77,44 @@ function Results({ owner, title, type, page, setPage }: {
   const router = useRouter();
   const query = useQuery(useCallback(() => listEvents(owner, title, type, page), [owner, title, type, page]));
   const now = useClock(query.data?.items);
-  return <Request {...query}>
-    {query.data && <View style={s.group}>
-      {!query.data.items.length && <View style={s.panel}>
-        <Text style={s.heading}>{type || title || page ? 'Sin resultados' : owner ? 'Aún no tienes eventos' : 'No hay actividades próximas'}</Text>
-        <Text style={s.muted}>{type || title || page ? 'Cambia la búsqueda o vuelve a la página anterior.' :
-          owner ? 'Crea tu primer taller. Puedes empezar solo con el título.' : 'Actualiza la agenda para consultar las nuevas publicaciones.'}</Text>
-      </View>}
-      {query.data.items.map(item => <ActivityCard key={item.id} item={item} now={now}
-        onPress={() => router.push({ pathname: '/eventos/[id]', params: { id: item.id } })} />)}
-      <View style={s.between}>
-        {page > 0 && <Button label="Anterior" tone="secondary" onPress={() => setPage(page - 1)} />}
-        {query.data.more && <Button label="Siguiente" tone="secondary" onPress={() => setPage(page + 1)} />}
-      </View>
+  const empty = query.data?.items.length === 0 && !type && !title && page === 0;
+  return <>
+    {empty && <View style={styles.empty}>
+      <Image accessible={false} source={owner ? require('../assets/borrador.png') : require('../assets/agenda.png')}
+        style={styles.illustration} />
+      <Text style={[s.heading, styles.center]}>{owner ? 'Aún no tienes eventos' : 'No hay actividades próximas'}</Text>
+      <Text style={[s.body, styles.description]}>{owner
+        ? 'Empieza con un título y guarda tu borrador. Podrás añadir los detalles antes de publicar.'
+        : 'Aquí verás los talleres y charlas del campus en cuanto se publiquen.'}</Text>
     </View>}
-  </Request>;
+    {owner && <Button icon="crear" label="Crear actividad" onPress={() => router.push('/editor')} />}
+    <Request {...query}>
+      {query.data && !empty && <View style={s.group}>
+        {!query.data.items.length && <View style={s.panel}>
+          <Text style={s.heading}>Sin resultados</Text>
+          <Text style={s.muted}>{page ? 'Vuelve a la página anterior.' : 'Prueba con otro título o quita los filtros.'}</Text>
+        </View>}
+        {query.data.items.map(item => <ActivityCard key={item.id} item={item} now={now}
+          onPress={() => router.push({ pathname: '/eventos/[id]', params: { id: item.id } })} />)}
+        {(page > 0 || query.data.more) && <View style={s.between}>
+          {page > 0 && <Button label="Anterior" tone="secondary" onPress={() => setPage(page - 1)} />}
+          {query.data.more && <Button label="Siguiente" tone="secondary" onPress={() => setPage(page + 1)} />}
+        </View>}
+      </View>}
+    </Request>
+  </>;
 }
+
+const styles = StyleSheet.create({
+  profile: { flexDirection: 'row', alignItems: 'center', gap: 10, flexShrink: 1 },
+  logo: { width: 44, height: 44 },
+  identity: { flexShrink: 1, gap: 2 },
+  name: { fontSize: 18 },
+  switcher: { flexDirection: 'row', backgroundColor: colors.tint, borderRadius: 18, padding: 4, gap: 4 },
+  tab: { flex: 1 },
+  section: { gap: 4, marginTop: 4 },
+  empty: { alignItems: 'center', gap: 10, paddingTop: 14, paddingBottom: 4 },
+  illustration: { width: '64%', height: 'auto', maxWidth: 218, aspectRatio: 210 / 138, resizeMode: 'contain', marginBottom: 10 },
+  center: { textAlign: 'center' },
+  description: { textAlign: 'center', maxWidth: 322, color: colors.muted },
+});

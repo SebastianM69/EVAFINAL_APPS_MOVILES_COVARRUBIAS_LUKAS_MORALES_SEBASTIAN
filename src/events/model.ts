@@ -25,6 +25,7 @@ export type FormData = Record<Exclude<keyof Fields, 'zona' | 'tipo'>, string> & 
 };
 export type Errors = Partial<Record<keyof FormData, string>>;
 export const closeMargin = 30 * 60_000;
+export const maxCapacity = 2_147_483_647;
 
 const local = new Intl.DateTimeFormat('en-GB', {
   timeZone: zone, day: '2-digit', month: '2-digit', year: 'numeric',
@@ -44,22 +45,22 @@ export function formData(item?: Activity): FormData {
   };
 }
 
-export function maskDate(text: string) {
-  return text.replace(/\D/g, '').slice(0, 12)
-    .replace(/^(\d{2})(\d)/, '$1/$2').replace(/^(\d{2}\/\d{2})(\d)/, '$1/$2')
-    .replace(/^(\d{2}\/\d{2}\/\d{4})(\d)/, '$1 $2').replace(/ (\d{2})(\d)/, ' $1:$2');
-}
-
-// A wall time can be missing or ambiguous during a Chilean DST transition.
-function parseTime(value: string) {
+export function wallTime(value: string) {
   const match = /^(\d{2})\/(\d{2})\/(\d{4}) (\d{2}):(\d{2})$/.exec(value);
   if (!match) return null;
   const [, day, month, year, hour, minute] = match;
   try {
-    return Temporal.ZonedDateTime.from({
-      timeZone: zone, year: Number(year), month: Number(month), day: Number(day),
-      hour: Number(hour), minute: Number(minute),
-    }, { overflow: 'reject', disambiguation: 'reject' }).toInstant().toString();
+    return Temporal.PlainDateTime.from(`${year}-${month}-${day}T${hour}:${minute}`, { overflow: 'reject' });
+  } catch (error) {
+    if (error instanceof RangeError) return null;
+    throw error;
+  }
+}
+
+// Do not normalize skipped or repeated wall times during a Chilean DST transition.
+function parseTime(value: string) {
+  try {
+    return wallTime(value)?.toZonedDateTime(zone, { disambiguation: 'reject' }).toInstant().toString() ?? null;
   } catch (error) {
     if (error instanceof RangeError) return null;
     throw error;
@@ -77,8 +78,8 @@ export function validate(data: FormData, publish: boolean, now: number):
     if (!data.lugar.trim()) errors.lugar = 'Indica la sala o el lugar.';
   }
   const capacity = data.aforo.trim();
-  if ((publish || capacity) && (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > 2147483647)) {
-    errors.aforo = 'Indica un aforo entero entre 1 y 2147483647.';
+  if ((publish || capacity) && (!/^\d+$/.test(capacity) || Number(capacity) < 1 || Number(capacity) > maxCapacity)) {
+    errors.aforo = `Indica un aforo entero entre 1 y ${maxCapacity}.`;
   }
   const inicio = data.inicio ? parseTime(data.inicio) : null;
   const fin = data.fin ? parseTime(data.fin) : null;

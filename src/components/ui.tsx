@@ -1,7 +1,7 @@
 import { useState, type ComponentRef, type PropsWithChildren, type ReactNode, type Ref } from 'react';
 import {
-  ActivityIndicator, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
-  Text, TextInput, View, type TextInputProps,
+  ActivityIndicator, Image, KeyboardAvoidingView, Platform, Pressable, ScrollView, StyleSheet,
+  Text, TextInput, View, type StyleProp, type TextInputProps, type ViewStyle,
 } from 'react-native';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { explain } from '@/data/client';
@@ -33,13 +33,16 @@ export const s = StyleSheet.create({
   focus: { outlineColor: colors.blue, outlineOffset: 2, outlineWidth: 3 },
 });
 
-export function Page({ children, scrollRef }: PropsWithChildren<{ scrollRef?: Ref<ComponentRef<typeof ScrollView>> }>) {
+export function Page({ children, scrollRef, onLayout, footer }: PropsWithChildren<{
+  scrollRef?: Ref<ComponentRef<typeof ScrollView>>; onLayout?: () => void; footer?: ReactNode;
+}>) {
   return <SafeAreaView style={s.safe}>
-    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : undefined} style={s.safe}>
-      <ScrollView ref={scrollRef} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled"
+    <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={s.safe}>
+      <ScrollView ref={scrollRef} onLayout={onLayout} contentContainerStyle={s.page} keyboardShouldPersistTaps="handled"
         keyboardDismissMode="on-drag" automaticallyAdjustKeyboardInsets>
         {children}
       </ScrollView>
+      {footer}
     </KeyboardAvoidingView>
   </SafeAreaView>;
 }
@@ -53,20 +56,29 @@ const tones = {
   secondary: [colors.tint, colors.ink], plain: ['transparent', colors.blue],
 } as const;
 
+const icons = {
+  buscar: require('../assets/buscar.png'),
+  actualizar: require('../assets/actualizar.png'),
+  crear: require('../assets/crear.png'),
+  volver: require('../assets/volver.png'),
+};
+
 type ButtonProps = {
   label: string; onPress: () => void; tone?: keyof typeof tones; busy?: boolean; disabled?: boolean;
-  selected?: boolean; accessibilityLabel?: string;
+  selected?: boolean; accessibilityLabel?: string; icon?: keyof typeof icons; style?: StyleProp<ViewStyle>;
 };
-export function Button({ label, onPress, tone = 'primary', busy, disabled, selected, accessibilityLabel }: ButtonProps) {
+export function Button({ label, onPress, tone = 'primary', busy, disabled, selected, accessibilityLabel, icon, style }: ButtonProps) {
   const [focused, setFocused] = useState(false);
   const [backgroundColor, color] = tones[tone];
+  const foreground = disabled && !busy ? colors.muted : color;
   return <Pressable accessibilityRole="button" accessibilityLabel={accessibilityLabel ?? label}
     accessibilityState={{ disabled: !!(busy || disabled), busy: !!busy, selected }}
     disabled={busy || disabled} onPress={onPress} onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [s.button, { backgroundColor, opacity: pressed ? 0.75 : 1 },
-      tone === 'plain' && { paddingHorizontal: 4 }, disabled && !busy && { backgroundColor: colors.tint }, focused && s.focus]}>
+      tone === 'plain' && { paddingHorizontal: 4 }, style, disabled && !busy && { backgroundColor: colors.tint }, focused && s.focus]}>
     {busy && <ActivityIndicator color={color} />}
-    <Text style={[s.buttonText, { color: disabled && !busy ? colors.muted : color }]}>{label}</Text>
+    {!busy && icon && <Image accessible={false} source={icons[icon]} tintColor={foreground} style={{ width: 20, height: 20 }} />}
+    <Text style={[s.buttonText, { color: foreground }]}>{label}</Text>
   </Pressable>;
 }
 
@@ -74,19 +86,24 @@ export function Message({ children }: PropsWithChildren) {
   return <Text accessibilityRole="alert" accessibilityLiveRegion="assertive" style={s.error}>{children}</Text>;
 }
 
-export function Field({ label, hint, error, ...props }: TextInputProps & {
-  label: string; hint?: string; error?: string;
-}) {
+type InputProps = TextInputProps & { error?: string; ref?: Ref<ComponentRef<typeof TextInput>> };
+
+export function Input({ error, ...props }: InputProps) {
   const [focused, setFocused] = useState(false);
+  return <TextInput placeholderTextColor={colors.muted} selectionColor={colors.blue} {...props}
+    accessibilityHint={error || props.accessibilityHint}
+    onFocus={event => { setFocused(true); props.onFocus?.(event); }}
+    onBlur={event => { setFocused(false); props.onBlur?.(event); }}
+    style={[s.input, props.style, props.multiline && { minHeight: 90, textAlignVertical: 'top' },
+      !!error && { borderColor: colors.red }, focused && s.focus]} />;
+}
+
+export function Field({ label, hint, ...props }: InputProps & { label: string; hint?: string }) {
   return <View style={{ gap: 6 }}>
     <Text style={s.label}>{label}</Text>
     {hint && <Text style={s.muted}>{hint}</Text>}
-    <TextInput accessibilityLabel={label} accessibilityHint={error || hint}
-      placeholderTextColor={colors.muted} selectionColor={colors.blue} {...props}
-      onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
-      style={[s.input, props.multiline && { minHeight: 90, textAlignVertical: 'top' },
-        !!error && { borderColor: colors.red }, focused && s.focus]} />
-    {error && <Message>{error}</Message>}
+    <Input accessibilityLabel={label} accessibilityHint={hint} {...props} />
+    {props.error && <Message>{props.error}</Message>}
   </View>;
 }
 
