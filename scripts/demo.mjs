@@ -5,14 +5,14 @@ const password = process.env.AGENDA_DEMO_PASSWORD;
 delete process.env.AGENDA_DEMO_PASSWORD;
 
 const cuentas = [
-  ['organizador', 'Alex Rivera', true],
-  ['organizadora', 'Isabel Soto', true],
+  ['organizador', 'Lukas Covarrubias', true],
+  ['organizador2', 'Sebastian Morales', true],
   ['estudiante', 'Emilia Rojas', false],
 ];
 
 async function preparar() {
   for (const [alias, nombre, organizador] of cuentas) {
-    const email = `${alias}@example.test`;
+    const email = `${alias}@agendauniversitaria.com`;
     const existente = sql(`select id from auth.users where email = '${email}';`);
     // Nunca restablecer la contraseña ni adoptar una cuenta preexistente sin autenticarla.
     const alta = { nombre, demo: 'agenda-universitaria-h01' };
