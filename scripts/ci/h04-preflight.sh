@@ -90,11 +90,28 @@ SUPABASE_VERSION="$("$SUPABASE" --version 2>/dev/null)"
 [[ "$SUPABASE_VERSION" == *"3.7.0"* ]] || fail "expected Supabase CLI 3.7.0"
 record "supabase_cli: $SUPABASE_VERSION"
 
+set +e
 curl --fail --silent --show-error https://get.maestro.mobile.dev | bash >"$LOG_DIR/maestro-install.log" 2>&1
+MAESTRO_INSTALL_EXIT=$?
+set -e
+if (( MAESTRO_INSTALL_EXIT != 0 )); then
+  printf 'Failed command: MAESTRO_VERSION=%s curl --fail --silent --show-error https://get.maestro.mobile.dev | bash\nExit code: %s\nInstaller output (last 20 lines):\n' "$MAESTRO_VERSION" "$MAESTRO_INSTALL_EXIT" >&2
+  tail -n 20 "$LOG_DIR/maestro-install.log" >&2 || true
+  fail "Maestro 2.13.0 installer failed"
+fi
 export PATH="$MAESTRO_DIR/bin:$PATH"
 printf '%s\n' "$MAESTRO_DIR/bin" >> "$GITHUB_PATH"
-MAESTRO_VERSION_OUTPUT="$(maestro --version 2>&1)"
-[[ "$MAESTRO_VERSION_OUTPUT" == *"2.13.0"* ]] || fail "Maestro 2.13.0 installation/version check failed"
+if MAESTRO_VERSION_OUTPUT="$(maestro --version 2>&1)"; then
+  :
+else
+  MAESTRO_VERSION_EXIT=$?
+  printf 'Failed command: maestro --version\nExit code: %s\nOriginal output: %s\n' "$MAESTRO_VERSION_EXIT" "$MAESTRO_VERSION_OUTPUT" >&2
+  fail "Maestro CLI version command failed"
+fi
+if [[ "$MAESTRO_VERSION_OUTPUT" != *"2.13.0"* ]]; then
+  printf 'Command output: %s\n' "$MAESTRO_VERSION_OUTPUT" >&2
+  fail "Maestro 2.13.0 installation/version check failed"
+fi
 record "maestro: $MAESTRO_VERSION_OUTPUT"
 
 node - "$WORKDIR/supabase/config.jsonc" "$GITHUB_RUN_ID" <<'NODE'
