@@ -1,6 +1,6 @@
 # 04 · Bitácora de decisiones
 
-**24 de diciembre de 2026 · H03 cerrado con límites en `main`; revisión del equipo aprobada**
+**24 de diciembre de 2026 · H03 cerrado con límites en `main`; revisión del equipo aprobada y aceptación principal 100%**
 
 ## Acuerdos vigentes
 
@@ -22,8 +22,8 @@
 
 - **F01, F10, F14 y F16 · R4–R6 y R8.** [Migración de asistencia](../supabase/migrations/20261223120000_asistencia.sql), [cliente REST](../src/data/attendance.ts), [control de asistencia](../src/components/AttendanceControl.tsx) y [sugerencia GPS](../src/components/CampusLocation.tsx). El QR es opaco; la lista y las marcas se validan en el servidor. GPS solo sugiere ciudad, distrito o región; el lugar permanece manual y editable.
 - **Pruebas.** [pgTAP 81/81](evidencias/h03/pgtap.txt), [REST](evidencias/h03/rest.txt), `npm run typecheck`, `npm run lint` y 39/39 pruebas iniciales del modelo y pantallas. Tras los fixes: [regresión focal](../tests/campus-location.test.tsx) y [permiso de cámara](../tests/attendance-control.test.tsx), junto con `tests/screens.test.tsx`: 26/26; typecheck y lint aprobados.
-- **P16 · validación física/AVD, cerrado con límites.** En el AVD, tras los fixes, el geocoder agotó 30 segundos, liberó el bloqueo y permitió iniciar un segundo intento; no produjo una sugerencia exitosa. Revocar Cámara desde Ajustes impidió abrir el lector y mostró la alternativa de Ajustes/manual; restaurarla abrió la vista previa. En iOS, el usuario confirmó que la sugerencia final muestra solo ciudad/distrito/región y que revocar/restaurar Cámara funcionó. La lectura QR física se había confirmado en Android con una fila única; no se escaneó QR en la comprobación final iOS y no se afirma lectura óptica iOS. No se retuvieron direcciones ni capturas; ver [registro P16](evidencias/h03/p16-fisico-20261224.txt).
-- **Revisión del equipo · 24-12-2026.** Aprobada según la confirmación recibida. P16 conserva sus límites documentados; H04 no está autorizado ni iniciado.
+- **P16 · validación física/AVD, cerrado con límites.** En el AVD, tras los fixes, el geocoder agotó 30 segundos, liberó el bloqueo y permitió iniciar un segundo intento; no produjo una sugerencia exitosa. Revocar Cámara desde Ajustes impidió abrir el lector y mostró la alternativa de Ajustes/manual; restaurarla abrió la vista previa. El usuario principal confirmó en Android e iOS GPS y lectura óptica QR, además de GPS iOS limitado a ciudad/distrito/región y revocación/restauración final de Cámara. No se escaneó QR en la última comprobación de permisos; el backend conserva una sola fila sin identificar plataforma. No se retuvieron direcciones ni capturas; ver [registro P16](evidencias/h03/p16-fisico-20261224.txt).
+- **Revisión y aceptación · 24-12-2026.** Revisión del equipo aprobada; el usuario principal aprueba el funcionamiento al 100%. P16 conserva los límites de atribución de plataforma y evidencia; H04 no está autorizado ni iniciado.
 - **Cierre H03.** Cerrado en el alcance aprobado con los límites anteriores. H04 no está autorizado ni iniciado.
 
 ## Checkpoint H02
@@ -53,7 +53,7 @@
 |---|---|---|
 | H01 · Acceso y CRUD | Publicado en `main` hasta `9f8ec64` | Conservar la regresión de acceso y gestión |
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
-| H03 · Asistencia | Cerrado con límites en `main` (`879a42e`); revisión del equipo aprobada; P16 y sus límites registrados | Esperar autorización explícita para H04; no iniciar antes |
+| H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | H04 no autorizado ni iniciado |
 | H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
 | H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
@@ -95,5 +95,5 @@
 | 23-12-2026 | H01 · [Primer campo incorrecto](../src/components/EventForm.tsx), [selectores](../src/components/ScheduleField.tsx), [tipo](../src/components/Types.tsx), [foco](../src/components/ui.tsx) y [mensajes de cupos](../src/events/model.ts) | F01 y F07 · R4–R6 | [P01 y P07 en Android](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android), [modelo](../tests/model.test.ts) y [pantallas](../tests/screens.test.tsx): 34/34 | El aviso de aforo queda visible con Gboard al 100 % y al 135 %. P07 parcial: foco de TalkBack observado, sin acreditar locución en español ni teclado físico. |
 | 23-12-2026 | H01 · [Encabezado del editor](../src/components/EventForm.tsx), [teclado y foco](../src/components/ui.tsx) y [búsqueda en la agenda](../src/app/index.tsx) | F07 · R4–R6 | [P07 en Android](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado), tipos y lint sin errores, 18/18 [pruebas de pantalla](../tests/screens.test.tsx) | Nombre completo al 135 %. Tab conserva la escritura entre campos y cierra Gboard al pasar a botones. P07 parcial; revisar en teclado físico y con voz en español. |
 | 23-12-2026 | H02 · [Reserva, lista y ofertas](06-CONTRATO-REST.md#inscripciones-y-asistencia-desde-la-api-rest), Mi agenda y correo local | F01, F07, F10, F13, F15 y F16 · R4–R6 y R8 | [P02, P07, P10, P15, P17 a P21, P24 y P25](03-PLAN-PRUEBAS.md#h02-reservas-y-espera) | Aprobado el alcance local de H02. Revisar con el equipo. H03 pendiente de autorización. |
-| 24-12-2026 | H03 · [Asistencia, QR y ubicación opcional](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) | F01, F10, F14 y F16 · R4–R6 y R8 | [P15, P16, P21–P23 y P25](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [pgTAP](evidencias/h03/pgtap.txt) · [REST](evidencias/h03/rest.txt) | Cerrado con límites; revisión aprobada. iOS GPS/Cámara confirmados; Android AVD timeout/reintento; QR óptico solo Android. |
+| 24-12-2026 | H03 · [Asistencia, QR y ubicación opcional](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) | F01, F10, F14 y F16 · R4–R6 y R8 | [P15, P16, P21–P23 y P25](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [pgTAP](evidencias/h03/pgtap.txt) · [REST](evidencias/h03/rest.txt) | Cerrado con aceptación principal 100%; QR/GPS Android/iOS confirmados por usuario; límites P16 registrados. |
 

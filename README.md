@@ -2,7 +2,7 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** Asistencia por QR o lista manual; GPS sugiere solo ciudad, distrito o región y deja el lugar editable. El usuario confirmó en iOS los fixes finales de GPS y Cámara; el AVD validó timeout/reintento y revocación/restauración. La lectura QR física se confirmó en Android; no se escaneó QR en la prueba final iOS. No se retuvieron direcciones ni capturas físicas. H04 no está autorizado ni iniciado.
+**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. GPS sugiere solo ciudad, distrito o región; el lugar queda manual. En la última prueba de permisos no se escaneó QR; la fila del backend no identifica plataforma. No se retuvieron direcciones ni capturas físicas. H04 no está autorizado ni iniciado.
 
 [Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
 
@@ -276,4 +276,4 @@ Usamos [Jest y React Native Testing Library](https://docs.expo.dev/develop/unit-
 
 ## Evidencias de entrega
 
-Las capturas de interfaz de [H01](docs/evidencias/h01/) y [H02](docs/evidencias/h02/) son de Android; no acreditan iOS ni teléfono físico. En H03, el usuario confirmó la sugerencia GPS final y revocación/restauración de Cámara en iOS; la lectura QR física se confirmó en Android y no se hizo en la comprobación final iOS. La consulta del backend no identifica dispositivo. No se retuvieron direcciones ni capturas físicas, ni se acredita entrega de correo externo. El informe formal de seis páginas es independiente.
+Las capturas de interfaz de [H01](docs/evidencias/h01/) y [H02](docs/evidencias/h02/) son de Android; no acreditan iOS ni teléfono físico. Para H03, el usuario principal confirmó GPS y lectura óptica QR en Android/iOS, y revocación/restauración de Cámara en iOS. La consulta de backend no identifica plataforma; no se escaneó QR en la última prueba de permisos. No se retuvieron direcciones ni capturas físicas, ni se acredita entrega de correo externo. El informe formal de seis páginas es independiente.

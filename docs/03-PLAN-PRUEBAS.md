@@ -4,7 +4,7 @@
 
 ## H03 Asistencia y periféricos
 
-**24-12-2026, Santiago · H03 cerrado con límites en `main` (`879a42e`); revisión del equipo aprobada.** P16: el usuario confirmó en iOS GPS limitado a localidad y revocación/restauración de Cámara; el AVD confirmó timeout/reintento. No se afirma lectura QR óptica en iOS ni se inicia H04.
+**24-12-2026, Santiago · H03 cerrado con límites en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal aprobó el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS; también confirmó revocación/restauración de Cámara en iOS. En la última prueba de permisos no se escaneó QR; el backend no distingue plataforma. H04 no se inició.
 
 ### Servicio y seguridad
 
@@ -22,8 +22,8 @@ Se mantienen las verificaciones del AVD: cámara denegada con alternativa manual
 - [GPS denegado](evidencias/h03/gps-denegado.png) · [espera agotada](evidencias/h03/gps-tiempo-agotado.png) · [sede escrita manualmente](evidencias/h03/ubicacion-manual-editable.png).
 - **GPS y permisos físicos (versión anterior).** El usuario confirmó en Android e iOS que la sugerencia coincidía con su ubicación; la versión anterior fue demasiado precisa. No se retuvo ni publicó una dirección.
 - **AVD tras los fixes.** La geocodificación agotó 30 segundos; el mensaje de timeout apareció y el botón quedó habilitado. Un segundo intento comenzó, pero no se obtuvo una sugerencia en el AVD. En Cámara, revocar desde Ajustes evitó abrir la vista previa; la alternativa de Ajustes/manual apareció y, al restaurar el permiso, se abrió la vista previa. El fixture no tenía inscripciones confirmadas, por lo que no se ejecutó una marca manual.
-- **iOS físico tras los fixes (confirmación del usuario).** La sugerencia muestra solo ciudad/distrito/región; la revocación y restauración de Cámara funcionaron. No se escaneó QR durante esta comprobación ni se retuvo dirección o captura.
-- **QR físico.** El usuario confirmó la lectura repetida desde Android y la toma de asistencia en Android e iOS. Consulta de solo lectura al backend H03: `event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`; la consulta no identifica la plataforma ni acredita lectura óptica en iOS.
+- **iOS físico tras los fixes (confirmación del usuario principal).** La sugerencia muestra solo ciudad/distrito/región; la revocación y restauración de Cámara funcionaron. El usuario también confirma lectura óptica QR en iOS en una prueba separada; no se escaneó QR durante esta comprobación de permisos. No se retuvo dirección ni captura.
+- **QR físico.** El usuario principal confirmó lectura óptica en Android e iOS y asistencia en ambas plataformas. Consulta de solo lectura al backend H03: `event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`; la consulta no identifica plataforma. No se escaneó QR en la última verificación de permisos.
 - **Evidencia y privacidad.** [Registro P16 físico](evidencias/h03/p16-fisico-20261224.txt) y [revisión H03](evidencias/h03/informe-revision-h03-20261224.md). No se conservan capturas físicas ni direcciones precisas; el QR personal tampoco se copia al repositorio. La lectura óptica física quedó confirmada en Android, no en iOS.
 
 

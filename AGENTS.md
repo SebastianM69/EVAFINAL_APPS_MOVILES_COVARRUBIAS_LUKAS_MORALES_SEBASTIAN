@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** Consultar el [checkpoint H03](docs/04-BITACORA.md#checkpoint-h03). H03 está cerrado con límites documentados en `main` (`879a42e`); la revisión del equipo fue aprobada el 24-12-2026. El usuario confirmó en iOS la sugerencia GPS limitada a localidad y la revocación/restauración de Cámara; el cierre no afirma lectura QR óptica en iOS. H04 no está autorizado ni iniciado. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
+**Punto de partida.** Consultar el [checkpoint H03](docs/04-BITACORA.md#checkpoint-h03). H03 está cerrado con límites documentados en `main` (`879a42e`); la revisión del equipo fue aprobada y el usuario principal confirmó aceptación funcional al 100% el 24-12-2026. El usuario confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. El registro del backend no atribuye la fila a una plataforma; la última prueba de permisos no escaneó QR. H04 no está autorizado ni iniciado. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
 
 ## Al iniciar una tarea
 

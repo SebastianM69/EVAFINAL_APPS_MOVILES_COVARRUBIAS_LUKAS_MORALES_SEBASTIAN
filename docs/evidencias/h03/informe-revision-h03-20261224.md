@@ -19,13 +19,13 @@ Revisión estática del flujo de asistencia QR/manual, permisos de cámara, suge
 - `npm run typecheck`: **PASS**.
 - `npm run lint`: **PASS**.
 - H03: consulta de solo lectura confirmó una marca única para la inscripción de prueba: `event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`.
-- El usuario confirmó en Android e iOS la toma de asistencia; en Android también confirmó GPS y revocación de permisos con alternativa manual/restauración. No se retuvieron capturas físicas ni valores de ubicación real.
+- El usuario principal confirmó lectura óptica QR y GPS en Android e iOS; asistencia en ambas plataformas y revocación/restauración de Cámara en iOS. No se retuvieron capturas físicas ni valores de ubicación real. La consulta de backend no identifica plataforma.
 
 ## Límites
 
 - Antes del fix de privacidad, el usuario reportó que la sugerencia GPS física era demasiado precisa. En la prueba iOS posterior a los fixes, confirmó que ahora muestra solo ciudad/distrito/región; no se guardó ni publicó dirección ni se retuvo captura.
-- El registro QR de base de datos no identifica plataforma; iOS GPS y revocación se registran como confirmación del usuario.
+- La fila QR del backend no identifica plataforma; la lectura óptica iOS y GPS Android/iOS se registran como confirmación del usuario principal. En la última prueba de permisos no se escaneó QR.
 - En el AVD tras el fix, la geocodificación agotó 30 segundos, la UI habilitó el reintento y comenzó una segunda solicitud sin obtener sugerencia. La carrera de respuesta tardía sigue cubierta por la regresión UI con mocks; no se confirmó un timeout físico en iOS.
 - En iOS, el usuario confirmó que la revocación y restauración de Cámara después del fix funcionan; no se escaneó QR durante esa comprobación. En el AVD, tras revocar, no se abrió el preview; se mostró la alternativa de Ajustes/manual y, al restaurar, el preview abrió. El fixture no tenía inscripciones confirmadas, así que no se ejecutó una marca manual.
 - La cuenta organizadora H03 ya estaba actualizada y autenticada antes de esta revisión. La actualización se hizo por SQL antes de la instrucción posterior de usar exclusivamente Auth Admin API; no se hicieron más cambios de Auth.
-- Los fixes se limitaron a `CampusLocation.tsx` y `AttendanceControl.tsx`, con pruebas focales. H03 queda cerrado con límites documentados; la revisión del equipo fue aprobada. H04 no se inició ni está autorizado.
+- Los fixes se limitaron a `CampusLocation.tsx` y `AttendanceControl.tsx`, con pruebas focales. H03 queda cerrado con límites documentados; la revisión del equipo y la aceptación funcional 100% del usuario principal están registradas. H04 no se inició ni está autorizado.
