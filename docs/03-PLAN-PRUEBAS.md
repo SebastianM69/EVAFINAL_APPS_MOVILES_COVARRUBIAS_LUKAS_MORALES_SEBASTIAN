@@ -4,7 +4,7 @@
 
 ## H03 Asistencia y periféricos
 
-**24-12-2026, Santiago · H03 publicado en `main` mediante `879a42e`.** Windows, Node.js 24.19.0; servicio local temporal con datos sintéticos. Android 16/API 36, AVD AgendaH03, Expo Go 58.0.7 (900 × 2000, 400 dpi). Revisión del equipo pendiente.
+**24-12-2026, Santiago · H03 publicado en `main` mediante `879a42e`; revisión del equipo aprobada.** Windows, Node.js 24.19.0; servicio local temporal con datos sintéticos. Android 16/API 36, AVD AgendaH03, Expo Go 58.0.7 (900 × 2000, 400 dpi). P16 sigue parcial: no se repitieron físicamente los fixes finales de GPS y cámara. H04 no está autorizado ni iniciado.
 
 ### Servicio y seguridad
 
