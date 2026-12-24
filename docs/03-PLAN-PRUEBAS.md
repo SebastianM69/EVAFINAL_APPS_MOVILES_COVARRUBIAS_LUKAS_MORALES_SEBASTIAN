@@ -4,7 +4,7 @@
 
 ## H03 Asistencia y periféricos
 
-**24-12-2026, Santiago · H03 publicado en `main` mediante `879a42e`; revisión del equipo aprobada.** Windows, Node.js 24.19.0; servicio local temporal con datos sintéticos. Android 16/API 36, AVD AgendaH03, Expo Go 58.0.7 (900 × 2000, 400 dpi). P16 sigue parcial: no se repitieron físicamente los fixes finales de GPS y cámara. H04 no está autorizado ni iniciado.
+**24-12-2026, Santiago · H03 cerrado con límites en `main` (`879a42e`); revisión del equipo aprobada.** P16: el usuario confirmó en iOS GPS limitado a localidad y revocación/restauración de Cámara; el AVD confirmó timeout/reintento. No se afirma lectura QR óptica en iOS ni se inicia H04.
 
 ### Servicio y seguridad
 
@@ -20,9 +20,11 @@ Se mantienen las verificaciones del AVD: cámara denegada con alternativa manual
 
 - [Cámara denegada y lista manual](evidencias/h03/camara-denegada-lista-manual.png) · [confirmación](evidencias/h03/confirmacion-asistencia-manual.png) · [marca manual registrada](evidencias/h03/asistencia-manual-registrada.png).
 - [GPS denegado](evidencias/h03/gps-denegado.png) · [espera agotada](evidencias/h03/gps-tiempo-agotado.png) · [sede escrita manualmente](evidencias/h03/ubicacion-manual-editable.png).
-- **GPS y permisos físicos (antes de los fixes finales).** El usuario confirmó en Android e iOS que la sugerencia coincidía con su ubicación; la versión anterior fue demasiado precisa. También confirmó la revocación de Cámara y Ubicación desde Ajustes, la alternativa manual y la restauración. Tras limitar la sugerencia a ciudad/distrito/región y reconsultar el permiso actual de cámara, solo se repitieron regresiones UI; falta revalidación física.
+- **GPS y permisos físicos (versión anterior).** El usuario confirmó en Android e iOS que la sugerencia coincidía con su ubicación; la versión anterior fue demasiado precisa. No se retuvo ni publicó una dirección.
+- **AVD tras los fixes.** La geocodificación agotó 30 segundos; el mensaje de timeout apareció y el botón quedó habilitado. Un segundo intento comenzó, pero no se obtuvo una sugerencia en el AVD. En Cámara, revocar desde Ajustes evitó abrir la vista previa; la alternativa de Ajustes/manual apareció y, al restaurar el permiso, se abrió la vista previa. El fixture no tenía inscripciones confirmadas, por lo que no se ejecutó una marca manual.
+- **iOS físico tras los fixes (confirmación del usuario).** La sugerencia muestra solo ciudad/distrito/región; la revocación y restauración de Cámara funcionaron. No se escaneó QR durante esta comprobación ni se retuvo dirección o captura.
 - **QR físico.** El usuario confirmó la lectura repetida desde Android y la toma de asistencia en Android e iOS. Consulta de solo lectura al backend H03: `event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`; la consulta no identifica la plataforma ni acredita lectura óptica en iOS.
-- **Evidencia y privacidad.** [Registro P16 físico](evidencias/h03/p16-fisico-20261224.txt) y [revisión H03](evidencias/h03/informe-revision-h03-20261224.md). No se conservan capturas físicas ni direcciones precisas; el QR personal tampoco se copia al repositorio.
+- **Evidencia y privacidad.** [Registro P16 físico](evidencias/h03/p16-fisico-20261224.txt) y [revisión H03](evidencias/h03/informe-revision-h03-20261224.md). No se conservan capturas físicas ni direcciones precisas; el QR personal tampoco se copia al repositorio. La lectura óptica física quedó confirmada en Android, no en iOS.
 
 
 ## H02 Reservas y espera

@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Revisión estática del flujo de asistencia QR/manual, permisos de cámara, sugerencia GPS, control temporal y RLS de H03. El commit de implementación `879a42e` está publicado en `main`; la revisión del equipo fue aprobada el 24-12-2026. Sin iniciar H04 ni tocar H01.
+Revisión estática del flujo de asistencia QR/manual, permisos de cámara, sugerencia GPS, control temporal y RLS de H03. El commit de implementación `879a42e` está publicado en `main`; la revisión del equipo fue aprobada y H03 se cerró con límites el 24-12-2026. H04 no se inició ni está autorizado; H01 no se tocó.
 
 ## Hallazgos y resolución
 
@@ -23,9 +23,9 @@ Revisión estática del flujo de asistencia QR/manual, permisos de cámara, suge
 
 ## Límites
 
-- Antes del fix de privacidad, el usuario reportó que la sugerencia física GPS era demasiado precisa; no se guardó ni publicó la dirección. La sugerencia final se limita a ciudad/distrito/región y tiene regresión UI aprobada, pero no repetición física posterior.
+- Antes del fix de privacidad, el usuario reportó que la sugerencia GPS física era demasiado precisa. En la prueba iOS posterior a los fixes, confirmó que ahora muestra solo ciudad/distrito/región; no se guardó ni publicó dirección ni se retuvo captura.
 - El registro QR de base de datos no identifica plataforma; iOS GPS y revocación se registran como confirmación del usuario.
-- La prueba de timeout cubre el reintento y descarte de respuestas tardías mediante mocks; no se repitió una geocodificación física después del cambio.
-- El permiso de cámara se probó físicamente antes del fix de reconsulta. La regresión UI verifica permiso cacheado concedido y estado actual revocado; no se repitió la navegación física a Ajustes después del cambio.
+- En el AVD tras el fix, la geocodificación agotó 30 segundos, la UI habilitó el reintento y comenzó una segunda solicitud sin obtener sugerencia. La carrera de respuesta tardía sigue cubierta por la regresión UI con mocks; no se confirmó un timeout físico en iOS.
+- En iOS, el usuario confirmó que la revocación y restauración de Cámara después del fix funcionan; no se escaneó QR durante esa comprobación. En el AVD, tras revocar, no se abrió el preview; se mostró la alternativa de Ajustes/manual y, al restaurar, el preview abrió. El fixture no tenía inscripciones confirmadas, así que no se ejecutó una marca manual.
 - La cuenta organizadora H03 ya estaba actualizada y autenticada antes de esta revisión. La actualización se hizo por SQL antes de la instrucción posterior de usar exclusivamente Auth Admin API; no se hicieron más cambios de Auth.
-- Los fixes se limitaron a `CampusLocation.tsx` y `AttendanceControl.tsx`, con pruebas focales. La implementación está publicada en `main` (`879a42e`); la revisión del equipo fue aprobada el 24-12-2026. H04 no se inició ni está autorizado.
+- Los fixes se limitaron a `CampusLocation.tsx` y `AttendanceControl.tsx`, con pruebas focales. H03 queda cerrado con límites documentados; la revisión del equipo fue aprobada. H04 no se inició ni está autorizado.

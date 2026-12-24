@@ -2,7 +2,7 @@
 
 Fixture sintético `fec0a0dd`. No se usaron cuentas ni datos de H01.
 
-**Nota de vigencia.** Estos resultados físicos son anteriores a los fixes finales de GPS aproximado y reconsulta de permiso de cámara incluidos en `879a42e`. Tras esos fixes pasaron regresiones UI, pero no se repitieron las pruebas físicas.
+**Nota de vigencia.** Los resultados iniciales siguientes preceden a los fixes finales. La revalidación posterior en iOS y AVD se registra en la sección final; no se retuvieron direcciones ni capturas.
 
 ## Resultados
 
@@ -13,7 +13,13 @@ Fixture sintético `fec0a0dd`. No se usaron cuentas ni datos de H01.
 - **iOS GPS y permisos.** El usuario confirmó que la sugerencia GPS coincidió con su ubicación y que, al revocar Ubicación y Cámara desde Ajustes, apareció la alternativa manual; confirmó que restauró ambos permisos. No se retuvo la dirección precisa ni una captura de esas pantallas.
 - El usuario también reportó funcionamiento de asistencia en Android e iOS; la consulta de base de datos verifica una única marca QR, pero no separa plataforma.
 
+## Revalidación posterior a los fixes — 24-12-2026
+
+- **iOS físico, confirmación del usuario.** La sugerencia final muestra solo ciudad/distrito/región. La revocación y restauración de Cámara funcionaron. No se escaneó QR durante esta verificación; no se compartió ni retuvo la dirección ni una captura.
+- **Android AVD.** Tras los fixes, la geocodificación agotó 30 segundos, el botón de sugerencia se desbloqueó y permitió iniciar un segundo intento; el AVD no obtuvo una localidad. Al revocar Cámara en Ajustes el lector no abrió; mostró la alternativa de Ajustes/manual. Al restaurar el permiso abrió la vista previa. No se escaneó QR; el fixture no tenía inscripciones confirmadas para ejecutar una marca manual.
+- **Límite.** El reintento y la protección contra respuestas/timers obsoletos también tienen cobertura Jest; no se confirmó un timeout físico en iOS ni lectura óptica QR en iOS.
+
 ## Límites
 
 - Los resultados de GPS y permisos físicos son confirmaciones del usuario; no se retuvieron capturas con direcciones reales. El registro QR del backend no identifica plataforma.
-- Los fixes posteriores se publicaron en `main` mediante `879a42e`. H04 no se inició y H01 no se tocó.
+- H03 quedó cerrado con límites en `main` (`879a42e`). H04 no se inició y H01 no se tocó.

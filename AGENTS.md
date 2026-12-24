@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** Consultar el [checkpoint H03](docs/04-BITACORA.md#checkpoint-h03). H03 está publicado en `main` (`879a42e`) y la revisión del equipo fue aprobada el 24-12-2026. P16 conserva límites: los fixes finales de GPS aproximado y permiso de cámara tienen regresiones UI, pero falta revalidarlos físicamente. H04 no está autorizado ni iniciado. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
+**Punto de partida.** Consultar el [checkpoint H03](docs/04-BITACORA.md#checkpoint-h03). H03 está cerrado con límites documentados en `main` (`879a42e`); la revisión del equipo fue aprobada el 24-12-2026. El usuario confirmó en iOS la sugerencia GPS limitada a localidad y la revocación/restauración de Cámara; el cierre no afirma lectura QR óptica en iOS. H04 no está autorizado ni iniciado. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
 
 ## Al iniciar una tarea
 
