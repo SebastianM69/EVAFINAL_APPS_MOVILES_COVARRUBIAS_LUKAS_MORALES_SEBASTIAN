@@ -2,9 +2,9 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H03 · Asistencia y periféricos. Versión local 0.1.0, 24 de diciembre de 2026.** El organizador registra asistencia por QR o lista manual; GPS solo sugiere una ubicación editable. H03 sigue local y pendiente de revisión. P16 es parcial: no se completó lectura óptica del QR ni se verificó una dirección real.
+**H03 · Asistencia y periféricos. Publicado en `main` (`879a42e`), 24 de diciembre de 2026.** Asistencia por QR o lista manual; GPS sugiere solo ciudad, distrito o región y deja el lugar editable. Revisión del equipo pendiente. P16 sigue parcial: el usuario confirmó QR físico en Android y asistencia en Android/iOS; la base conserva una fila QR, sin identificar plataforma. Los fixes finales de GPS y cámara pasaron pruebas UI, pero falta repetirlos en un dispositivo. No se retuvieron direcciones ni capturas físicas.
 
-[Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
+[Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
 
 ### H02 · Inscripción y lista de espera
 
@@ -30,7 +30,7 @@ En Android, Tab mantiene el teclado entre campos de escritura y lo cierra al pas
 
 ## Qué problema resuelve
 
-La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades, inscribirse, retirarse y consultar sus turnos y ofertas. Solo los organizadores habilitados pueden crear, editar, publicar o cancelar sus actividades y eliminar sus borradores. Pueden participar en actividades ajenas, nunca en las propias. La asistencia corresponde a H03.
+La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades, inscribirse, retirarse y consultar sus turnos y ofertas. Solo los organizadores habilitados pueden crear, editar, publicar o cancelar sus actividades y eliminar sus borradores. Pueden participar en actividades ajenas, nunca en las propias. H03 registra asistencia por QR o lista manual para inscripciones confirmadas.
 
 ## Ejecutar la aplicación en local
 
@@ -176,7 +176,7 @@ En H01 la sala se escribe en la sección **Ubicación** del [formulario](src/com
 
 [Ionic React](https://ionicframework.com/docs/react/overview) y [Capacitor](https://capacitorjs.com/docs) permiten construir una interfaz web con HTML y CSS y acceder a funciones del dispositivo. Serían una opción natural si partiéramos de un portal web que quisiéramos llevar al teléfono. El antecedente del equipo es una aplicación móvil que ya trabaja con [vistas nativas de Android e iOS](https://reactnative.dev/docs/intro-react-native-components).
 
-El [componente de ubicación de H03](src/components/CampusLocation.tsx) solicita permiso solo al tocar **Sugerir ubicación**. Usa [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) para proponer sede y lugar aproximados; no guarda coordenadas y deja ambos campos editables. Si se deniega el permiso o la búsqueda tarda más de 30 segundos, la ubicación se puede ingresar manualmente. El AVD agotó el tiempo de geocodificación; no se verificó una dirección real ni el proveedor del servicio. Véanse los [resultados y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
+El [componente de ubicación de H03](src/components/CampusLocation.tsx) solicita permiso solo al tocar **Sugerir ubicación**. Usa [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) para sugerir ciudad, distrito o región; no guarda coordenadas y deja el lugar manual. El usuario reportó que la sugerencia física anterior era demasiado precisa; tras limitarla, las regresiones UI pasaron, pero no hubo repetición física. El AVD agotó el tiempo de geocodificación; el proveedor no se verificó. Véanse los [resultados y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
 
 React y TypeScript también se pueden utilizar con Ionic. La ventaja para este equipo es conservar el código de interfaz y permisos que supere las pruebas del nuevo proyecto. El costo es comprobar los permisos, la navegación y la accesibilidad en cada plataforma. Por ejemplo, el [botón de retorno de EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/blob/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561/src/components/BackButton.tsx) todavía anuncia «Volver a mis tareas». Al adaptarlo para la ficha deberá anunciar «Volver a la agenda» al lector de pantalla.
 

@@ -2,7 +2,7 @@
 
 **Objetivo.** Que el organizador pueda publicar y gestionar un taller y que la persona inscrita sepa siempre si tiene una reserva, dónde debe presentarse y si su asistencia quedó registrada.
 
-**Alcance comprobado.** H02 cubre reservas, fila y correo local. H03 añade QR personal, lista y control de asistencia, además de sugerencia GPS opcional con alternativa manual. Véanse las [pruebas y límites de H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos); P16 sigue parcial en Android. El uso sin conexión corresponde a H04.
+**Alcance comprobado.** H02 cubre reservas, fila y correo local. H03 añade QR personal, lista y control de asistencia, además de sugerencia GPS opcional con alternativa manual; está publicado en `main` (`879a42e`) y pendiente de revisión. P16 sigue parcial porque los fixes finales de GPS y permiso de cámara no se repitieron físicamente. Véanse las [pruebas y límites de H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). El uso sin conexión corresponde a H04, que no está iniciado.
 
 **Decisiones del equipo.** Aforo obligatorio y limitado. Lista de espera por orden de ingreso. La primera persona en espera recibe un aviso en la app y por correo. Tiene hasta una hora para aceptar. Inscripciones y retiros cierran 30 minutos antes de comenzar. En ese momento se abre la asistencia y se mantiene hasta el término. El titular escanea el QR de cada persona o la marca en la lista. Los organizadores pueden inscribirse en actividades de otros con la misma cuenta.
 

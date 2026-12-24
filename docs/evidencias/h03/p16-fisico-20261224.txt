@@ -2,16 +2,18 @@
 
 Fixture sintético `fec0a0dd`. No se usaron cuentas ni datos de H01.
 
+**Nota de vigencia.** Estos resultados físicos son anteriores a los fixes finales de GPS aproximado y reconsulta de permiso de cámara incluidos en `879a42e`. Tras esos fixes pasaron regresiones UI, pero no se repitieron las pruebas físicas.
+
 ## Resultados
 
 - **QR Android:** Expo Go solicitó bundle Android. El usuario confirmó el escaneo repetido desde el control de asistencia. Consulta de solo lectura al backend H03: `event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`. No se creó una segunda marca.
-- **GPS:** el usuario confirmó que la sugerencia de ubicación funcionó en Android físico y fue muy precisa. La dirección exacta no se retuvo ni se compartió. No se conserva captura física de esta pantalla.
-- **Revocación de cámara:** el usuario confirmó que, tras denegar Cámara desde Ajustes, la app informó que estaba desactivada y ofreció habilitarla en Ajustes o registrar manualmente. El usuario confirmó que restauró el permiso.
+- **GPS (versión anterior al fix de privacidad):** el usuario confirmó en Android e iOS que la sugerencia coincidía con su ubicación y que era muy precisa. No se retuvo ni compartió la dirección. El fix posterior limita la sugerencia a ciudad/distrito/región; falta repetir físicamente esa versión.
+- **Revocación de cámara (versión anterior al fix):** el usuario confirmó que, tras denegar Cámara desde Ajustes, la app informó que estaba desactivada y ofreció habilitarla en Ajustes o registrar manualmente; restauró el permiso. La versión final reconsulta el permiso antes de abrir el lector; ese cambio solo tiene prueba UI hasta ahora.
 - **Revocación de ubicación:** el usuario confirmó que la alternativa manual apareció y que restauró el permiso.
 - **iOS GPS y permisos.** El usuario confirmó que la sugerencia GPS coincidió con su ubicación y que, al revocar Ubicación y Cámara desde Ajustes, apareció la alternativa manual; confirmó que restauró ambos permisos. No se retuvo la dirección precisa ni una captura de esas pantallas.
 - El usuario también reportó funcionamiento de asistencia en Android e iOS; la consulta de base de datos verifica una única marca QR, pero no separa plataforma.
 
 ## Límites
 
-- Los resultados de GPS y permisos físicos son confirmaciones del usuario; no se retuvieron capturas con direcciones reales.
-- No se inició H04, no se cambió código fuente y no se tocó H01.
+- Los resultados de GPS y permisos físicos son confirmaciones del usuario; no se retuvieron capturas con direcciones reales. El registro QR del backend no identifica plataforma.
+- Los fixes posteriores se publicaron en `main` mediante `879a42e`. H04 no se inició y H01 no se tocó.

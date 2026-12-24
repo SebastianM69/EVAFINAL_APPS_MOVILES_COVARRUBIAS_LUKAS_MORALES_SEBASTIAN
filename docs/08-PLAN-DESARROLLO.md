@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Segunda entrega interna.** H01 cubre [el encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md). H02 está listo para revisión local. Consultar la [bitácora](04-BITACORA.md#checkpoint-h02) y la [demostración comprobada](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). El cuadro describe los criterios de cada hito, no una aprobación de los seis.
+**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está publicado hasta `879a42e` y pendiente de revisión del equipo. Consultar la [bitácora](04-BITACORA.md#checkpoint-h03), las [pruebas H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe](evidencias/h03/informe-revision-h03-20261224.md). El cuadro describe criterios, no aprobación de los seis hitos. H04 no está autorizado.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -29,7 +29,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Cómo retomar después de H03
 
-Revisar el [checkpoint H03](04-BITACORA.md#checkpoint-h03) y las [pruebas, evidencias y límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). El equipo autorizó H03 y quedó implementado en local. H03 reutiliza las inscripciones confirmadas de H02; no crea un segundo registro de participantes. No iniciar H04 sin aprobación explícita.
+Revisar el [checkpoint H03](04-BITACORA.md#checkpoint-h03), las [pruebas, evidencias y límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe de revisión](evidencias/h03/informe-revision-h03-20261224.md). H03 se publicó en `main` en `879a42e` y reutiliza las inscripciones confirmadas de H02; no crea un segundo registro de participantes. Esperar la revisión del equipo. No iniciar H04 sin aprobación explícita.
 
 ## Trabajo transversal
 

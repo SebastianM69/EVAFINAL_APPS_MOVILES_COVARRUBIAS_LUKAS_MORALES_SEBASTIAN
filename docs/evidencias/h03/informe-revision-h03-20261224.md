@@ -2,7 +2,7 @@
 
 ## Alcance
 
-Revisión estática del flujo de asistencia QR/manual, permisos de cámara, sugerencia GPS, control temporal y RLS de H03. Sin iniciar H04, sin tocar H01 y sin cambios a los demás flujos.
+Revisión estática del flujo de asistencia QR/manual, permisos de cámara, sugerencia GPS, control temporal y RLS de H03. El commit de implementación `879a42e` está publicado en `main`; la revisión del equipo sigue pendiente. Sin iniciar H04 ni tocar H01.
 
 ## Hallazgos y resolución
 
@@ -23,9 +23,9 @@ Revisión estática del flujo de asistencia QR/manual, permisos de cámara, suge
 
 ## Límites
 
-- La sugerencia GPS precisa de la ubicación real se verificó por confirmación del usuario; la dirección no se guardó ni se incluyó en evidencia.
+- Antes del fix de privacidad, el usuario reportó que la sugerencia física GPS era demasiado precisa; no se guardó ni publicó la dirección. La sugerencia final se limita a ciudad/distrito/región y tiene regresión UI aprobada, pero no repetición física posterior.
 - El registro QR de base de datos no identifica plataforma; iOS GPS y revocación se registran como confirmación del usuario.
 - La prueba de timeout cubre el reintento y descarte de respuestas tardías mediante mocks; no se repitió una geocodificación física después del cambio.
-- El permiso de cámara se probó en UI con estado cacheado concedido y permiso actual revocado; no se repitió la navegación física a Ajustes después del cambio.
+- El permiso de cámara se probó físicamente antes del fix de reconsulta. La regresión UI verifica permiso cacheado concedido y estado actual revocado; no se repitió la navegación física a Ajustes después del cambio.
 - La cuenta organizadora H03 ya estaba actualizada y autenticada antes de esta revisión. La actualización se hizo por SQL antes de la instrucción posterior de usar exclusivamente Auth Admin API; no se hicieron más cambios de Auth.
-- No se modificó código fuera de `CampusLocation.tsx` y `AttendanceControl.tsx`; se añadieron pruebas focales. No hubo commit ni push. La revisión del equipo sigue pendiente; H04 no se inició.
+- Los fixes se limitaron a `CampusLocation.tsx` y `AttendanceControl.tsx`, con pruebas focales. La implementación está publicada en `main` (`879a42e`); la revisión del equipo sigue pendiente. H04 no se inició.
