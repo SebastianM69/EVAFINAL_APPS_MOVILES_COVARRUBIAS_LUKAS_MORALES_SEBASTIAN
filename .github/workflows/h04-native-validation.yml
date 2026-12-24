@@ -1,0 +1,62 @@
+name: H04 native iOS validation
+run-name: H04 ${{ inputs.gate }} · ${{ inputs.source_ref }}
+
+on:
+  workflow_dispatch:
+    inputs:
+      source_ref:
+        description: H04 branch containing the tested code
+        required: true
+        type: choice
+        default: h04/ci-maestro
+        options:
+          - h04/ci-maestro
+      gate:
+        description: Run one gated stage; G01 does not compile the app
+        required: true
+        type: choice
+        default: G01
+        options:
+          - G01
+
+permissions:
+  contents: read
+
+concurrency:
+  group: h04-native-${{ inputs.source_ref }}
+  cancel-in-progress: false
+
+jobs:
+  g01-preflight:
+    name: G01 · macOS/iOS/native API preflight
+    runs-on: xcode-27
+    timeout-minutes: 45
+    env:
+      CI: "true"
+      H04_GATE: ${{ inputs.gate }}
+      DEVELOPER_DIR: /Applications/Xcode_27.2.app/Contents/Developer
+    steps:
+      - name: Checkout H04 source branch
+        uses: actions/checkout@v5
+        with:
+          ref: ${{ inputs.source_ref }}
+          persist-credentials: false
+
+      - name: Select Node.js 22.24.0
+        uses: actions/setup-node@v5
+        with:
+          node-version: 22.24.0
+          cache: npm
+          cache-dependency-path: package-lock.json
+
+      - name: Run G01 preflight (no app build)
+        run: bash scripts/ci/h04-preflight.sh
+
+      - name: Upload sanitized G01 evidence
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: h04-g01-${{ github.run_id }}
+          path: ${{ runner.temp }}/h04-g01/evidence.txt
+          if-no-files-found: ignore
+          retention-days: 7
