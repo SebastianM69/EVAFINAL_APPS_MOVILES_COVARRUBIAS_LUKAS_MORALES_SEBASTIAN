@@ -2,7 +2,13 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H02 · Inscripción y lista de espera. Versión local 0.1.0, 23 de diciembre de 2026.** La agenda muestra los cupos disponibles. Si se libera uno, quien encabeza la fila recibe una oferta en **Mi agenda** y por correo local. La reserva se confirma al aceptar, no al leer el mensaje.
+**H03 · Asistencia y periféricos. Versión local 0.1.0, 24 de diciembre de 2026.** El organizador registra asistencia por QR o lista manual; GPS solo sugiere una ubicación editable. H03 sigue local y pendiente de revisión. P16 es parcial: no se completó lectura óptica del QR ni se verificó una dirección real.
+
+[Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
+
+### H02 · Inscripción y lista de espera
+
+La agenda muestra los cupos disponibles. Si se libera uno, quien encabeza la fila recibe una oferta en **Mi agenda** y por correo local. La reserva se confirma al aceptar, no al leer el mensaje.
 
 [Retomar H02](docs/04-BITACORA.md#checkpoint-h02) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h02-reservas-y-espera) · [Carrera por el último cupo](docs/evidencias/h02/rest.txt) · [Correo recibido](docs/evidencias/h02/correo.png) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
 
@@ -111,6 +117,8 @@ npm run test:reservas
 npm run build -- --max-workers 1
 ```
 
+La prueba REST H03 se ejecuta con `npm run test:asistencia` únicamente contra el stack desechable que valida el preflight descrito en [H03](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). Rechaza H01 y `.env.local`; nunca combinarla con `npm run db:start`.
+
 Jest usa dobles en las pantallas. Ejecutar las pruebas de servicio en Supabase local aislado, sin ofertas ni turnos pendientes. Detener `npm run correo` antes de `test:reservas`: la prueba controla sus propios intentos de entrega y usa el buzón local. pgTAP revierte la transacción y los dos recorridos REST retiran sus cuentas y talleres sintéticos. `npm run build` exporta JavaScript para Hermes a `dist/`. **No genera una APK.**
 
 ### Compilar la APK de depuración en Windows
@@ -143,13 +151,13 @@ Para terminar, cerrar sesión, detener Metro con Ctrl+C y detener los servicios 
 
 ## Demostración prevista para el examen completo
 
-H01 y H02 cubren el acceso, la gestión, las inscripciones y las ofertas locales. El control de asistencia del paso 5 sigue pendiente.
+H01 y H02 cubren el acceso, la gestión, las inscripciones y las ofertas locales. H03 incorpora asistencia por QR o lista manual y una sugerencia GPS opcional; [pruebas, evidencias y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
 
 1. Un organizador inicia sesión, crea un taller y lo publica.
 2. Una estudiante consulta la ficha, se inscribe y ve el taller en su agenda.
 3. Con aforo completo, otra persona se anota en la fila. Un retiro genera una oferta para el primer turno por un máximo de una hora. Se muestra en la app y se avisa por correo. Solo se confirma al aceptar.
 4. La sala cambia. Una actualización muestra el nuevo lugar. La estudiante intenta modificar el taller mediante la API y se comprueba que los datos quedan intactos.
-5. Treinta minutos antes del inicio cierran las inscripciones y retiros. Desde entonces hasta el término, el titular registra la asistencia por QR o lista manual.
+5. Treinta minutos antes del inicio cierran las inscripciones y retiros. Desde entonces hasta el término, el titular registra asistencia por QR o lista manual; el límite exacto se probó en [H03](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
 6. En un caso separado, el organizador elimina un borrador y cancela otra actividad publicada. El historial de la actividad cancelada permanece disponible.
 
 El profesor recomienda una API REST con autenticación y CRUD de eventos. Excluye de la evaluación las notificaciones y la sincronización de datos en tiempo real, y asigna poco peso al calendario. El proyecto conserva el uso sin red y la actualización de pendientes al reconectar.
@@ -164,11 +172,11 @@ Los ejemplos siguen un mismo taller, **Introducción a Git**, utilizado en las [
 
 ### 1. El organizador elige la sala desde el teléfono
 
-En H01 la sala se escribe en la sección **Ubicación** del [formulario](src/components/EventForm.tsx) y se comprueba en el [resumen](docs/evidencias/h01/interfaz/revision-editor.png). El GPS no forma parte de esta versión.
+En H01 la sala se escribe en la sección **Ubicación** del [formulario](src/components/EventForm.tsx) y se comprueba en el [resumen](docs/evidencias/h01/interfaz/revision-editor.png). Desde H03, el formulario incluye una sugerencia GPS opcional; revisa sus [resultados y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
 
 [Ionic React](https://ionicframework.com/docs/react/overview) y [Capacitor](https://capacitorjs.com/docs) permiten construir una interfaz web con HTML y CSS y acceder a funciones del dispositivo. Serían una opción natural si partiéramos de un portal web que quisiéramos llevar al teléfono. El antecedente del equipo es una aplicación móvil que ya trabaja con [vistas nativas de Android e iOS](https://reactnative.dev/docs/intro-react-native-components).
 
-Por ejemplo, el [módulo de ubicación de EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/blob/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561/src/features/location/ubicacion.ts) ya contempla la denegación del permiso y limita la espera del GPS. Con [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) proponemos adaptar esa lógica para sugerir la ubicación del campus cuando el organizador lo solicite. La sala B-204 se introduce a mano, porque una coordenada del edificio no identifica el aula. Si se deniega el permiso, el formulario conserva los datos y permite ingresar la dirección.
+El [componente de ubicación de H03](src/components/CampusLocation.tsx) solicita permiso solo al tocar **Sugerir ubicación**. Usa [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) para proponer sede y lugar aproximados; no guarda coordenadas y deja ambos campos editables. Si se deniega el permiso o la búsqueda tarda más de 30 segundos, la ubicación se puede ingresar manualmente. El AVD agotó el tiempo de geocodificación; no se verificó una dirección real ni el proveedor del servicio. Véanse los [resultados y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
 
 React y TypeScript también se pueden utilizar con Ionic. La ventaja para este equipo es conservar el código de interfaz y permisos que supere las pruebas del nuevo proyecto. El costo es comprobar los permisos, la navegación y la accesibilidad en cada plataforma. Por ejemplo, el [botón de retorno de EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/blob/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561/src/components/BackButton.tsx) todavía anuncia «Volver a mis tareas». Al adaptarlo para la ficha deberá anunciar «Volver a la agenda» al lector de pantalla.
 
@@ -268,4 +276,4 @@ Usamos [Jest y React Native Testing Library](https://docs.expo.dev/develop/unit-
 
 ## Evidencias de entrega
 
-Las evidencias de [H01](docs/evidencias/h01/) y [H02](docs/evidencias/h02/) corresponden a este examen. No acreditan iOS, un teléfono físico ni entrega de correo externo. El informe formal de seis páginas es independiente.
+Las evidencias de [H01](docs/evidencias/h01/), [H02](docs/evidencias/h02/) y [H03](docs/evidencias/h03/) corresponden a este examen. No acreditan iOS, un teléfono físico ni entrega de correo externo. El informe formal de seis páginas es independiente.

@@ -1,6 +1,6 @@
 # 04 · Bitácora de decisiones
 
-**23 de diciembre de 2026 · H02 listo para revisión local**
+**24 de diciembre de 2026 · H03 implementado en local, pendiente de revisión del equipo**
 
 ## Acuerdos vigentes
 
@@ -16,6 +16,15 @@
 - **D12 · Oferta.** El primer turno dispone de una hora como máximo para aceptar. La app y el correo electrónico comunican la oferta. Al rechazar o vencer, se atiende el siguiente turno si sigue abierto el plazo.
 - **D13 y D14 · Horarios.** Inscripciones y retiros cierran 30 minutos antes del inicio. Desde ese momento hasta el término se registra asistencia por QR o lista manual.
 
+## Checkpoint H03
+
+**24-12-2026 · Agenda universitaria 0.1.0 · Trabajo local sobre `1c54b62` de `main`.** H03 fue autorizado, implementado y probado localmente; no tiene commit ni push. La [evidencia y sus límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) están registrados; revisión del equipo pendiente.
+
+- **F01, F10, F14 y F16 · R4–R6 y R8.** [Migración de asistencia](../supabase/migrations/20261223120000_asistencia.sql), [cliente REST](../src/data/attendance.ts), [control de asistencia](../src/components/AttendanceControl.tsx) y [sugerencia GPS](../src/components/CampusLocation.tsx). El QR es opaco; la lista y las marcas se validan en el servidor; la dirección sugerida permanece editable.
+- **Pruebas.** [pgTAP 81/81](evidencias/h03/pgtap.txt), [REST](evidencias/h03/rest.txt), `npm run typecheck`, `npm run lint` y 39/39 pruebas Jest del modelo y pantallas.
+- **P16 · validación física Android e iOS ampliada.** En AVD AgendaH03 se comprobaron cámara/GPS denegados, alternativas manuales y timeout de geocodificación a 30 segundos. El usuario confirmó en Android e iOS la sugerencia GPS y la revocación de Ubicación/Cámara desde Ajustes con alternativa manual y restauración de permisos. La lectura QR repetida en Android dejó una sola fila H03 (`method=qr`); el usuario reportó asistencia también en iOS. No se conservaron direcciones ni capturas físicas; ver [registro P16](evidencias/h03/p16-fisico-20261224.txt). H03 continúa sin commit; revisión del equipo pendiente. No iniciar H04 sin autorización explícita.
+- **Siguiente paso.** Revisión del equipo. No iniciar H04 sin autorización explícita.
+
 ## Checkpoint H02
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Cambios locales sobre `9f8ec64` de `main`.** H02 autorizado e implementado. Consultar [pruebas, capturas y límites](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). P07 parcial. No se ha iniciado H03.
@@ -29,13 +38,13 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. Revisar P07 y [el alcance de H03](08-PLAN-DESARROLLO.md). Esperar autorización explícita antes de implementar QR, lista de asistencia o GPS. Partir de las confirmaciones actuales; no duplicar las inscripciones.
+4. La reanudación vigente parte del [checkpoint H03](#checkpoint-h03). No volver a probar sobre la base de revisión ni iniciar H04 sin autorización explícita.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
-**Mensaje para la próxima sesión:**
+**Mensaje de reanudación vigente:**
 
-> Retoma Agenda universitaria desde el checkpoint H02 de `docs/04-BITACORA.md`. Lee `AGENTS.md` y el README. Contrasta el estado actual con la evidencia de reservas, correo y Android. No inicies H03 sin mi autorización.
+> Retoma Agenda universitaria desde el checkpoint H03 de `docs/04-BITACORA.md`. Lee `AGENTS.md`, el README y las pruebas de H03. Revisa la implementación local sin publicar cambios. No inicies H04 sin mi autorización.
 
 ### Estado de los hitos
 
@@ -43,7 +52,7 @@
 |---|---|---|
 | H01 · Acceso y CRUD | Publicado en `main` hasta `9f8ec64` | Conservar la regresión de acceso y gestión |
 | H02 · Inscripción y espera | Implementado y comprobado en Supabase local y Android | Revisión del equipo |
-| H03 · Asistencia | Especificado | Control por QR y lista con un único registro |
+| H03 · Asistencia | Implementado y P16 validado localmente; revisión del equipo pendiente | Revisar P16 y solicitar revisión; no iniciar H04 sin autorización explícita |
 | H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
 | H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
@@ -85,3 +94,5 @@
 | 23-12-2026 | H01 · [Primer campo incorrecto](../src/components/EventForm.tsx), [selectores](../src/components/ScheduleField.tsx), [tipo](../src/components/Types.tsx), [foco](../src/components/ui.tsx) y [mensajes de cupos](../src/events/model.ts) | F01 y F07 · R4–R6 | [P01 y P07 en Android](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android), [modelo](../tests/model.test.ts) y [pantallas](../tests/screens.test.tsx): 34/34 | El aviso de aforo queda visible con Gboard al 100 % y al 135 %. P07 parcial: foco de TalkBack observado, sin acreditar locución en español ni teclado físico. |
 | 23-12-2026 | H01 · [Encabezado del editor](../src/components/EventForm.tsx), [teclado y foco](../src/components/ui.tsx) y [búsqueda en la agenda](../src/app/index.tsx) | F07 · R4–R6 | [P07 en Android](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado), tipos y lint sin errores, 18/18 [pruebas de pantalla](../tests/screens.test.tsx) | Nombre completo al 135 %. Tab conserva la escritura entre campos y cierra Gboard al pasar a botones. P07 parcial; revisar en teclado físico y con voz en español. |
 | 23-12-2026 | H02 · [Reserva, lista y ofertas](06-CONTRATO-REST.md#inscripciones-y-asistencia-desde-la-api-rest), Mi agenda y correo local | F01, F07, F10, F13, F15 y F16 · R4–R6 y R8 | [P02, P07, P10, P15, P17 a P21, P24 y P25](03-PLAN-PRUEBAS.md#h02-reservas-y-espera) | Aprobado el alcance local de H02. Revisar con el equipo. H03 pendiente de autorización. |
+| 24-12-2026 | H03 · [Asistencia, QR y ubicación opcional](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) | F01, F10, F14 y F16 · R4–R6 y R8 | [P15, P16, P21–P23 y P25](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [pgTAP](evidencias/h03/pgtap.txt) · [REST](evidencias/h03/rest.txt) | Servicio aprobado localmente; P16 parcial. H03 sin commit; revisión del equipo pendiente. |
+

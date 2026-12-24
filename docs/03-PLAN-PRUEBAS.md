@@ -2,6 +2,28 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
+## H03 Asistencia y periféricos
+
+**24-12-2026, Santiago · H03 local sobre `1c54b62` de `main`.** Windows, Node.js 24.19.0; servicio local temporal con datos sintéticos. Android 16/API 36, AVD AgendaH03, Expo Go 58.0.7 (900 × 2000, 400 dpi). H03 sigue sin commit ni push.
+
+### Servicio y seguridad
+
+- **P15, P21–P23 y P25 · pgTAP.** [81/81 aserciones aprobadas](evidencias/h03/pgtap.txt). La [prueba SQL](../supabase/tests/database/asistencia.test.sql) verifica titular y rol, inscripciones confirmadas, QR inválido, ajeno, revocado o de espera, cancelación, RLS, marca única y cierre exacto a las 17:30 y 19:30.
+- **P22/P23 · REST.** [`npm run test:asistencia`](evidencias/h03/rest.txt) prueba emisión de credencial, rechazo entre eventos y roles, marcas QR/manual concurrentes y conservación de la primera marca; limpieza de identidades y eventos sintéticos verificada. Código en [asistencia.mjs](../scripts/asistencia.mjs).
+- **Aislamiento obligatorio para repetir P22/P23.** Definir `AGENDA_H03_RUN_ID` (UUID v4), `AGENDA_H03_DB_CONTAINER=h03-local-<8 caracteres>-db`, `AGENDA_H03_API_CONTAINER=h03-local-<8 caracteres>-<servicio>`, `AGENDA_H03_NETWORK=h03-local-<8 caracteres>`, `AGENDA_H03_API_URL=http://127.0.0.1:<puerto>` y `AGENDA_H03_ENV_FILE` separado de `.env.local`. La prevalidación exige la etiqueta `cl.agendauniversitaria.review=h03` y el UUID `cl.agendauniversitaria.run`, red exclusiva, PostgreSQL en tmpfs sin puerto publicado, contenedores AutoRemove sin volúmenes ni bind mounts y puertos publicados solo en `127.0.0.1`. Sin el stack completo, la prueba se detiene antes de Auth, REST o SQL.
+- **Regresión del cliente.** `npm run typecheck`, `npm run lint` y `npm test -- tests/model.test.ts tests/screens.test.tsx`: 39/39 pruebas. Jest no cubre directamente la cámara ni el geocoder; esos estados se recorrieron en Android.
+
+### Android · P16 — validación física ampliada
+
+Se mantienen las verificaciones del AVD: cámara denegada con alternativa manual; GPS denegado con sede editable; permiso concedido con geocodificación agotada a 30 segundos.
+
+- [Cámara denegada y lista manual](evidencias/h03/camara-denegada-lista-manual.png) · [confirmación](evidencias/h03/confirmacion-asistencia-manual.png) · [marca manual registrada](evidencias/h03/asistencia-manual-registrada.png).
+- [GPS denegado](evidencias/h03/gps-denegado.png) · [espera agotada](evidencias/h03/gps-tiempo-agotado.png) · [sede escrita manualmente](evidencias/h03/ubicacion-manual-editable.png).
+- **Android físico.** El usuario confirmó la sugerencia GPS, la revocación de Cámara desde Ajustes con alternativa manual y la restauración del permiso. También confirmó la revocación de Ubicación con alternativa manual y su restauración.
+- **QR físico.** El usuario confirmó la lectura repetida desde Android y la toma de asistencia en Android e iOS. Consulta de solo lectura al backend H03: `event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`.
+- **Evidencia y privacidad.** [Registro P16 físico](evidencias/h03/p16-fisico-20261224.txt). Android e iOS GPS y revocaciones desde Ajustes quedan confirmados por el usuario; no se conservan capturas físicas ni direcciones precisas. La captura local del QR personal no se copia al repositorio.
+
+
 ## H02 Reservas y espera
 
 **23-12-2026, Santiago · H02 local sobre `9f8ec64`, versión 0.1.0.** Windows, Node.js 24.19.0, Docker 29.10.1 y Supabase local con PostgreSQL 17.12, PostgREST 16.8 y Mailpit 1.31.3. Se aplicaron ambas migraciones a una base en memoria, sin montar el volumen de revisión. Solo datos sintéticos y conexiones locales. Los extractos REST emplean UTC.

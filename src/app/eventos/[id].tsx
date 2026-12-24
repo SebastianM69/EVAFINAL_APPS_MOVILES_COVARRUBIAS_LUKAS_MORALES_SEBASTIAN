@@ -7,7 +7,7 @@ import { Button, colors, Field, Message, Page, Request, s } from '@/components/u
 import { explain } from '@/data/client';
 import { getEvent, readAccount, removeDraft, updateEvent, type Detail } from '@/data/events';
 import { useUserId } from '@/data/session';
-import { actions, formatTime, status, type Account } from '@/events/model';
+import { actions, closeMargin, formatTime, status, type Account } from '@/events/model';
 import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
 
 export default function DetailRoute() {
@@ -32,6 +32,9 @@ export function EventDetail({ item, account, reload }: { item: Detail; account: 
   const request = useSubmit();
   const now = useClock(useMemo(() => [item], [item]));
   const allowed = actions(item, account, now);
+  const titular = account.organizador && item.organizador_id === account.id;
+  const control = titular && item.estado === 'publicado' && !!item.inicio && !!item.fin &&
+    now >= Date.parse(item.inicio) - closeMargin && now < Date.parse(item.fin);
   function confirm() {
     if (allowed.cancel && !reason.trim()) { setMissing(true); return; }
     void request.submit(async () => {
@@ -49,7 +52,7 @@ export function EventDetail({ item, account, reload }: { item: Detail; account: 
       {item.estado === 'publicado' ? 'Publicado · ' : ''}{status(item, now)}
     </Text>
     <Summary item={item}>
-      {item.estado === 'publicado' ? <EventPlaces id={item.id} owner={item.organizador_id === account.id} refresh={reload} /> : null}
+      {item.estado === 'publicado' ? <EventPlaces id={item.id} owner={titular} refresh={reload} /> : null}
     </Summary>
     {item.motivo_cancelacion && <View style={s.panel}>
       <Text style={s.label}>Motivo de cancelación</Text><Text style={s.body}>{item.motivo_cancelacion}</Text>
@@ -58,6 +61,8 @@ export function EventDetail({ item, account, reload }: { item: Detail; account: 
       <Text style={s.body}>Organiza: {item.nombre_organizador}</Text>
       <Text style={s.muted}>Actualizado el {formatTime(item.actualizado_en)} · Versión {item.version}</Text>
     </View>
+    {control && !confirming && <Button label="Tomar asistencia"
+      onPress={() => router.push({ pathname: '/asistencia/[id]', params: { id: item.id } })} />}
     {allowed.edit && !confirming && <Button label={allowed.remove ? 'Editar o publicar' : 'Editar actividad'}
       onPress={() => router.push({ pathname: '/editor', params: { id: item.id } })} />}
     {(allowed.remove || allowed.cancel) && (confirming ? <View style={s.panel}>

@@ -1,0 +1,87 @@
+Agenda universitaria · H03 · pgTAP
+Fecha: 24-12-2026
+Fuente: supabase/tests/database/asistencia.test.sql
+Resultado capturado: 81 aserciones aprobadas; sin datos personales ni credenciales.
+
+ok 1 - P02: Ana queda confirmada en el control principal
+ok 2 - P02: Ana queda confirmada en el evento de rotación
+ok 3 - P02: Diego queda confirmado antes del cierre
+ok 4 - P02: Bruno queda confirmado en el control principal
+ok 5 - P19: Carla queda en espera y no es asistente confirmado
+ok 6 - P02: Bruno ocupa el cupo previo a la oferta de Carla
+ok 7 - P19: Carla queda esperando una oferta
+ok 8 - P02: Elena queda confirmada para probar el cierre
+ok 9 - P22: el QR es una referencia AGU1 opaca
+ok 10 - P22/P21: la credencial pertenece a Ana, se recupera estable y declara la ventana del servidor
+ok 11 - P15: una persona sin inscripción confirmada no obtiene QR
+ok 12 - P15: el uid coincide con la sesión de Bruno
+ok 13 - P02: Bruno conserva la confirmación al emitir QR
+ok 14 - P03: el QR se solicita en un evento publicado
+ok 15 - P23: liberar el cupo emite una oferta en vez de confirmar a Carla
+ok 16 - P23: Carla debe aceptar la oferta antes de recibir credencial
+ok 17 - P15: otro organizador no ve la lista del titular
+ok 18 - P15: otro organizador no registra asistencia
+ok 19 - P15: la persona asistente no consulta la lista completa
+ok 20 - P15: la persona asistente no puede aut marcarse
+ok 21 - P15: la tabla privada de códigos no está disponible por API
+ok 22 - P15: el reloj interno no se expone
+ok 23 - P15: el titular sin habilitación vigente no accede al control
+ok 24 - P23: retirarse invalida la confirmación de rotación
+ok 25 - P23: la baja revoca en servidor la credencial anterior
+ok 26 - P23: Ana puede confirmar de nuevo antes del cierre
+ok 27 - P23: una nueva confirmación no reutiliza un QR revocado
+ok 28 - P21: la lista aún no abre un segundo antes
+ok 29 - P21: el QR válido no registra ni revela el nombre antes de abrir
+ok 30 - P21: intentar antes de la ventana no escribe marcas
+ok 31 - P21: el control abre en inicio menos treinta minutos
+ok 32 - P23: un QR revocado durante la ventana no registra ni revela la inscripción
+ok 33 - P15: paginación devuelve una fila y señala que hay más
+ok 34 - P15: la página final no anuncia filas adicionales
+ok 35 - P15: búsqueda nominal se recorta y no distingue mayúsculas
+ok 36 - P15: la lista excluye a quien permanece en espera
+ok 37 - P15: se rechaza una búsqueda de más de 80 caracteres
+ok 38 - P15: el límite de página no supera 100
+ok 39 - P15: el desplazamiento no admite valores negativos
+ok 40 - P23: un código fabricado falla sin revelar nombres
+ok 41 - P23: un QR de otro evento no revela a su titular
+ok 42 - P23: una referencia vinculada a espera no acredita asistencia
+ok 43 - P23: una credencial de oferta no aceptada no acredita asistencia
+ok 44 - P03: una inscripción en espera es inválida manualmente y sin datos personales
+ok 45 - P03: una inscripción de otro evento no se marca ni identifica
+ok 46 - P03: el método manual no acepta simultáneamente un QR
+ok 47 - P03: el método QR no acepta un identificador de inscripción
+ok 48 - P22: el primer escaneo de Ana registra hora del servidor y método QR
+ok 49 - P22: el reintento manual conserva el nombre, la marca QR y la hora originales
+ok 50 - P22: la lista manual marca a Bruno una sola vez
+ok 51 - P22: el reintento QR conserva la marca manual y su hora
+ok 52 - P22: los reintentos QR/manual conservan una fila por inscripción
+ok 53 - P22: la lista conserva y encuentra el nombre registrado aunque cambie el perfil
+ok 54 - P15: Ana solo lee su asistencia
+ok 55 - P22: la persona asistente ya no recibe un QR nuevo
+ok 56 - P15: Ana no lee la marca de Bruno
+ok 57 - P15: el cliente no inserta asistencias
+ok 58 - P15: el cliente no altera la marca original
+ok 59 - P15: el cliente no borra el historial
+ok 60 - P15: Bruno solo lee su propia asistencia
+ok 61 - P15: una persona en espera no ve marcas de asistentes
+ok 62 - P15: el titular usa la RPC de lista, no lectura directa de todas las marcas
+ok 63 - P03: la nueva credencial funciona en su evento
+ok 64 - P25: cancelar no elimina la asistencia ya registrada
+ok 65 - P25: la cancelación deja la inscripción cerrada sin tocar la asistencia
+ok 66 - P23/P25: cancelar revoca la credencial activa
+ok 67 - P23/P25: el cierre cancela el control QR sin revelar nombres
+ok 68 - P23/P25: el cierre impide la marca manual sin revelar nombres
+ok 69 - P15/P25: incluso tras cancelar, Ana solo lee sus dos marcas
+ok 70 - P21: se registra un segundo antes del fin
+ok 71 - P21: la lista se cierra exactamente al fin
+ok 72 - P21: al fin exacto no se registra ni se revela a otra persona
+ok 73 - P21: después del cierre no se agrega una segunda marca
+ok 74 - P21: una vez finalizado no se recupera la credencial
+ok 75 - P21: al cerrar no se expone el nombre de una marca previa
+ok 76 - P15: service_role no consulta directamente códigos ni asistencias
+ok 77 - P15: service_role no ejecuta las RPC de asistencia
+ok 78 - P15: anon no lee asistencias
+ok 79 - P15: anon no ejecuta la lista
+ok 80 - P15: anon no ejecuta credenciales
+ok 81 - P15: anon no registra asistencia
+pgTAP H03: 81 aserciones ok

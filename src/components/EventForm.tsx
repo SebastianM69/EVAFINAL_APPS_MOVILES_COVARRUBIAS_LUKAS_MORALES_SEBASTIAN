@@ -8,6 +8,7 @@ import { formData, maxCapacity, validate, type Activity, type Errors, type Field
 import { useSubmit } from '@/hooks/useRequest';
 import { Summary } from './ActivityCard';
 import { ScheduleField } from './ScheduleField';
+import { CampusLocation } from './CampusLocation';
 import { Types } from './Types';
 import { Button, colors, display, Field, Heading, Input, Message, Page, s } from './ui';
 
@@ -182,6 +183,10 @@ export function EventForm({ original, back, done }: Props) {
       <Section title="Ubicación">
         <Field label="Sede" {...field('sede')} placeholder="Ej. Campus Centro" />
         <Field label="Sala o lugar" {...field('lugar')} placeholder="Ej. Edificio B, sala 204" />
+        <CampusLocation disabled={request.pending} onSuggestion={({ sede, lugar }) => {
+          if (sede) change('sede', sede);
+          if (lugar) change('lugar', lugar);
+        }} />
       </Section>
       <Section title="Programación">
         <Text style={s.muted}>Hora de Santiago. Para publicar, el inicio debe quedar a más de 30 minutos.</Text>

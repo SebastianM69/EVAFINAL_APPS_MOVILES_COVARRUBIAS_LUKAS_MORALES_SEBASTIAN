@@ -29,6 +29,8 @@ export default function Layout() {
       <Stack.Protected guard={!!id}>
         <Stack.Screen name="index" />
         <Stack.Screen name="eventos/[id]" />
+        <Stack.Screen name="qr/[id]" />
+        <Stack.Screen name="asistencia/[id]" />
         <Stack.Screen name="editor" />
       </Stack.Protected>
       <Stack.Protected guard={!id}><Stack.Screen name="acceso" /></Stack.Protected>

@@ -27,9 +27,9 @@ En H01 el nombre de trabajo es **Agenda universitaria**. La propuesta conserva u
 
 Usar una ficha de evento compartida. Un organizador gestiona sus propias actividades y participa como asistente en las ajenas. Colocar la fecha, la sala y la acción principal antes de los detalles secundarios. Mantener texto explícito para disponibilidad y estados, además del color.
 
-## Cómo retomar después de H02
+## Cómo retomar después de H03
 
-Revisar la aplicación, las capturas y las pruebas de H02, incluida la disputa por el último cupo y la entrega al buzón local. Esperar aprobación antes de iniciar H03. H03 empleará las mismas inscripciones confirmadas. Evitar sustituirlas por un segundo registro de participantes.
+Revisar el [checkpoint H03](04-BITACORA.md#checkpoint-h03) y las [pruebas, evidencias y límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). El equipo autorizó H03 y quedó implementado en local. H03 reutiliza las inscripciones confirmadas de H02; no crea un segundo registro de participantes. No iniciar H04 sin aprobación explícita.
 
 ## Trabajo transversal
 

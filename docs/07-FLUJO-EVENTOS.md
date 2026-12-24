@@ -2,7 +2,7 @@
 
 **Objetivo.** Que el organizador pueda publicar y gestionar un taller y que la persona inscrita sepa siempre si tiene una reserva, dónde debe presentarse y si su asistencia quedó registrada.
 
-**Alcance comprobado.** H02 cubre hasta la reserva, la fila, el aviso en la app y el correo local. **Mi agenda** distingue ofertas, próximas actividades e historial. Ver [casos y límites](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). Las referencias al QR, al control de asistencia y al uso sin conexión describen hitos posteriores.
+**Alcance comprobado.** H02 cubre reservas, fila y correo local. H03 añade QR personal, lista y control de asistencia, además de sugerencia GPS opcional con alternativa manual. Véanse las [pruebas y límites de H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos); P16 sigue parcial en Android. El uso sin conexión corresponde a H04.
 
 **Decisiones del equipo.** Aforo obligatorio y limitado. Lista de espera por orden de ingreso. La primera persona en espera recibe un aviso en la app y por correo. Tiene hasta una hora para aceptar. Inscripciones y retiros cierran 30 minutos antes de comenzar. En ese momento se abre la asistencia y se mantiene hasta el término. El titular escanea el QR de cada persona o la marca en la lista. Los organizadores pueden inscribirse en actividades de otros con la misma cuenta.
 
@@ -23,8 +23,8 @@ El calendario y el reloj usan la hora de Santiago. El término sugiere una hora 
 | Descripción | Opcional | Breve explicación del objetivo y a quién se dirige |
 | Inicio y término | Opcionales. Validar el orden si están ambos | Ambos obligatorios. El cierre de inscripciones todavía debe estar en el futuro y el término debe ser posterior al inicio |
 | Zona horaria | Valor inicial de la aplicación | Guardar la zona además de los instantes. Zona inicial sugerida para el campus de ejemplo, `America/Santiago` |
-| Sede y lugar | Opcionales | Sede y ubicación concreta, como «Edificio B, sala 204». La ubicación escrita funciona sin GPS |
-| Coordenadas | Opcionales | Opcionales, previa autorización y confirmación. Corresponden al lugar del evento |
+| Sede y lugar | Opcionales | Sede y ubicación concreta. GPS puede sugerir texto aproximado; ambos campos siguen editables y funcionan manualmente |
+| Coordenadas | No se guardan | La sugerencia GPS solo completa sede/lugar; revisar y corregir el texto antes de publicar |
 | Aforo | Opcional. Si se indica, debe ser un entero positivo | Obligatorio. Entero mayor que cero, sin opción ilimitada |
 | Identidad, propietario y versión | Asignación automática | No editables por el formulario. El servicio valida al titular y su habilitación |
 
@@ -145,4 +145,4 @@ La hora límite de Diego es fija aunque el proceso de revisión detecte el venci
 
 ## 7. Qué se implementa primero
 
-H01 implementa acceso y CRUD de eventos, incluyendo los campos, los horarios, la propiedad, el máximo de cupos, la eliminación y la cancelación. H02 incorpora las reservas y el correo. H03 incorpora el control de asistencia. El [plan de desarrollo](08-PLAN-DESARROLLO.md) separa el resto del trabajo y las verificaciones.
+H01 implementa acceso y CRUD de eventos, incluyendo los campos, los horarios, la propiedad, el máximo de cupos, la eliminación y la cancelación. H02 incorpora las reservas y el correo. H03 incorpora el control de asistencia y la sugerencia GPS opcional con edición manual. El [plan de desarrollo](08-PLAN-DESARROLLO.md) separa el resto del trabajo y las verificaciones.

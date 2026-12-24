@@ -2,7 +2,7 @@
 
 **Decisión confirmada** · El proyecto usará Supabase Auth, PostgreSQL y la API REST de Supabase. La interfaz móvil se desarrollará con React Native, Expo y TypeScript. El registro comienza como estudiante. La habilitación de organizadores se administra directamente en Supabase, sin panel administrativo en el cliente. Los nombres de tablas y las demás reglas detalladas se presentan como propuesta.
 
-**Estado H02.** La [migración de H01](../supabase/migrations/20261221000000_acceso_y_eventos.sql) y sus [pruebas REST](evidencias/h01/rest.txt) acreditan perfiles, permisos y CRUD. La [migración de H02](../supabase/migrations/20261223000000_reservas.sql) incorpora inscripciones, fila y ofertas. Véanse las [llamadas reales](evidencias/h02/rest.txt) y el [cliente móvil](../src/data/reservations.ts). Las tres operaciones de QR, lista y asistencia se proponen para H03 y no están disponibles.
+**Estado H03.** La [migración H01](../supabase/migrations/20261221000000_acceso_y_eventos.sql) y sus [pruebas REST](evidencias/h01/rest.txt) acreditan perfiles, permisos y CRUD. La [migración H02](../supabase/migrations/20261223000000_reservas.sql) incorpora inscripciones, fila y ofertas; véanse las [llamadas REST](evidencias/h02/rest.txt) y el [cliente móvil](../src/data/reservations.ts). H03 añade [credenciales y asistencia](../supabase/migrations/20261223120000_asistencia.sql) y el [cliente REST](../src/data/attendance.ts). Resultados: [81 pgTAP](evidencias/h03/pgtap.txt), [REST](evidencias/h03/rest.txt) y [límites Android](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
 
 ## Recorrido de una operación
 
@@ -57,9 +57,11 @@ El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Las reserva
 | Consultar agenda | `POST /rpc/mi_agenda` | Cuerpo `{}`. Devuelve pares `evento` y `reserva` de la sesión, revisando los vencimientos. `GET /inscripciones` solo permite leer las filas propias y no adelanta la fila |
 | Retirarse o salir de espera | `POST /rpc/retirar_inscripcion` | Solo titular, antes del cierre. Liberar el cupo si lo tenía, invalidar el QR y atender a la fila |
 | Aceptar o rechazar | `POST /rpc/responder_oferta` | Cuenta destinataria, identificador de la oferta exacta, respuesta e identificador de operación. Rechazar una oferta antigua o fuera de plazo |
-| Ver QR propio | `POST /rpc/credencial_inscripcion` | Emitir o recuperar la referencia de la inscripción personal confirmada en una actividad vigente |
-| Lista de control | `POST /rpc/lista_asistencia` | Solo el organizador habilitado del evento. Exponer el mínimo necesario para identificar a las personas confirmadas |
-| Registrar presencia | `POST /rpc/marcar_asistencia` | Recibe evento, método, referencia QR o inscripción seleccionada y operación. Misma validación de identidad y horario para ambos métodos |
+| Ver QR propio | `POST /rpc/mi_credencial` | Recibe `p_evento`. Solo una inscripción confirmada obtiene el código opaco; después de registrar asistencia devuelve el estado existente sin emitir otro código |
+| Lista de control | `POST /rpc/lista_asistencia` | Recibe evento, búsqueda y página. Solo el organizador titular habilitado, durante la ventana de asistencia; devuelve inscripciones confirmadas |
+| Registrar presencia | `POST /rpc/registrar_asistencia` | Recibe `p_evento`, `p_metodo` (`qr` o `manual`) y exactamente uno de `p_codigo` o `p_inscripcion`. El servidor valida titular, evento, inscripción confirmada y horario; reintentos conservan la primera marca |
+
+**H03 · Cuerpos de asistencia.** `mi_credencial` recibe `p_evento`; `lista_asistencia` recibe `p_evento`, `p_busqueda`, `p_limite` y `p_offset`; `registrar_asistencia` recibe `p_evento`, `p_metodo`, `p_codigo` o `p_inscripcion`. En QR, `p_codigo` contiene la referencia opaca y `p_inscripcion` es nulo; en modo manual ocurre lo contrario. La respuesta distingue `registrada`, `ya_registrada`, `codigo_invalido`, `inscripcion_invalida` y `control_cerrado`. H03 no usa `p_operacion`: la clave única por inscripción y el bloqueo del evento conservan una sola marca y su método inicial.
 
 ### Datos y transacciones
 
@@ -69,7 +71,7 @@ La respuesta contiene `evento_id`, `aforo`, `libres`, `estado`, `posicion`, `ofe
 
 - Añadir a `inscripciones` un estado, un turno estable para cada entrada en espera y la fecha del último cambio. Mantener una fila por combinación de evento y usuario. Una nueva solicitud posterior al retiro genera un turno nuevo y deja inválidas las referencias de la inscripción anterior.
 - Mantener `ofertas` con identidad propia, inscripción, fecha de emisión, fecha límite y resultado. Una única oferta activa por inscripción. Reservar capacidad mientras esté vigente. Conservar el resultado de las ofertas antiguas para impedir que una acción atrasada acepte una oferta posterior.
-- Mantener `asistencias` con inscripción única, organizador que marca, hora del servidor y método. Las credenciales personales y la cola de correo deben quedar fuera de las vistas de catálogo y de los registros públicos.
+- **H03.** `public.asistencias` tiene una marca por inscripción y conserva organizador, nombre al registrar, hora del servidor y método inicial. Las credenciales `AGU1` se guardan en `private.credenciales_asistencia`; la tabla no se expone por REST y los permisos revocan el código al retirar la inscripción o cancelar el evento.
 - Serializar los cambios de una actividad con un [bloqueo de su fila](https://www.postgresql.org/docs/current/explicit-locking.html#LOCKING-ROWS) o mecanismo transaccional equivalente. Una vez adquirido, obtener la hora actual, revisar autorización y estado, invalidar ofertas vencidas, comprobar la operación y atender los turnos. Antes de conceder un cupo nuevo, atender a las personas que ya esperaban.
 - Conservar un identificador estable por acción y usuario. Un reintento de la misma petición no debe emitir otra oferta, liberar dos veces un cupo ni producir una segunda marca. El resultado se confirma al completar la transacción. Evitar llamadas de red dentro del bloqueo.
 - Para emitir una oferta, tomar el menor turno elegible. Calcular `vence = min(emisión + 1 hora, inicio − 30 minutos)`. Emitir solo si queda tiempo positivo. La aceptación exige `ahora < vence`. El control exige `inicio − 30 minutos ≤ ahora < fin`. Calcular todos los instantes en el servidor. El cliente únicamente presenta el horario local.

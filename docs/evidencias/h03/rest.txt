@@ -1,0 +1,12 @@
+Agenda universitaria · H03 · REST
+Fecha: 24-12-2026
+Comando: npm run test:asistencia
+Resultado: exit 0; la corrida terminó y verificó la limpieza de los datos sintéticos.
+
+> node scripts/asistencia.mjs
+H03 · Control de asistencia · 2026-12-24T02:44:11.620Z win32 v24.19.0
+H03 · datos sintéticos preparados para probar la ventana abierta
+P22/P23 · QR y manual concurrentes conservan una marca, nombre, método y hora; rechazo por evento/rol/espera; organizador participa en evento ajeno
+Limpieza H03 verificada para identidades y eventos sintéticos de esta corrida.
+
+La prueba cubre la emisión de credencial, rechazo de QR de otro evento, espera no confirmada, concurrencia QR/manual con marca única, consulta de lista, acceso denegado a otro organizador y a sesión anónima, y participación del organizador en actividad ajena. No contiene tokens ni claves.

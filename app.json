@@ -13,7 +13,17 @@
     },
     "plugins": [
       "expo-router",
-      "expo-font"
+      "expo-font",
+      ["expo-camera", {
+        "cameraPermission": "Agenda universitaria usa la cámara solo para registrar asistencia mediante QR.",
+        "microphonePermission": false,
+        "recordAudioAndroid": false
+      }],
+      ["expo-location", {
+        "locationWhenInUsePermission": "Agenda universitaria usa tu ubicación solo si pides sugerir la sede y el lugar.",
+        "isAndroidBackgroundLocationEnabled": false,
+        "isIosBackgroundLocationEnabled": false
+      }]
     ]
   }
 }

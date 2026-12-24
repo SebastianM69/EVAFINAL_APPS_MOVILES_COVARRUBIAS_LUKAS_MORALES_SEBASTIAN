@@ -3,7 +3,7 @@ import { useRouter } from 'expo-router';
 import { type AgendaItem } from '@/data/reservations';
 import { ActivityCard } from './ActivityCard';
 import { Participation, personalStatus } from './Participation';
-import { colors, s } from './ui';
+import { Button, colors, s } from './ui';
 
 export function MyAgenda({ items, reload }: { items: AgendaItem[]; reload: () => void }) {
   const router = useRouter();
@@ -28,6 +28,9 @@ export function MyAgenda({ items, reload }: { items: AgendaItem[]; reload: () =>
       note={offer ? undefined : personalStatus(reserva)} />;
     if (!offer) return <View key={evento.id} style={{ gap: 4 }}>
       {activity}
+      {reserva.estado === 'confirmada' && evento.estado === 'publicado' && evento.fin &&
+        Date.parse(evento.fin) > Date.parse(reserva.ahora) && <Button label="Ver mi QR" tone="secondary"
+          onPress={() => router.push({ pathname: '/qr/[id]', params: { id: evento.id } })} />}
       {evento.motivo_cancelacion && <Text style={s.muted}>Motivo: {evento.motivo_cancelacion}</Text>}
     </View>;
     return <View key={evento.id} style={[s.panel, { borderColor: colors.teal, borderWidth: 2 }]}>
