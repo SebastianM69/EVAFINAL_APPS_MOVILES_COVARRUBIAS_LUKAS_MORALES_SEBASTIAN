@@ -65,11 +65,6 @@ record "stack: generated H04-only native config; copied migrations only; loopbac
 record "app_build: not run"
 require_free_space "$(free_kib)" 8 before_install
 
-[[ -x "$SUPABASE" ]] || fail "Supabase CLI binary missing after checkout"
-SUPABASE_VERSION="$("$SUPABASE" --version 2>/dev/null)"
-[[ "$SUPABASE_VERSION" == *"3.7.0"* ]] || fail "expected Supabase CLI 3.7.0"
-record "supabase_cli: $SUPABASE_VERSION"
-
 [[ -d "$DEVELOPER_DIR" ]] || fail "stable Xcode 27.2 is not installed at the expected runner path"
 XCODE_INFO="$(xcodebuild -version)"
 XCODE_VERSION="$(printf '%s\n' "$XCODE_INFO" | awk '/^Xcode / { print $2; exit }')"
@@ -85,11 +80,15 @@ NODE_VERSION="$(node --version)"
 [[ "$NODE_VERSION" == "v22.24.0" ]] || fail "expected Node.js 22.24.0; found $NODE_VERSION"
 record "node: $NODE_VERSION"
 record "npm: $(npm --version)"
-record "java: $(java -version 2>&1 | head -n 1)"
+record "java: $(java -version 2>&1 | sed -n '1p')"
 record "cocoapods: $(pod --version)"
 
 npm ci --no-audit --no-fund
 require_free_space "$(free_kib)" 7 after_npm_ci
+[[ -x "$SUPABASE" ]] || fail "Supabase CLI binary missing after npm ci"
+SUPABASE_VERSION="$("$SUPABASE" --version 2>/dev/null)"
+[[ "$SUPABASE_VERSION" == *"3.7.0"* ]] || fail "expected Supabase CLI 3.7.0"
+record "supabase_cli: $SUPABASE_VERSION"
 
 curl --fail --silent --show-error https://get.maestro.mobile.dev | bash >"$LOG_DIR/maestro-install.log" 2>&1
 export PATH="$MAESTRO_DIR/bin:$PATH"
