@@ -1,4 +1,4 @@
-import { useCallback, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { Image, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
@@ -7,7 +7,9 @@ import { freePlaces, useDeadline, useReturnToApp } from '@/components/Participat
 import { Types } from '@/components/Types';
 import { Button, colors, Field, Heading, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
-import { listEvents, readAccount } from '@/data/events';
+import {
+  listEvents, pendingEventCount, readAccount, subscribeToLocalChanges, syncPending,
+} from '@/data/events';
 import { myAgenda } from '@/data/reservations';
 import { signOut, useUserId } from '@/data/session';
 import { closeMargin, type Fields } from '@/events/model';
@@ -23,11 +25,21 @@ export default function Agenda() {
   const [type, setType] = useState<Fields['tipo']>(null);
   const [page, setPage] = useState(0);
   const profile = useQuery(useCallback(() => readAccount(id), [id]));
+  const pending = useQuery(useCallback(() => pendingEventCount(id), [id]));
   const account = profile.data;
-  const own = !!account?.organizador && section === 'Mis eventos';
-  const personal = section === 'Mi agenda';
+  const ownTab = account?.organizador ? 'Mis eventos' : pending.data ? 'Cambios pendientes' : undefined;
+  const requestedOwnSection = section === 'Mis eventos' || section === 'Cambios pendientes';
+  const currentSection = requestedOwnSection ? ownTab ?? 'Explorar' : section;
+  const own = currentSection === 'Mis eventos' || currentSection === 'Cambios pendientes';
+  const personal = currentSection === 'Mi agenda';
   const agenda = useQuery(myAgenda);
-  useReturnToApp(agenda.reload);
+  const reloadProfile = profile.reload;
+  const reloadPending = pending.reload;
+  const reloadAgenda = agenda.reload;
+  useReturnToApp(reloadAgenda);
+  useEffect(() => subscribeToLocalChanges(id, () => {
+    reloadProfile(); reloadPending(); reloadAgenda();
+  }), [id, reloadProfile, reloadPending, reloadAgenda]);
   let offers = 0, offerTitle = '', next = Infinity;
   for (const { evento, reserva } of agenda.data ?? []) {
     if (reserva.vence) {
@@ -44,8 +56,8 @@ export default function Agenda() {
   }
   useDeadline(next, agenda.reload);
   function refresh() {
-    profile.reload();
-    agenda.reload();
+    const reload = () => { reloadProfile(); reloadPending(); reloadAgenda(); };
+    void syncPending(id).then(reload, reload);
   }
   const out = useSubmit();
   function clear() {
@@ -71,8 +83,8 @@ export default function Agenda() {
     <Request {...profile}>
       {account && <>
         <View style={styles.switcher}>
-          {['Explorar', 'Mi agenda', ...(account.organizador ? ['Mis eventos'] : [])].map(label => {
-            const selected = label === (personal || own ? section : 'Explorar');
+          {['Explorar', 'Mi agenda', ...(ownTab ? [ownTab] : [])].map(label => {
+            const selected = label === currentSection;
             return <Button key={label} label={label} style={styles.tab} selected={selected}
               tone={selected ? 'primary' : 'secondary'} onPress={() => {
                 clear(); setFilters('closed'); setSection(label);
@@ -84,7 +96,7 @@ export default function Agenda() {
           label={offers === 1 ? `Ver oferta: ${offerTitle}` : `Ver ${offers} ofertas de cupo`}
           onPress={() => { setSection('Mi agenda'); agenda.reload(); }} />}
         <View style={styles.section}>
-          <Heading>{personal ? 'Mi agenda' : own ? 'Mis eventos' : 'Agenda del campus'}</Heading>
+          <Heading>{personal ? 'Mi agenda' : own ? currentSection : 'Agenda del campus'}</Heading>
           <View style={s.between}>
             {!personal && <Button icon="buscar" label={expanded ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain"
               takeFocus={!expanded && !offers} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />}
@@ -102,18 +114,21 @@ export default function Agenda() {
           <Types value={type} onChange={next => { setPage(0); setType(next); }} />
         </View>}
         {(!!title || !!type) && <Button label="Quitar filtros" onPress={clear} tone="secondary" />}
-        <Results owner={own ? id : null} title={title} type={type} page={page} setPage={setPage} />
+        <Results userId={id} owner={own ? id : null} allowCreate={!!account.organizador}
+          title={title} type={type} page={page} setPage={setPage} />
         </>}
       </>}
     </Request>
   </Page>;
 }
 
-function Results({ owner, title, type, page, setPage }: {
-  owner: string | null; title: string; type: Fields['tipo']; page: number; setPage: (page: number) => void;
+function Results({ userId, owner, allowCreate, title, type, page, setPage }: {
+  userId: string; owner: string | null; allowCreate: boolean;
+  title: string; type: Fields['tipo']; page: number; setPage: (page: number) => void;
 }) {
   const router = useRouter();
-  const query = useQuery(useCallback(() => listEvents(owner, title, type, page), [owner, title, type, page]));
+  const query = useQuery(useCallback(() => listEvents(userId, owner, title, type, page), [userId, owner, title, type, page]));
+  useEffect(() => subscribeToLocalChanges(userId, query.reload), [userId, query.reload]);
   const now = useClock(query.data?.items);
   const empty = query.data?.items.length === 0 && !type && !title && page === 0;
   return <>
@@ -125,7 +140,7 @@ function Results({ owner, title, type, page, setPage }: {
         ? 'Empieza con un título y guarda tu borrador. Podrás añadir los detalles antes de publicar.'
         : 'Aquí verás los talleres y charlas del campus en cuanto se publiquen.'}</Text>
     </View>}
-    {owner && <Button icon="crear" label="Crear actividad" onPress={() => router.push('/editor')} />}
+    {owner && allowCreate && <Button icon="crear" label="Crear actividad" onPress={() => router.push('/editor')} />}
     <Request {...query}>
       {query.data && !empty && <View style={s.group}>
         {!query.data.items.length && <View style={s.panel}>

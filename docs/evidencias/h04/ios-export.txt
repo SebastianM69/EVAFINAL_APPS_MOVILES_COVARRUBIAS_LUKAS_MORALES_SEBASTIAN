@@ -1,0 +1,14 @@
+# H04 · Sondeo iOS · 24-12-2026
+
+## Resultado reproducible
+
+- `expo export --platform ios --output-dir D:/h04-ios-export-xZcOCx --no-bytecode --max-workers 1`: **PASS**. Metro generó el bundle iOS en 40.4 s, 1704 módulos, 37 assets; JS bundle de 3.5 MB. Se sobrescribieron `EXPO_PUBLIC_SUPABASE_URL` y `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` con valores sintéticos de loopback; el bundle contiene el endpoint de prueba `127.0.0.1:55431` y no la configuración H01.
+- `expo prebuild --platform ios --no-install` directamente en Windows: Expo omitió iOS y salió con `At least one platform must be enabled when syncing`.
+- Para aislar la configuración, `expo prebuild --platform ios --no-install` en un contenedor Linux sin red, con `node_modules` de solo lectura y copia temporal de `app.json`, `package.json` y `src`: **PASS**. El proyecto temporal generó `Podfile.properties.json` con `expo.sqlite.useSQLCipher=true`; `expo-modules-autolinking resolve --platform apple` detectó `ExpoSQLite` y `ExpoSecureStore`. No se ejecutó `pod install` ni xcodebuild; el workspace principal no cambió.
+
+## Límite nativo
+
+- El host es Windows 11. No hay `xcodebuild`, `xcrun`, `ios-sim`, `idevice_id`, EAS CLI ni `eas.json`; Windows no detectó dispositivo Apple.
+- El export valida el bundle JavaScript, no compila ni ejecuta SQLCipher, Keychain/SecureStore, Auth ni P09/P10 en iOS. Expo Go tampoco es válido para SQLCipher.
+- No se ejecutó EAS Build ni se subió el proyecto a un servicio remoto.
+- H01 y H03 no se usaron ni modificaron.

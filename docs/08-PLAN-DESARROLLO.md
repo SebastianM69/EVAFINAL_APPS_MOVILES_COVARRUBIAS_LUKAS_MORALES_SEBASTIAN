@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`), con revisión del equipo y aceptación principal 100% aprobadas el 24-12-2026. Consultar la [bitácora](04-BITACORA.md#checkpoint-h03), las [pruebas H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe](evidencias/h03/informe-revision-h03-20261224.md). El cuadro describe criterios, no aprobación de los seis hitos. H04 no está autorizado.
+**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`), con revisión del equipo y aceptación principal 100% aprobadas el 24-12-2026. Consultar la [bitácora](04-BITACORA.md#checkpoint-h03), las [pruebas H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe](evidencias/h03/informe-revision-h03-20261224.md). H04 está autorizado en `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`; P09/P10 reales pasaron en AVD/REST aislado. Export JS y prebuild/autolinking iOS pasaron, pero falta compile/runtime nativo. H05/H06 no autorizados.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -29,7 +29,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Cómo retomar después de H03
 
-Revisar el [checkpoint H03](04-BITACORA.md#checkpoint-h03), las [pruebas, evidencias y límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe de revisión](evidencias/h03/informe-revision-h03-20261224.md). H03 se cerró con aceptación principal 100% y límites documentados en `main` (`879a42e`); reutiliza las inscripciones confirmadas de H02, sin segundo registro de participantes. H04 no está iniciado ni autorizado.
+Revisar el [checkpoint H04](04-BITACORA.md#checkpoint-h04) y el [checkpoint H03](04-BITACORA.md#checkpoint-h03), las [pruebas, evidencias y límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe de revisión](evidencias/h03/informe-revision-h03-20261224.md). H03 se cerró con aceptación principal 100% y límites documentados en `main` (`879a42e`); reutiliza las inscripciones confirmadas de H02. H04 fue autorizado después; H05/H06 siguen fuera de alcance.
 
 ## Trabajo transversal
 

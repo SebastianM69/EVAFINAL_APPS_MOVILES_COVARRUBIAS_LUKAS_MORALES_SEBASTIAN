@@ -2,9 +2,9 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. GPS sugiere solo ciudad, distrito o región; el lugar queda manual. En la última prueba de permisos no se escaneó QR; la fila del backend no identifica plataforma. No se retuvieron direcciones ni capturas físicas. H04 no está autorizado ni iniciado.
+**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. H04 fue autorizado después; el workspace se renombró a `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. APK Android SQLCipher y pruebas P09/P10 REST reales pasaron en AVD con backend H04 aislado. El bundle iOS y la generación de configuración nativa/autolinking pasaron; no hubo build ni runtime iOS. H04 no tiene commit ni push; H05/H06 no iniciados.
 
-[Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
+[Retomar H04](docs/04-BITACORA.md#checkpoint-h04) · [Pruebas H04 y límites](docs/03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación) · [Evidencia P09/P10](docs/evidencias/h04/p09-p10.txt) · [Export estático iOS y límite nativo](docs/evidencias/h04/ios-export.txt) · [Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
 
 ### H02 · Inscripción y lista de espera
 
@@ -61,13 +61,9 @@ adb reverse tcp:8081 tcp:8081
 npm start -- --port 8081 --max-workers 1
 ```
 
-En otra terminal, con Expo Go compatible con SDK 58 instalado (probado con 58.0.7):
+H04 necesita una compilación nativa con SQLCipher. Expo Go no incluye SQLCipher y no sirve para comprobar esta funcionalidad. Sigue [Compilar la APK de depuración](#compilar-la-apk-de-depuración-en-windows), instala esa APK y ábrela desde el launcher mientras Metro está activo.
 
-```bash
-adb shell am start -a android.intent.action.VIEW -d exp://127.0.0.1:8081 host.exp.exponent
-```
-
-La sesión se mantiene en memoria. Al reiniciar el proceso se debe volver a entrar. Si se olvida la contraseña, solicitar el código desde **Olvidé mi contraseña**, leer el mensaje en Mailpit y usarlo antes de 10 minutos. La app vuelve al acceso después del cambio.
+La APK nativa debug con SQLCipher se compiló e instaló. En Android se abrió y reabrió la base cifrada; P09 comprobó sesión/outbox tras force-stop y P10 el conflicto/resolución real. El bundle iOS exportó y el prebuild temporal confirmó `expo.sqlite.useSQLCipher=true` con `ExpoSQLite` y `ExpoSecureStore` autolinked. Sin CocoaPods/Xcode ni dispositivo Apple, no valida compilación, Keychain ni Auth/P09/P10 nativos. Cerrar sesión elimina la sesión Auth; no borra el cache ni la cola locales. Si se olvida la contraseña, solicitar el código desde **Olvidé mi contraseña**, leer el mensaje en Mailpit y usarlo antes de 10 minutos. La app vuelve al acceso después del cambio.
 
 ### Preparar y probar los roles
 
@@ -110,6 +106,7 @@ npx expo-doctor
 npm ls --depth=0
 npm run typecheck
 npm run lint
+npm test -- --runInBand tests/offline-sync.test.ts tests/screens.test.tsx tests/attendance-control.test.tsx
 npm test
 npm run test:db
 npm run test:rest
@@ -123,13 +120,13 @@ Jest usa dobles en las pantallas. Ejecutar las pruebas de servicio en Supabase l
 
 ### Compilar la APK de depuración en Windows
 
-Se usaron JDK 21.0.12.1, Android SDK 37, Build Tools 37.0.0, NDK 27.1.12297006 y CMake 3.22.1. Configurar `JAVA_HOME` y `ANDROID_HOME`. Usar una copia de compilación en una carpeta vacía de ruta corta, fuera del proyecto, con espacio para dependencias y Gradle. Definir `NATIVE_DIR` con esa carpeta. En Bash, desde la raíz:
+Se usaron JDK 21.0.12.1, Android SDK 37, Build Tools 37.0.0, NDK 27.1.12297006 y CMake 3.22.1. El proyecto ahora vive en `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`; definir `JAVA_HOME` y `ANDROID_HOME`. Usar una copia de compilación en una carpeta vacía de ruta corta, fuera del proyecto, con espacio para dependencias y Gradle. No copiar `.env.local`: Metro sirve el JavaScript desde la raíz y lee esa configuración allí. Definir `NATIVE_DIR` con esa carpeta. En Bash, desde la raíz:
 
 ```bash
 (
   set -e
   : "${NATIVE_DIR:?Indica una carpeta de compilación vacía y de ruta corta}"
-  cp -r src app.json tsconfig.json package.json package-lock.json .env.local "$NATIVE_DIR/"
+  cp -r src app.json tsconfig.json package.json package-lock.json "$NATIVE_DIR/"
   cd "$NATIVE_DIR"
   mkdir -p temp
   export TEMP="$PWD/temp" TMP="$PWD/temp" GRADLE_USER_HOME="$PWD/gradle" CI=1
@@ -182,31 +179,11 @@ React y TypeScript también se pueden utilizar con Ionic. La ventaja para este e
 
 ### 2. El organizador guarda un cambio de sala sin conexión
 
-El guardado sin conexión corresponde a H04. En H01 el [cliente REST](src/data/events.ts) exige confirmación del servidor. Los [casos de interfaz](tests/screens.test.tsx) verifican que un error conserve la edición y que una respuesta antigua no confirme el cambio.
+H04 está autorizado y la implementación está en verificación. [La configuración](app.json) activa SQLCipher; [offline-store.ts](src/data/offline-store.ts) exige `PRAGMA cipher_version` y falla cerrada si el binario no lo incluye. SecureStore guarda la clave local. La escritura local y el outbox ocurren en una transacción. La [capa de eventos](src/data/events.ts) cachea cuenta, agenda y fichas por UID; el [sincronizador](src/data/event-sync.ts) conserva el ID de operación, publica borradores con UUID estable y actualiza actividades con control de versión. Las rutas REST usan el bearer de la cuenta capturada, no la sesión que otra cuenta pudiera abrir después.
 
-El taller se traslada a la sala B-305. El organizador pierde la conexión al guardar. Mostrar «Publicado» en ese momento le daría a entender que los estudiantes ya ven el cambio. Con [TypeScript estricto](https://www.typescriptlang.org/docs/handbook/2/narrowing.html#discriminated-unions) podemos distinguir tres resultados y exigir los datos que corresponden a cada uno.
+La interfaz etiqueta los cambios **Pendiente de envío** y conserva el borrador cuando hay conflicto. El organizador puede comparar la última versión, conservar su edición con un rebase explícito o descartar su edición y volver al servidor. El servidor sigue siendo la única confirmación de publicación. La agenda reintenta al reconectar, volver al primer plano y pulsar **Actualizar**; no hay suscripciones realtime ni push.
 
-```ts
-type CambioDeSala =
-  | { estado: "pendiente"; sala: string }
-  | { estado: "confirmado"; sala: string; versionServidor: number }
-  | { estado: "rechazado"; sala: string; motivo: string };
-
-function mensaje(cambio: CambioDeSala): string {
-  switch (cambio.estado) {
-    case "pendiente":
-      return "Cambio guardado en el teléfono. Falta enviarlo.";
-    case "confirmado":
-      return `Sala ${cambio.sala} publicada. Versión ${cambio.versionServidor}.`;
-    case "rechazado":
-      return `No se publicó el cambio. ${cambio.motivo}`;
-  }
-}
-```
-
-Al comprobar los tipos, una confirmación sin versión se detectaría antes de ejecutar la aplicación. La app deberá validar también la respuesta real de la API. Elegimos [SQLite](https://docs.expo.dev/versions/latest/sdk/sqlite/) para guardar la edición y su operación pendiente en una sola transacción. Si se cierra la app al guardar, evitamos que quede un cambio sin instrucción de envío. SQLCipher protegerá la base local y [SecureStore](https://docs.expo.dev/versions/latest/sdk/securestore/) custodiará su clave. Esta elección requiere comprobar una compilación nativa y la recuperación tras reiniciar la app.
-
-Cuando vuelva la red, la app enviará el cambio con la versión que el organizador editó. Si alguien ya modificó el taller, se conservará la edición local para resolver el conflicto. La interfaz solo mostrará la confirmación después de comprobar la fila actualizada.
+**Verificación observada:** typecheck y lint; 32/32 pruebas focales; APK Android SQLCipher y P09/P10 REST pasaron con stack H04 loopback aislado. En iOS pasó el export JS y el prebuild/autolinking temporal registró SQLCipher, ExpoSQLite y ExpoSecureStore. No hubo `pod install`, compilación ni runtime: este host carece de Xcode y dispositivo Apple. [Evidencia iOS](docs/evidencias/h04/ios-export.txt). H01/H03 intactos.
 
 ### 3. Una estudiante se inscribe dos veces
 

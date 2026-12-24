@@ -1,19 +1,23 @@
 import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
-import { formatTime, status, types, type Activity, type Fields } from '@/events/model';
+import { formatTime, status, types, type Fields } from '@/events/model';
+import type { OfflineActivity } from '@/data/offline-types';
 import { colors, display, s } from './ui';
 
 const month = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', month: 'short' });
 
-export function ActivityCard({ item, onPress, now, note }: { item: Activity; onPress: () => void; now: number; note?: string }) {
+export function ActivityCard({ item, onPress, now, note }: { item: OfflineActivity; onPress: () => void; now: number; note?: string }) {
   const [focused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
   const start = formatTime(item.inicio);
   const state = status(item, now);
   const location = [item.sede, item.lugar].filter(Boolean).join(' · ') || 'Lugar por definir';
   const type = item.tipo ? types[item.tipo] : 'Actividad';
+  const syncNote = item.syncStatus === 'pending' ? 'Pendiente de envío'
+    : item.syncStatus === 'conflict' ? 'Conflicto · edición conservada' : undefined;
+  const notes = [note, syncNote].filter(Boolean);
   return <Pressable accessibilityRole="button" onPress={onPress}
-    accessibilityLabel={[item.titulo, type, state, start || 'Fecha por definir', location, note].filter(Boolean).join(', ')}
+    accessibilityLabel={[item.titulo, type, state, start || 'Fecha por definir', location, ...notes].filter(Boolean).join(', ')}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [card.row, fontScale > 1.3 && { flexDirection: 'column' }, focused && s.focus, pressed && { opacity: 0.7 }]}>
     {item.inicio && <View style={[card.stub, fontScale > 1.3 && { flexDirection: 'row', gap: 10 }]}>
@@ -25,7 +29,7 @@ export function ActivityCard({ item, onPress, now, note }: { item: Activity; onP
       <Text style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]}>{type} · {state}</Text>
       <Text style={s.heading}>{item.titulo}</Text>
       <Text style={s.muted}>{location}</Text>
-      {!!note && <Text style={s.label}>{note}</Text>}
+      {!!notes.length && <Text style={s.label}>{notes.join(' · ')}</Text>}
       {!start && <Text style={s.muted}>Fecha por definir</Text>}
     </View>
   </Pressable>;

@@ -1,0 +1,34 @@
+# H04 · Evidencia P09/P10 · 24-12-2026
+
+## Aislamiento
+
+- AVD Android `emulator-5554`; Expo/Metro servido desde el workspace renombrado.
+- Supabase CLI 3.7.0, stack sintético `agenda-h04-p09p10-mwa1io` en un contenedor H04 exclusivo y una red Docker nueva. Solo se publicó la API en `127.0.0.1:55431`; PostgreSQL quedó interno al contenedor. Se verificó el `HostIp` loopback antes de iniciar la app.
+- No se usaron ni modificaron el proyecto, la base, los volúmenes o la red de H01/H03. Sin `db reset`; no se enviaron correos. Sin credenciales, tokens ni claves en las evidencias.
+
+## P09 · edición offline tras reinicio
+
+1. Desde Android se creó online un borrador de prueba, versión 1. El servidor tenía una fila.
+2. Se activó modo avión y se retiró únicamente `adb reverse` del API H04; el reverse de Metro permaneció. Se editó el título desde la app y se guardó localmente. La ficha indicó que el servidor aún no confirmaba el cambio.
+3. Se forzó el cierre y se reabrió la app sin red. En **Mis eventos**, el título editado y **Pendiente de envío** reaparecieron. La consulta directa al stack H04 seguía mostrando una fila, versión 1.
+4. Primera reconexión: la app sincronizó el cambio. El servidor mostró el título actualizado, versión 2.
+5. Segundo ciclo offline/online y **Actualizar ficha**: el servidor siguió con una fila y versión 2; no se duplicó ni volvió a modificar la actividad.
+
+Evidencia: [pendiente tras reinicio](p09-offline-pending.png) · [versión confirmada](p09-confirmed.png).
+
+## P10 · edición concurrente y resolución
+
+1. Desde la versión 2, la app guardó offline el título `H04-P09-mwa1io-offline-P10-A-stale`; quedó pendiente con base versión 2.
+2. Una segunda sesión Auth independiente de la misma cuenta organizadora hizo PATCH autenticado con filtro `id` y `version=2`. El servidor quedó con `H04-P10-B-server`, versión 3.
+3. Al reconectar la app, el CAS rechazó la versión 2. La UI mostró **Conflicto por resolver**, la versión del servidor y conservó la edición local A. El servidor siguió en versión 3 hasta que el usuario eligió resolver.
+4. Se seleccionó **Conservar mi edición y volver a intentar**. La app rebasó sobre versión 3 y sincronizó explícitamente el borrador local: una fila, título A y versión 4. La ficha quedó sin estado pendiente.
+
+Evidencia: [conflicto](p10-conflict.png) · [decisión explícita con borrador A](p10-resolution.png) · [resultado versión 4](p10-resolved.png).
+
+## Cierre del entorno
+
+`supabase stack stop` terminó correctamente; el contenedor H04 quedó detenido y Metro cerró. No quedaron listeners de host en 8081 ni 55431. No se pudo confirmar la retirada de los dos `adb reverse`: `adb reverse --list` y `--remove` agotaron el tiempo de espera. Sin listeners activos, esos túneles no tienen un servicio H04 al cual conectarse.
+
+## Límite
+
+P09 y P10 se comprobaron en Android/AVD con API REST local aislada. El bundle JavaScript iOS se exportó; el sondeo no validó binarios nativos, SQLCipher, Auth ni P09/P10 en iPhone. Véase [ios-export.txt](ios-export.txt). La prueba no reutilizó H01/H03.

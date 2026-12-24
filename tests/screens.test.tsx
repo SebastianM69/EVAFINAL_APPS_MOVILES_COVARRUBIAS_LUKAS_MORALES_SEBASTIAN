@@ -8,8 +8,11 @@ import { EventDetail } from '@/app/eventos/[id]';
 import Access from '@/app/acceso';
 import Agenda from '@/app/index';
 import { SessionId } from '@/data/session';
-import { Changed, client } from '@/data/client';
-import { createDraft, listEvents, readAccount, removeDraft, updateEvent } from '@/data/events';
+import { client } from '@/data/client';
+import {
+  discardLocalConflict, listEvents, pendingEventCount, readAccount, removeDraft,
+  retryLocalConflict, saveLocalEvent, syncPending, updateEvent,
+} from '@/data/events';
 import { availability, myAgenda, participate, type Reservation } from '@/data/reservations';
 import { event, organizer } from './fixtures';
 
@@ -20,8 +23,15 @@ jest.mock('expo-router', () => ({
   usePreventRemove: () => jest.fn(),
 }));
 jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => '40000000-0000-4000-8000-000000000002') }));
-jest.mock('@/data/events');
+jest.mock('@/data/events', () => ({
+  getEvent: jest.fn(), listEvents: jest.fn(), readAccount: jest.fn(), pendingEventCount: jest.fn(),
+  subscribeToLocalChanges: jest.fn(() => () => {}),
+  syncPending: jest.fn().mockResolvedValue({ confirmed: 0, pending: 0, conflicts: 0 }),
+  saveLocalEvent: jest.fn(), retryLocalConflict: jest.fn(), discardLocalConflict: jest.fn(),
+  removeDraft: jest.fn(), updateEvent: jest.fn(),
+}));
 jest.mock('@/data/reservations');
+jest.mock('@/data/offline-store', () => ({ authStorage: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 jest.mock('@/data/client', () => ({ ...jest.requireActual('@/data/client'), client: jest.fn() }));
 const draft = { ...event, estado: 'borrador' as const, version: 1 };
 const listing = { ...event, cupos_libres: 1 };
@@ -40,6 +50,11 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(useIsFocused).mockReturnValue(true);
   jest.mocked(updateEvent).mockReset();
+  jest.mocked(saveLocalEvent).mockReset().mockResolvedValue({ ...draft, syncStatus: 'pending' });
+  jest.mocked(retryLocalConflict).mockReset().mockResolvedValue({ ...draft, syncStatus: 'pending' });
+  jest.mocked(discardLocalConflict).mockReset().mockResolvedValue(draft);
+  jest.mocked(pendingEventCount).mockReset().mockResolvedValue(0);
+  jest.mocked(syncPending).mockReset().mockResolvedValue({ confirmed: 0, pending: 0, conflicts: 0 });
   jest.mocked(availability).mockReset().mockResolvedValue(available);
   jest.mocked(myAgenda).mockReset().mockResolvedValue([]);
   jest.mocked(participate).mockReset();
@@ -95,7 +110,7 @@ async function schedule(field: string, date: string, hour: string, minute: strin
 
 test('P01: cancelar no aplica la fecha y el término sugerido respeta el minuto exacto al cambiar de año', async () => {
   jest.mocked(Date.now).mockReturnValue(Date.parse('2029-12-03T15:00Z'));
-  await render(<EventForm done={jest.fn()} back={jest.fn()} />);
+  await render(<EventForm userId={organizer.id} done={jest.fn()} back={jest.fn()} />);
   await press('Elegir inicio');
   await press('Mes siguiente');
   await press('1 de enero de 2030');
@@ -113,22 +128,22 @@ test('P01: cancelar no aplica la fecha y el término sugerido respeta el minuto 
   await press('Quitar inicio');
   expect(button('Elegir inicio')).toBeVisible();
   expect(button('Elegir término')).toBeVisible();
-  expect(createDraft).not.toHaveBeenCalled();
+  expect(saveLocalEvent).not.toHaveBeenCalled();
 });
 
 test('P01: una hora inexistente de Santiago no se desplaza silenciosamente ni se guarda', async () => {
   jest.mocked(Date.now).mockReturnValue(Date.parse('2024-09-02T15:00Z'));
-  await render(<EventForm done={jest.fn()} back={jest.fn()} />);
+  await render(<EventForm userId={organizer.id} done={jest.fn()} back={jest.fn()} />);
   await fill('Título', 'Taller nocturno');
   await schedule('Elegir inicio', '8 de septiembre de 2024', '00', '15');
   await press('Guardar borrador');
   expect(screen.getByText('Usa una fecha y hora válidas de Santiago.')).toBeVisible();
   expect(button('Cambiar inicio, 08/09/2024 00:15')).toBeVisible();
-  expect(createDraft).not.toHaveBeenCalled();
+  expect(saveLocalEvent).not.toHaveBeenCalled();
 });
 
 test('P01/P07: el aforo vacío impide revisar y explica cómo corregirlo sin perder los demás datos', async () => {
-  await render(<EventForm original={{ ...draft, aforo: null }} done={jest.fn()} back={jest.fn()} />);
+  await render(<EventForm userId={organizer.id} original={{ ...draft, aforo: null }} done={jest.fn()} back={jest.fn()} />);
   await press('Revisar publicación');
   const hint = 'Indica cuántos cupos tendrá la actividad.';
   expect(screen.getByText(hint)).toBeVisible();
@@ -144,13 +159,13 @@ test('P01/P07: el aforo vacío impide revisar y explica cómo corregirlo sin per
   await press('Revisar publicación');
   expect(screen.getByText('Aforo: 12')).toBeVisible();
   expect(screen.getByText('B-204')).toBeVisible();
-  expect(updateEvent).not.toHaveBeenCalled();
+  expect(saveLocalEvent).not.toHaveBeenCalled();
 });
 
 test('P01/P07: el aforo admite escritura y ajustes sin cruzar los límites ni inventar cupos en un borrador', async () => {
-  jest.mocked(createDraft).mockResolvedValue({ ...draft, aforo: null });
+  jest.mocked(saveLocalEvent).mockResolvedValue({ ...draft, aforo: null, syncStatus: 'pending' });
   const done = jest.fn();
-  await render(<EventForm done={done} back={jest.fn()} />);
+  await render(<EventForm userId={organizer.id} done={done} back={jest.fn()} />);
   await fill('Título', 'Electrónica');
   await press('Aumentar aforo');
   expect(screen.getByLabelText('Aforo')).toHaveDisplayValue('1');
@@ -162,14 +177,15 @@ test('P01/P07: el aforo admite escritura y ajustes sin cruzar los límites ni in
   expect(screen.getByLabelText('Aforo')).toHaveDisplayValue('2147483646');
   await fill('Aforo', '');
   await press('Guardar borrador');
-  expect(createDraft).toHaveBeenCalledWith(draft.id, expect.objectContaining({ titulo: 'Electrónica', aforo: null, inicio: null, fin: null }));
+  expect(saveLocalEvent).toHaveBeenCalledWith(organizer.id, draft.id, undefined,
+    expect.objectContaining({ titulo: 'Electrónica', aforo: null, inicio: null, fin: null }), 'borrador');
   expect(done).toHaveBeenCalledWith(draft.id);
 });
 
 test('P07: salir permite seguir editando y no pregunta por cambios revertidos', async () => {
   const back = jest.fn();
   const ask = jest.spyOn(Alert, 'alert');
-  await render(<EventForm original={event} done={jest.fn()} back={back} />);
+  await render(<EventForm userId={organizer.id} original={event} done={jest.fn()} back={back} />);
   expect(screen.queryByRole('button', { name: 'Guardar borrador' })).toBeNull();
   await press('Aumentar aforo');
   await press('Revisar cambios');
@@ -184,22 +200,22 @@ test('P07: salir permite seguir editando y no pregunta por cambios revertidos', 
   await press('Volver');
   expect(ask).toHaveBeenCalledTimes(1);
   expect(back).toHaveBeenCalledTimes(1);
-  expect(updateEvent).not.toHaveBeenCalled();
+  expect(saveLocalEvent).not.toHaveBeenCalled();
 });
 
 test('P01/P07: error de fecha junto al campo, revisión editable, guardado bloqueado durante envío', async () => {
   const done = jest.fn();
   const pending = Promise.withResolvers<typeof event>();
-  jest.mocked(updateEvent).mockReturnValue(pending.promise);
-  await render(<EventForm original={draft} done={done} back={jest.fn()} />);
+  jest.mocked(saveLocalEvent).mockReturnValue(pending.promise);
+  await render(<EventForm userId={organizer.id} original={draft} done={done} back={jest.fn()} />);
   await schedule('Cambiar inicio, 15/03/2030 18:00', '16 de marzo de 2030', '18', '00');
   await press('Revisar publicación');
   expect(screen.getByText('El término debe ser posterior al inicio.')).toBeVisible();
-  expect(updateEvent).not.toHaveBeenCalled();
+  expect(saveLocalEvent).not.toHaveBeenCalled();
   await schedule('Cambiar inicio, 16/03/2030 18:00', '15 de marzo de 2030', '18', '00');
   await press('Revisar publicación');
   expect(screen.getByText('Aforo: 20')).toBeVisible();
-  expect(updateEvent).not.toHaveBeenCalled();
+  expect(saveLocalEvent).not.toHaveBeenCalled();
   await press('Volver a editar');
   await fill('Sala o lugar', 'B-305');
   await press('Revisar publicación');
@@ -207,54 +223,66 @@ test('P01/P07: error de fecha junto al campo, revisión editable, guardado bloqu
   await press('Confirmar publicación');
   expect(button('Confirmar publicación')).toBeDisabled();
   await press('Confirmar publicación');
-  expect(updateEvent).toHaveBeenCalledTimes(1);
+  expect(saveLocalEvent).toHaveBeenCalledTimes(1);
   expect(done).not.toHaveBeenCalled();
   await act(async () => pending.resolve(event));
   expect(done).toHaveBeenCalledWith(event.id);
 });
 
-test('P01: si falla la publicación se conserva el formulario y no se duplica el alta', async () => {
-  jest.mocked(Date.now).mockReturnValue(Date.parse('2030-03-01T15:00Z'));
-  jest.mocked(createDraft).mockResolvedValue(draft);
-  jest.mocked(updateEvent).mockRejectedValueOnce(new TypeError('network')).mockResolvedValueOnce(event);
+ test('P09: el editor sale después de conservar el borrador en la cola local', async () => {
   const done = jest.fn();
-  await render(<EventForm done={done} back={jest.fn()} />);
+  await render(<EventForm userId={organizer.id} done={done} back={jest.fn()} />);
   await fill('Título', 'Introducción a Git');
-  await press('Taller');
-  await fill('Descripción', event.descripcion!);
-  await fill('Sede', 'Centro');
-  await fill('Sala o lugar', 'B-204');
-  await schedule('Elegir inicio', '15 de marzo de 2030', '18', '00');
-  await schedule('Elegir término', '15 de marzo de 2030', '19', '30');
-  await fill('Aforo', '20');
-  await press('Revisar publicación');
-  expect(createDraft).not.toHaveBeenCalled();
-  await press('Confirmar publicación');
-  expect(screen.getByText(/Ya tienes un borrador/)).toBeVisible();
-  expect(done).not.toHaveBeenCalled();
-  await press('Volver a editar');
-  expect(screen.getByLabelText('Sala o lugar')).toHaveDisplayValue('B-204');
-  await press('Revisar publicación');
-  await press('Confirmar publicación');
-  expect(createDraft).toHaveBeenCalledTimes(1);
-  expect(done).toHaveBeenCalledWith(event.id);
+  await press('Guardar borrador');
+  expect(saveLocalEvent).toHaveBeenCalledWith(organizer.id, draft.id, undefined,
+    expect.objectContaining({ titulo: 'Introducción a Git' }), 'borrador');
+  expect(done).toHaveBeenCalledWith(draft.id);
 });
 
-test('P10: conflicto conserva la sala propuesta; recargar exige acción explícita', async () => {
-  jest.mocked(updateEvent).mockRejectedValue(new Changed());
+ test('P10: el conflicto muestra el servidor y conserva la sala local hasta resolverlo', async () => {
+  const latest = { ...draft, lugar: 'B-304', version: 3 };
+  jest.mocked(saveLocalEvent).mockResolvedValue({
+    ...draft, lugar: 'B-305', syncStatus: 'conflict', conflictReason: 'version',
+    pendingState: 'borrador', serverSnapshot: latest,
+  });
+  jest.mocked(discardLocalConflict).mockResolvedValue(latest);
   const done = jest.fn();
-  await render(<EventForm original={draft} done={done} back={jest.fn()} />);
+  await render(<EventForm userId={organizer.id} original={draft} done={done} back={jest.fn()} />);
   await fill('Sala o lugar', 'B-305');
   await press('Guardar borrador');
-  expect(screen.getByText(/No se guardó el cambio/)).toBeVisible();
+  expect(screen.getByText('Hay un conflicto')).toBeVisible();
+  expect(screen.getByText('B-304')).toBeVisible();
   expect(screen.getByLabelText('Sala o lugar')).toHaveDisplayValue('B-305');
   expect(button('Guardar borrador')).toBeDisabled();
   expect(done).not.toHaveBeenCalled();
   const ask = jest.spyOn(Alert, 'alert');
-  await press('Descartar mis cambios y recargar ficha');
-  expect(done).not.toHaveBeenCalled();
+  await press('Descartar mi edición y usar versión del servidor');
   await act(async () => { ask.mock.calls[0]![2]!.find(option => option.style === 'destructive')!.onPress!(); });
+  expect(discardLocalConflict).toHaveBeenCalledWith(organizer.id, draft.id);
   expect(done).toHaveBeenCalledWith(draft.id);
+});
+
+test('P10: conservar la sala propuesta vuelve a intentar contra la versión vigente', async () => {
+  const latest = { ...draft, lugar: 'B-304', version: 3 };
+  jest.mocked(saveLocalEvent).mockResolvedValue({
+    ...draft, lugar: 'B-305', syncStatus: 'conflict', conflictReason: 'version',
+    pendingState: 'borrador', serverSnapshot: latest,
+  });
+  jest.mocked(retryLocalConflict).mockResolvedValue({ ...draft, lugar: 'B-305', version: 4, syncStatus: 'pending' });
+  const done = jest.fn();
+  await render(<EventForm userId={organizer.id} original={draft} done={done} back={jest.fn()} />);
+  await fill('Sala o lugar', 'B-305');
+  await press('Guardar borrador');
+  await press('Conservar mi edición y volver a intentar');
+  expect(retryLocalConflict).toHaveBeenCalledWith(organizer.id, draft.id,
+    expect.objectContaining({ lugar: 'B-305' }), 'borrador');
+  expect(done).toHaveBeenCalledWith(draft.id);
+});
+
+ test('P09: el detalle identifica cambios que aún no confirmó el servidor', async () => {
+  await render(<EventDetail item={{ ...event, lugar: 'B-305', syncStatus: 'pending' }} account={organizer} reload={jest.fn()} />);
+  expect(screen.getByText(/guardada en este dispositivo/)).toBeVisible();
+  expect(screen.getByText('B-305')).toBeVisible();
 });
 
 test.each([{ ...organizer, organizador: false }, { ...organizer, id: 'otra' }])('P15: ficha pública de solo lectura para cuenta sin gestión', async account => {

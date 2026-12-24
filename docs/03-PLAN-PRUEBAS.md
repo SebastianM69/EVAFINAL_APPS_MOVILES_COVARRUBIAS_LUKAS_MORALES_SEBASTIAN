@@ -2,9 +2,19 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
+## H04 Persistencia y recuperación · En curso
+
+**24-12-2026 · H04 autorizado; implementación local sin commit ni push.** El código configura SQLCipher y separa cache/outbox por UID; la APK debug Android abrió y reabrió la base cifrada en AVD. La sincronización se dispara al reconectar, abrir la app o actualizar la agenda.
+
+- **Verificación lógica/UI.** `npm run typecheck` y `npm run lint` aprobaron. `npm test -- --runInBand tests/offline-sync.test.ts tests/screens.test.tsx tests/attendance-control.test.tsx`: 3 suites, 32/32 pruebas. Cubre reinicio del servicio con outbox persistente, acuse perdido sin duplicar creación/edición, conflicto de versión, conservar/rebasar, descartar, aislamiento de cuenta y permiso revocado. Los dobles API/almacenamiento usan datos sintéticos; no acreditan corte de red real ni escritura y reapertura de una actividad/outbox SQLite en el dispositivo.
+- **P09/P10 reales en Android/REST.** AVD y stack H04 aislado. P09 guardó una edición sin API, sobrevivió a force-stop/reapertura, quedó pendiente y sincronizó una sola vez (v1→v2); un segundo ciclo de reconexión no cambió la fila. P10 usó una segunda sesión Auth de la misma cuenta titular: el servidor pasó v2→v3, la app conservó su edición antigua y mostró el conflicto; **Conservar mi edición y volver a intentar** rebasó y confirmó v4. [Resultado](evidencias/h04/p09-p10.txt) · [P09 pendiente](evidencias/h04/p09-offline-pending.png) · [P09 confirmado](evidencias/h04/p09-confirmed.png) · [P10 conflicto](evidencias/h04/p10-conflict.png) · [resolución](evidencias/h04/p10-resolution.png) · [P10 confirmado](evidencias/h04/p10-resolved.png).
+- **iOS parcial.** Export JS (1704 módulos) y prebuild/autolinking en Linux aislado pasaron; `Podfile.properties.json` conserva `expo.sqlite.useSQLCipher=true` y resuelve `ExpoSQLite`/`ExpoSecureStore`. [Evidencia](evidencias/h04/ios-export.txt). No hubo `pod install`, build ni runtime de SQLCipher, Keychain/Auth o P09/P10. Este host Windows no tiene Xcode, simulador ni dispositivo Apple.
+- **Compatibilidad Expo.** `npx expo install --check` señaló versiones patch anteriores de Expo, Linking, Router y Jest Expo. Se instalaron los módulos SDK 58 requeridos para H04; no se actualizaron esos paquetes ajenos al hito.
+- H01 y el stack/volumen H03 se conservaron. No se inició H05/H06.
+
 ## H03 Asistencia y periféricos
 
-**24-12-2026, Santiago · H03 cerrado con límites en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal aprobó el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS; también confirmó revocación/restauración de Cámara en iOS. En la última prueba de permisos no se escaneó QR; el backend no distingue plataforma. H04 no se inició.
+**24-12-2026, Santiago · H03 cerrado con límites en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal aprobó el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS; también confirmó revocación/restauración de Cámara en iOS. En la última prueba de permisos no se escaneó QR; el backend no distingue plataforma. H04 no estaba iniciado al cerrar H03; se autorizó después. P09/P10 siguen abiertos hasta completar la verificación nativa y REST aislada.
 
 ### Servicio y seguridad
 

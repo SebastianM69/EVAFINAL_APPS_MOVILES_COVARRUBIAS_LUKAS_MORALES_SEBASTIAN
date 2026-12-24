@@ -23,8 +23,18 @@
 - **F01, F10, F14 y F16 · R4–R6 y R8.** [Migración de asistencia](../supabase/migrations/20261223120000_asistencia.sql), [cliente REST](../src/data/attendance.ts), [control de asistencia](../src/components/AttendanceControl.tsx) y [sugerencia GPS](../src/components/CampusLocation.tsx). El QR es opaco; la lista y las marcas se validan en el servidor. GPS solo sugiere ciudad, distrito o región; el lugar permanece manual y editable.
 - **Pruebas.** [pgTAP 81/81](evidencias/h03/pgtap.txt), [REST](evidencias/h03/rest.txt), `npm run typecheck`, `npm run lint` y 39/39 pruebas iniciales del modelo y pantallas. Tras los fixes: [regresión focal](../tests/campus-location.test.tsx) y [permiso de cámara](../tests/attendance-control.test.tsx), junto con `tests/screens.test.tsx`: 26/26; typecheck y lint aprobados.
 - **P16 · validación física/AVD, cerrado con límites.** En el AVD, tras los fixes, el geocoder agotó 30 segundos, liberó el bloqueo y permitió iniciar un segundo intento; no produjo una sugerencia exitosa. Revocar Cámara desde Ajustes impidió abrir el lector y mostró la alternativa de Ajustes/manual; restaurarla abrió la vista previa. El usuario principal confirmó en Android e iOS GPS y lectura óptica QR, además de GPS iOS limitado a ciudad/distrito/región y revocación/restauración final de Cámara. No se escaneó QR en la última comprobación de permisos; el backend conserva una sola fila sin identificar plataforma. No se retuvieron direcciones ni capturas; ver [registro P16](evidencias/h03/p16-fisico-20261224.txt).
-- **Revisión y aceptación · 24-12-2026.** Revisión del equipo aprobada; el usuario principal aprueba el funcionamiento al 100%. P16 conserva los límites de atribución de plataforma y evidencia; H04 no está autorizado ni iniciado.
-- **Cierre H03.** Cerrado en el alcance aprobado con los límites anteriores. H04 no está autorizado ni iniciado.
+- **Revisión y aceptación · 24-12-2026.** Revisión del equipo aprobada; el usuario principal aprueba el funcionamiento al 100%. P16 conserva los límites de atribución de plataforma y evidencia. Al cierre H03, H04 aún no estaba autorizado; la autorización posterior está en el checkpoint H04.
+- **Cierre H03.** Cerrado en el alcance aprobado con los límites anteriores. H04 se inició después con autorización explícita; H05/H06 siguen fuera de alcance.
+
+## Checkpoint H04
+
+**24-12-2026 · H04 autorizado por el usuario.** Implementación local en `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES` sobre `main` (`39dbeea`), sin commit ni push. El proyecto se trasladó desde C a D y después se renombró; `.git`, `.env.local`, dependencias y cambios locales se conservaron. H05/H06 no iniciados.
+
+- **Persistencia y cuenta.** `app.json` activa `useSQLCipher`; `offline-store.ts` verifica `PRAGMA cipher_version` antes de crear tablas y falla cerrada si el binario no trae SQLCipher. SecureStore guarda la clave. La sesión Auth, el perfil, las actividades cacheadas y el outbox solo se escriben en esa base. Las filas locales se consultan por UID; cada REST request H04 queda fijada al bearer de esa cuenta.
+- **Operaciones.** Guardar una actividad y su operación pendiente ocurre en la misma transacción. Los reintentos conservan el ID de operación; altas usan UUID estable y las ediciones comparan la versión del servidor. La interfaz distingue pendiente, conflicto y versión confirmada. La resolución requiere una decisión explícita: conservar y rebasar o descartar y recargar.
+- **Verificación ejecutada.** Desde D, `npm run typecheck` y `npm run lint` aprobaron. `npm test -- --runInBand tests/offline-sync.test.ts tests/screens.test.tsx tests/attendance-control.test.tsx`: 3 suites, 32/32 pruebas. La APK Android SQLCipher se instaló. P09 real: edición pendiente sobrevivió force-stop/reapertura offline y llegó una vez al servidor (v1→v2); segundo reintento dejó una fila/v2. P10 real: segunda sesión Auth de la misma cuenta produjo v3; el cliente preservó el borrador y exigió rebase explícito, confirmado como v4. [Evidencia y capturas](evidencias/h04/p09-p10.txt). Stack H04 separado; H01/H03 intactos.
+- **iOS pendiente, build/runtime.** Bundle JS y prebuild/autolinking pasaron: `expo.sqlite.useSQLCipher=true`, `ExpoSQLite` y `ExpoSecureStore`. Sin CocoaPods/Xcode, simulador o dispositivo Apple no se pudo compilar ni ejecutar SQLCipher, Keychain/Auth ni P09/P10 en iOS; [evidencia](evidencias/h04/ios-export.txt). `expo install --check` sigue señalando cuatro versiones patch previas de Expo, Linking, Router y Jest Expo; no se actualizaron por ser ajenas al alcance.
+- **Protecciones.** No se tocó H01 ni la base/volumen H03; no se ejecutó `db reset`, no se registraron cuentas reales, no se inició H05/H06 y no se hizo commit/push.
 
 ## Checkpoint H02
 
@@ -39,11 +49,11 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. La reanudación vigente parte del [checkpoint H03](#checkpoint-h03). No volver a probar sobre la base de revisión ni iniciar H04 sin autorización explícita.
+4. La reanudación vigente parte del [checkpoint H04](#checkpoint-h04); conservar el [checkpoint H03](#checkpoint-h03) como antecedente. No volver a probar sobre la base de revisión ni iniciar H05/H06 sin autorización.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
-**Mensaje de reanudación vigente:**
+**Mensaje histórico de reanudación H03 (superado por el checkpoint H04):**
 
 > Retoma Agenda universitaria desde el checkpoint H03 de `docs/04-BITACORA.md`. Lee `AGENTS.md`, el README, las pruebas y el informe de revisión H03. El commit `879a42e` está publicado en `main`; espera la revisión del equipo. No inicies H04 sin mi autorización.
 
@@ -53,8 +63,8 @@
 |---|---|---|
 | H01 · Acceso y CRUD | Publicado en `main` hasta `9f8ec64` | Conservar la regresión de acceso y gestión |
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
-| H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | H04 no autorizado ni iniciado |
-| H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
+| H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
+| H04 · Recuperación | Autorizado; cambios locales sin commit ni push | Verificación SQLCipher Android y P09/P10 aislados |
 | H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
 

@@ -1,5 +1,8 @@
 import 'react-native-url-polyfill/auto';
 import { createClient, type SupabaseClient } from '@supabase/supabase-js';
+import { Notice, SessionChanged } from './errors';
+import { authStorage } from './offline-store';
+export { Changed, Notice, SessionChanged } from './errors';
 
 const url = process.env.EXPO_PUBLIC_SUPABASE_URL;
 const key = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY;
@@ -8,18 +11,27 @@ let instance: SupabaseClient | undefined;
 
 export function client() {
   if (!url || !key || !configured) throw new Error('Falta configurar Supabase local.');
-  // H01 no persiste credenciales ni datos de una cuenta en el dispositivo.
+  // Auth y los datos de H04 quedan dentro de SQLite cifrado; SecureStore custodia solo la clave.
   instance ??= createClient(url, key, {
-    auth: { persistSession: false, autoRefreshToken: true, detectSessionInUrl: false },
+    auth: {
+      persistSession: true, autoRefreshToken: true, detectSessionInUrl: false,
+      storageKey: 'agenda-universitaria.auth.v1', storage: authStorage,
+    },
   });
   return instance;
 }
 
-export class Notice extends Error {}
-export class Changed extends Notice {
-  constructor() {
-    super('No se guardó el cambio. La actividad cambió, dejó de estar disponible o ya no tienes permiso.');
-  }
+export async function clientForUser(userId: string): Promise<SupabaseClient> {
+  if (!url || !key || !configured) throw new Error('Falta configurar Supabase local.');
+  const { data, error } = await client().auth.getSession();
+  if (error) throw error;
+  const session = data.session;
+  if (!session || session.user.id !== userId) throw new SessionChanged('La sesión cambió. Actualiza la agenda.');
+  // El bearer queda fijado antes de iniciar la petición; un cambio de cuenta no cambia su propietario.
+  return createClient(url, key, {
+    auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false },
+    global: { headers: { Authorization: `Bearer ${session.access_token}` } },
+  });
 }
 
 export function explain(error: unknown) {

@@ -3,8 +3,9 @@ import { AccessibilityInfo, Alert, Image, Keyboard, type ScrollView, StyleSheet,
 import { randomUUID } from 'expo-crypto';
 import { usePreventRemove } from 'expo-router';
 import { Changed, explain } from '@/data/client';
-import { createDraft, updateEvent } from '@/data/events';
-import { formData, maxCapacity, validate, type Activity, type Errors, type Fields, type FormData } from '@/events/model';
+import { discardLocalConflict, retryLocalConflict, saveLocalEvent } from '@/data/events';
+import type { OfflineActivity } from '@/data/offline-types';
+import { formData, maxCapacity, validate, type Errors, type Fields, type FormData } from '@/events/model';
 import { useSubmit } from '@/hooks/useRequest';
 import { Summary } from './ActivityCard';
 import { ScheduleField } from './ScheduleField';
@@ -33,8 +34,8 @@ function Section({ title, children }: PropsWithChildren<{ title: keyof typeof ic
 type InputHandle = ComponentRef<typeof TextInput>;
 type ButtonHandle = ComponentRef<typeof View>;
 
-type Props = { original?: Activity; back: () => void; done: (id: string) => void };
-export function EventForm({ original, back, done }: Props) {
+type Props = { userId: string; original?: OfflineActivity; back: () => void; done: (id: string) => void };
+export function EventForm({ userId, original, back, done }: Props) {
   const [id] = useState(() => original?.id ?? randomUUID());
   const [base, setBase] = useState(original);
   const saved = useMemo(() => formData(base), [base]);
@@ -52,7 +53,7 @@ export function EventForm({ original, back, done }: Props) {
   }));
   const pendingFocus = useRef<keyof FormData | undefined>(undefined);
   const published = base?.estado === 'publicado';
-  const conflict = request.error instanceof Changed;
+  const conflict = request.error instanceof Changed || base?.syncStatus === 'conflict';
   const dirty = (Object.keys(saved) as (keyof FormData)[]).some(key => saved[key] !== data[key]);
   const capacity = /^\d*$/.test(data.aforo) ? Number(data.aforo) : NaN;
   const reviewLabel = published ? 'Revisar cambios' : 'Revisar publicación';
@@ -127,20 +128,47 @@ export function EventForm({ original, back, done }: Props) {
     const fields = result.value;
     if (publish && !review) { setReview(fields); return; }
     void request.submit(async () => {
-      let current = base;
-      if (!current) {
-        current = await createDraft(id, fields);
-        // Si falla el segundo paso, editar el borrador ya creado, no repetir el alta.
-        setBase(current);
-      }
-      if (base || publish) {
-        await updateEvent(current, { ...fields, estado: publish ? 'publicado' : 'borrador' });
-      }
+      const saved = await saveLocalEvent(userId, id, base, fields, publish ? 'publicado' : 'borrador');
+      setBase(saved);
+      setReview(undefined);
+      if (saved.syncStatus === 'conflict') return;
       setLeaving(true);
       showDetail();
     });
   }
 
+  function keepConflict() {
+    if (!base) return;
+    const targetState = base.pendingState ?? (base.estado === 'publicado' ? 'publicado' : 'borrador');
+    const result = validate(data, targetState === 'publicado', Date.now());
+    setErrors(result.errors ?? {});
+    if (result.errors) {
+      pendingFocus.current = (Object.keys(controls) as (keyof FormData)[]).find(key => result.errors[key]);
+      setReview(undefined);
+      return;
+    }
+    void request.submit(async () => {
+      const saved = await retryLocalConflict(userId, id, result.value, targetState);
+      setBase(saved);
+      setReview(undefined);
+      if (saved.syncStatus === 'conflict') return;
+      setLeaving(true);
+      showDetail();
+    });
+  }
+  function discardConflict() {
+    Alert.alert('¿Descartar tu edición guardada?', 'Se usará la última versión disponible del servidor.', [
+      { text: 'Seguir editando', style: 'cancel' },
+      { text: 'Usar versión del servidor', style: 'destructive', onPress: () => {
+        void request.submit(async () => {
+          const saved = await discardLocalConflict(userId, id);
+          if (saved.syncStatus === 'conflict') return;
+          setLeaving(true);
+          showDetail();
+        });
+      } },
+    ]);
+  }
   const footer = <View style={styles.bar}>
     <View style={styles.actions}>
       {review ? <Button label={published ? 'Guardar cambios' : 'Confirmar publicación'} style={styles.primary}
@@ -169,7 +197,20 @@ export function EventForm({ original, back, done }: Props) {
     </View>
     {!!request.error && <Message>{explain(request.error)}</Message>}
     {!!request.error && !original && base && <Text style={s.body}>Ya tienes un borrador en Mis eventos.</Text>}
-    {conflict && <Button label="Descartar mis cambios y recargar ficha" tone="secondary" onPress={() => confirmExit(showDetail)} />}
+    {base?.syncStatus === 'conflict' && <View style={s.panel}>
+      <Text style={s.heading}>Hay un conflicto</Text>
+      <Message>{base.conflictReason === 'permission'
+        ? 'El servidor rechazó la operación por permisos o sesión. Tu edición sigue protegida en este dispositivo.'
+        : 'La actividad cambió en el servidor. Tu edición sigue protegida en este dispositivo.'}</Message>
+      {base.serverSnapshot && <>
+        <Text style={s.label}>Versión actual del servidor</Text>
+        <Summary item={base.serverSnapshot} />
+      </>}
+      <Button label="Conservar mi edición y volver a intentar" busy={request.pending}
+        disabled={request.pending} onPress={keepConflict} />
+      {base.serverSnapshot && <Button label="Descartar mi edición y usar versión del servidor"
+        tone="secondary" busy={request.pending} disabled={request.pending} onPress={discardConflict} />}
+    </View>}
     {review ? <Summary item={review} /> : <>
       <Section title="Información general">
         <Field label="Título" {...field('titulo')} placeholder="Ej. Robótica para principiantes" />
