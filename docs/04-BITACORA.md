@@ -1,6 +1,6 @@
 # 04 · Bitácora de decisiones
 
-**23 de diciembre de 2026 · H01 pendiente de revisión del equipo**
+**23 de diciembre de 2026 · H02 listo para revisión local**
 
 ## Acuerdos vigentes
 
@@ -9,42 +9,48 @@
 - **Evaluación.** Apuntar a los 100 puntos de la rúbrica adjunta, aplicando las aclaraciones posteriores del docente. Mantener un informe formal de seis páginas además del repositorio.
 - **Actualización docente.** Notificaciones en tiempo real y sincronización de datos en tiempo real quedan fuera de evaluación. El calendario recibe poco peso. El profesor aconseja una API REST autenticada con CRUD de eventos.
 - **Backend.** Supabase con Auth, PostgreSQL y API REST. Se conserva el stack móvil de EVA3 y se reemplazan los servicios Firebase de esa evaluación.
-- **Proceso.** Los resultados de cada hito se acreditan con pruebas de este proyecto. No se inicia H02 antes de la revisión de H01.
+- **Proceso.** Los resultados de cada hito se acreditan con pruebas de este proyecto. El equipo autorizó avanzar a H02 después de publicar H01. Revisar cada hito antes de iniciar el siguiente.
 - **D04 · Autorización docente.** El equipo confirmó que el profesor admite el stack propuesto para este examen. La justificación y los ejemplos se incorporaron al README.
 - **D09 · Habilitación de la cuenta.** Registro inicial como estudiante y habilitación de organizadores directamente en Supabase. La app móvil no incluye panel administrativo.
 - **D10 y D11 · Cupos y perfiles.** Aforo limitado y lista de espera. Un organizador puede inscribirse con su cuenta en actividades de otros organizadores.
 - **D12 · Oferta.** El primer turno dispone de una hora como máximo para aceptar. La app y el correo electrónico comunican la oferta. Al rechazar o vencer, se atiende el siguiente turno si sigue abierto el plazo.
 - **D13 y D14 · Horarios.** Inscripciones y retiros cierran 30 minutos antes del inicio. Desde ese momento hasta el término se registra asistencia por QR o lista manual.
 
-## Checkpoint H01
+## Checkpoint H02
 
-**23-12-2026 · Agenda universitaria 0.1.0 · Detenido para revisión del equipo.** H01 está implementado y probado en local. H02 no se ha iniciado ni autorizado. La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) parte de `34ef710` en `main`. Se corrigieron y verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). P07 sigue parcial. No se publicó la app ni se modificó EVA3.
+**23-12-2026 · Agenda universitaria 0.1.0 · Cambios locales sobre `9f8ec64` de `main`.** H02 autorizado e implementado. Consultar [pruebas, capturas y límites](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). P07 parcial. No se ha iniciado H03.
+
+- **F01, F10, F13 y F16 · R5, R6 y R8.** [Reservas en PostgreSQL](../supabase/migrations/20261223000000_reservas.sql), [cliente de participación](../src/data/reservations.ts) y [correo local](../scripts/correo.mjs). Confirmación única, espera voluntaria, ofertas en orden, aceptación explícita y cierre 30 minutos antes de comenzar. El temporizador de la app no decide la validez.
+- **F01, F07 y F15 · R4–R6.** [Explorar](../src/app/index.tsx), [ficha](../src/app/eventos/%5Bid%5D.tsx), [acciones](../src/components/Participation.tsx) y [Mi agenda](../src/components/MyAgenda.tsx). Se probó la oferta al abrir y volver al primer plano, el cambio de sala, la caducidad visible y la cancelación con motivo.
+- **Pruebas.** [pgTAP](../supabase/tests/database/reservas.test.sql), [dos sesiones por el último cupo](../scripts/reservas.mjs) y [pantallas](../tests/screens.test.tsx). 39/39 en Jest, 191/191 en PostgreSQL, REST de ambos hitos aprobado. [Correo entregado](evidencias/h02/correo.png) y [promoción automática sin sesiones](evidencias/h02/cron.txt). Sin validar iOS, teléfono físico, correo externo ni asistencia.
 
 ### Cómo retomar
 
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
-2. Revisar la [interfaz actual](03-PLAN-PRUEBAS.md#interfaz-de-h01) y contrastar con el recorrido inicial de [Mis eventos](evidencias/h01/mis-eventos.png), [publicación](evidencias/h01/revision.png), [ficha de estudiante](evidencias/h01/ficha-estudiante.png) y [conflicto de edición](evidencias/h01/conflicto.png).
-3. Antes del [arranque local](../README.md#ejecutar-h01-en-local), comprobar si ya están abiertos Metro, el emulador y Supabase. Si están activos los contenedores `h01-review-*`, usar esa instancia local; no iniciar otra sobre el mismo volumen. Conservar `.env.local` y las cuentas. Los talleres de las capturas eran datos de prueba y se retiraron; crear uno nuevo para la demostración.
-4. Revisar los límites de P07 y decidir si se requieren ajustes en H01. Esperar aprobación explícita antes de abordar [H02](08-PLAN-DESARROLLO.md). No hay reservas, correo de ofertas ni asistencia implementados.
+2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
+3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
+4. Revisar P07 y [el alcance de H03](08-PLAN-DESARROLLO.md). Esperar autorización explícita antes de implementar QR, lista de asistencia o GPS. Partir de las confirmaciones actuales; no duplicar las inscripciones.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
 **Mensaje para la próxima sesión:**
 
-> Retoma Agenda universitaria desde el checkpoint H01 de `docs/04-BITACORA.md`. Lee `AGENTS.md` y el README. Contrasta el estado actual con las evidencias y muéstrame los avances para revisión. No inicies H02 sin mi autorización.
+> Retoma Agenda universitaria desde el checkpoint H02 de `docs/04-BITACORA.md`. Lee `AGENTS.md` y el README. Contrasta el estado actual con la evidencia de reservas, correo y Android. No inicies H03 sin mi autorización.
 
 ### Estado de los hitos
 
 | Hito | Estado | Próxima comprobación |
 |---|---|---|
-| H01 · Acceso y CRUD | Implementado y probado en Android y Supabase local | Revisión del equipo antes de autorizar H02 |
-| H02 · Inscripción y espera | Especificado | Prueba del último cupo, reloj de oferta y correo local |
+| H01 · Acceso y CRUD | Publicado en `main` hasta `9f8ec64` | Conservar la regresión de acceso y gestión |
+| H02 · Inscripción y espera | Implementado y comprobado en Supabase local y Android | Revisión del equipo |
 | H03 · Asistencia | Especificado | Control por QR y lista con un único registro |
 | H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
 | H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
 
-Mailpit recibió el correo de recuperación de una cuenta sintética. Esto no acredita el correo de ofertas de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.
+## Checkpoint H01
+
+**23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.
 
 ## Entrega local H01
 
@@ -78,3 +84,4 @@ Mailpit recibió el correo de recuperación de una cuenta sintética. Esto no ac
 | 22-12-2026 | H01 · [Organizadores de demostración](../scripts/demo.mjs) y [correos de acceso](../README.md#preparar-y-probar-los-roles) | F10 y F13 · R4–R6 y R8 | [P11 y P15 · Identidad y permisos](03-PLAN-PRUEBAS.md#cuentas-de-demostración) | Dos perfiles actualizados sin duplicar usuarios. Ingreso comprobado en Android con cuentas aisladas. H02 pendiente de aprobación. |
 | 23-12-2026 | H01 · [Primer campo incorrecto](../src/components/EventForm.tsx), [selectores](../src/components/ScheduleField.tsx), [tipo](../src/components/Types.tsx), [foco](../src/components/ui.tsx) y [mensajes de cupos](../src/events/model.ts) | F01 y F07 · R4–R6 | [P01 y P07 en Android](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android), [modelo](../tests/model.test.ts) y [pantallas](../tests/screens.test.tsx): 34/34 | El aviso de aforo queda visible con Gboard al 100 % y al 135 %. P07 parcial: foco de TalkBack observado, sin acreditar locución en español ni teclado físico. |
 | 23-12-2026 | H01 · [Encabezado del editor](../src/components/EventForm.tsx), [teclado y foco](../src/components/ui.tsx) y [búsqueda en la agenda](../src/app/index.tsx) | F07 · R4–R6 | [P07 en Android](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado), tipos y lint sin errores, 18/18 [pruebas de pantalla](../tests/screens.test.tsx) | Nombre completo al 135 %. Tab conserva la escritura entre campos y cierra Gboard al pasar a botones. P07 parcial; revisar en teclado físico y con voz en español. |
+| 23-12-2026 | H02 · [Reserva, lista y ofertas](06-CONTRATO-REST.md#inscripciones-y-asistencia-desde-la-api-rest), Mi agenda y correo local | F01, F07, F10, F13, F15 y F16 · R4–R6 y R8 | [P02, P07, P10, P15, P17 a P21, P24 y P25](03-PLAN-PRUEBAS.md#h02-reservas-y-espera) | Aprobado el alcance local de H02. Revisar con el equipo. H03 pendiente de autorización. |

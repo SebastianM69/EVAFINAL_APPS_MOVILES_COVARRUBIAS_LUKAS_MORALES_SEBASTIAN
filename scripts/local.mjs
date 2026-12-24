@@ -4,7 +4,8 @@ import { existsSync, readFileSync } from 'node:fs';
 import { parseEnv } from 'node:util';
 
 const api = 'http://127.0.0.1:54321';
-const db = 'supabase_db_agenda-universitaria-h01';
+const db = process.env.AGENDA_DB_CONTAINER ?? 'supabase_db_agenda-universitaria-h01';
+assert.match(db, /^(?:supabase_db_agenda-universitaria-h01|h02-local-[0-9a-f]{8}-db)$/);
 const opciones = { cwd: new URL('../', import.meta.url), encoding: 'utf8', stdio: 'pipe' };
 let publicable;
 let paso;
@@ -31,7 +32,7 @@ export async function ejecutar(tarea) {
     await tarea();
   } catch (error) {
     // No volcar excepciones de procesos, respuestas de Auth ni diffs con datos de cuentas.
-    const origen = error.stack?.match(/(?:rest|demo|local)\.mjs:\d+:\d+/)?.[0];
+    const origen = error.stack?.match(/(?:rest|demo|local|reservas|correo)\.mjs:\d+:\d+/)?.[0];
     console.error('FALLO:', paso, origen ?? '');
     process.exitCode = 1;
   }
@@ -53,7 +54,8 @@ export function permisos(id, organizador, premium = false) {
 }
 
 export async function solicitud(actor, metodo, ruta, datos) {
-  paso = `${actor.alias} ${metodo} ${ruta}`;
+  const peticion = `${actor.alias} ${metodo} ${ruta}`;
+  paso = peticion;
   const headers = { apikey: publicable };
   if (actor.token) headers.Authorization = `Bearer ${actor.token}`;
   if (datos !== undefined) headers['Content-Type'] = 'application/json';
@@ -65,7 +67,7 @@ export async function solicitud(actor, metodo, ruta, datos) {
   const cuerpo = texto ? JSON.parse(texto) : null;
   const codigo = !respuesta.ok && /^(?:[0-9A-Z]{5}|PGRST\d{3})$/.test(cuerpo?.code)
     ? ` ${cuerpo.code}` : '';
-  paso += ` → HTTP ${respuesta.status}${codigo}`;
+  paso = `${peticion} → HTTP ${respuesta.status}${codigo}`;
   console.log(paso);
   return { estado: respuesta.status, cuerpo };
 }

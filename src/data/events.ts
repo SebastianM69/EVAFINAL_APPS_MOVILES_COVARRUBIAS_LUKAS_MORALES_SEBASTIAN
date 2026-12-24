@@ -3,6 +3,7 @@ import { row, type Activity, type Fields } from '@/events/model';
 import { Changed, client, Notice } from './client';
 
 const detail = row.extend({ nombre_organizador: z.string() });
+const listing = row.extend({ cupos_libres: z.int().nonnegative().nullable() });
 export type Detail = z.infer<typeof detail>;
 export const pageSize = 20;
 
@@ -16,15 +17,14 @@ export async function readAccount(id: string) {
 }
 
 export async function listEvents(owner: string | null, title: string, type: Fields['tipo'], page: number) {
-  // Consulta base de H01: comparar la proyección en P13 con el mismo orden y límite.
-  let query = client().from('eventos').select('*', { count: 'exact' });
+  let query = client().from('eventos').select('*,cupos_libres', { count: 'exact' });
   query = owner ? query.eq('organizador_id', owner) : query.eq('estado', 'publicado').gt('fin', 'now');
   if (title) query = query.ilike('titulo', '%' + title.replace(/[\\%_]/g, '\\$&') + '%');
   if (type) query = query.eq('tipo', type);
   const offset = page * pageSize;
   const { data, count } = await query.order('inicio', { nullsFirst: true }).order('id')
     .range(offset, offset + pageSize - 1).throwOnError();
-  return { items: z.array(row).parse(data), more: (count ?? 0) > offset + pageSize };
+  return { items: z.array(listing).parse(data), more: (count ?? 0) > offset + pageSize };
 }
 
 export async function getEvent(id: string) {

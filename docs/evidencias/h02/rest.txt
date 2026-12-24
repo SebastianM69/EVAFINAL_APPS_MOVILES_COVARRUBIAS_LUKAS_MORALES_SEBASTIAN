@@ -1,0 +1,60 @@
+9f8ec64 · H02 local sin commit · 23-12-2026 (Santiago)
+Supabase aislado · PostgreSQL 17.12 · PostgREST 16.8 · Mailpit 1.31.3
+npm run test:reservas · Se sustituyó el identificador sintético del taller.
+
+H02 · Supabase y Mailpit locales · 2026-12-24T00:06:36.718Z win32 v24.19.0
+titular POST /auth/v1/signup → HTTP 200
+ana POST /auth/v1/signup → HTTP 200
+bruno POST /auth/v1/signup → HTTP 200
+carla POST /auth/v1/signup → HTTP 200
+diego POST /auth/v1/signup → HTTP 200
+titular POST /rest/v1/eventos → HTTP 201
+titular PATCH /rest/v1/eventos?id=eq.{taller}&version=eq.1 → HTTP 200
+titular POST /rest/v1/rpc/inscribirme → HTTP 200
+sin sesión POST /rest/v1/rpc/mi_agenda → HTTP 401 42501
+ana POST /rest/v1/inscripciones → HTTP 403 42501
+  BD · 0 confirmada(s), 0 en espera, 0 oferta(s), sin duplicados
+ana POST /rest/v1/rpc/inscribirme → HTTP 200
+bruno POST /rest/v1/rpc/inscribirme → HTTP 200
+ana POST /rest/v1/rpc/inscribirme → HTTP 200
+ana POST /rest/v1/rpc/inscribirme → HTTP 200
+carla POST /rest/v1/rpc/inscribirme → HTTP 200
+carla POST /rest/v1/rpc/mi_agenda → HTTP 200
+  BD · 1 confirmada(s), 1 en espera, 0 oferta(s), sin duplicados
+bruno GET /rest/v1/inscripciones?select=estudiante_id,estado → HTTP 200
+bruno PATCH /rest/v1/inscripciones?evento_id=eq.{taller} → HTTP 403 42501
+carla POST /rest/v1/rpc/inscribirme → HTTP 200
+P02/P15/P18 · carrera simultánea, reintentos, consentimiento explícito y privacidad correctos
+ana POST /rest/v1/rpc/retirar_inscripcion → HTTP 200
+ana POST /rest/v1/rpc/retirar_inscripcion → HTTP 200
+bruno POST /rest/v1/rpc/mi_agenda → HTTP 200
+carla POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+diego POST /rest/v1/rpc/responder_oferta → HTTP 200
+diego POST /rest/v1/rpc/inscribirme → HTTP 200
+  BD · 0 confirmada(s), 1 en espera, 1 oferta(s), sin duplicados
+bruno POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+  P24 · un mensaje para bruno, actividad, fecha y plazo de Santiago correctos; leer no confirma
+bruno POST /rest/v1/rpc/responder_oferta → HTTP 200
+bruno POST /rest/v1/rpc/responder_oferta → HTTP 200
+  BD · 1 confirmada(s), 1 en espera, 0 oferta(s), sin duplicados
+bruno POST /rest/v1/rpc/retirar_inscripcion → HTTP 200
+carla POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+carla POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+  P24 · un mensaje para carla, actividad, fecha y plazo de Santiago correctos; leer no confirma
+carla POST /rest/v1/rpc/responder_oferta → HTTP 200
+titular PATCH /rest/v1/eventos?id=eq.{taller}&version=eq.2 → HTTP 200
+carla POST /rest/v1/rpc/mi_agenda → HTTP 200
+diego POST /rest/v1/rpc/inscribirme → HTTP 200
+carla POST /rest/v1/rpc/retirar_inscripcion → HTTP 200
+diego POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+diego POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+carla POST /rest/v1/rpc/inscribirme → HTTP 200
+diego POST /rest/v1/rpc/inscribirme → HTTP 200
+carla POST /rest/v1/rpc/retirar_inscripcion → HTTP 200
+diego POST /rest/v1/rpc/disponibilidad_evento → HTTP 200
+titular PATCH /rest/v1/eventos?id=eq.{taller}&version=eq.3 → HTTP 200
+diego POST /rest/v1/rpc/responder_oferta → HTTP 200
+diego POST /rest/v1/rpc/mi_agenda → HTTP 200
+  BD · 0 confirmada(s), 0 en espera, 0 oferta(s), sin duplicados
+P19/P24/P25 · orden, aceptación repetida, reintentos de correo, caducidad, cambio de sala y cancelación correctos
+Limpieza comprobada: solo cuentas y taller de la ejecución.

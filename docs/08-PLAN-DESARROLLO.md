@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Primera entrega interna.** H01 está listo para revisión según [el encargo de inicio](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md). Consultar la [bitácora](04-BITACORA.md) y la [demostración comprobada](03-PLAN-PRUEBAS.md). El cuadro describe los criterios de cada hito, no una aprobación de los seis.
+**Segunda entrega interna.** H01 cubre [el encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md). H02 está listo para revisión local. Consultar la [bitácora](04-BITACORA.md#checkpoint-h02) y la [demostración comprobada](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). El cuadro describe los criterios de cada hito, no una aprobación de los seis.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -27,9 +27,9 @@ En H01 el nombre de trabajo es **Agenda universitaria**. La propuesta conserva u
 
 Usar una ficha de evento compartida. Un organizador gestiona sus propias actividades y participa como asistente en las ajenas. Colocar la fecha, la sala y la acción principal antes de los detalles secundarios. Mantener texto explícito para disponibilidad y estados, además del color.
 
-## Cómo retomar después de H01
+## Cómo retomar después de H02
 
-El equipo revisará la aplicación, las capturas y las pruebas de H01. Esperar su aprobación antes de iniciar H02. El siguiente encargo debe cubrir H02, incluyendo pruebas de concurrencia y correo local. H03 empleará las mismas inscripciones confirmadas. Evitar sustituirlas por un segundo registro de participantes.
+Revisar la aplicación, las capturas y las pruebas de H02, incluida la disputa por el último cupo y la entrega al buzón local. Esperar aprobación antes de iniciar H03. H03 empleará las mismas inscripciones confirmadas. Evitar sustituirlas por un segundo registro de participantes.
 
 ## Trabajo transversal
 

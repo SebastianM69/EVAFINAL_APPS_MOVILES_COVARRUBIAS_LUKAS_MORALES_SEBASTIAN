@@ -2,6 +2,8 @@
 
 **Objetivo.** Que el organizador pueda publicar y gestionar un taller y que la persona inscrita sepa siempre si tiene una reserva, dónde debe presentarse y si su asistencia quedó registrada.
 
+**Alcance comprobado.** H02 cubre hasta la reserva, la fila, el aviso en la app y el correo local. **Mi agenda** distingue ofertas, próximas actividades e historial. Ver [casos y límites](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). Las referencias al QR, al control de asistencia y al uso sin conexión describen hitos posteriores.
+
 **Decisiones del equipo.** Aforo obligatorio y limitado. Lista de espera por orden de ingreso. La primera persona en espera recibe un aviso en la app y por correo. Tiene hasta una hora para aceptar. Inscripciones y retiros cierran 30 minutos antes de comenzar. En ese momento se abre la asistencia y se mantiene hasta el término. El titular escanea el QR de cada persona o la marca en la lista. Los organizadores pueden inscribirse en actividades de otros con la misma cuenta.
 
 Las reglas complementarias de campos, edición y manejo de errores son criterios de diseño propuestos para implementar estas decisiones.

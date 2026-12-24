@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** Consultar el [checkpoint H01](docs/04-BITACORA.md#checkpoint-h01). El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) está ejecutado y pendiente de revisión del equipo. No iniciar H02 sin aprobación explícita. La mera lectura de estos documentos no inicia el desarrollo.
+**Punto de partida.** Consultar el [checkpoint H02](docs/04-BITACORA.md#checkpoint-h02). El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01. El equipo autorizó continuar con H02, implementado y probado en local. Revisar los resultados y esperar autorización explícita para H03.
 
 ## Al iniciar una tarea
 

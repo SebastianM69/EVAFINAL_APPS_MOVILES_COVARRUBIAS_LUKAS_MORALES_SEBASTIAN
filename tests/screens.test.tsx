@@ -2,6 +2,7 @@ import { act, fireEvent, render, screen } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useIsFocused } from 'expo-router';
+import { randomUUID } from 'expo-crypto';
 import { EventForm } from '@/components/EventForm';
 import { EventDetail } from '@/app/eventos/[id]';
 import Access from '@/app/acceso';
@@ -9,6 +10,7 @@ import Agenda from '@/app/index';
 import { SessionId } from '@/data/session';
 import { Changed, client } from '@/data/client';
 import { createDraft, listEvents, readAccount, removeDraft, updateEvent } from '@/data/events';
+import { availability, myAgenda, participate, type Reservation } from '@/data/reservations';
 import { event, organizer } from './fixtures';
 
 const mockRouter = { dismissTo: jest.fn(), push: jest.fn() };
@@ -17,10 +19,19 @@ jest.mock('expo-router', () => ({
   useIsFocused: jest.fn(),
   usePreventRemove: () => jest.fn(),
 }));
-jest.mock('expo-crypto', () => ({ randomUUID: () => '40000000-0000-4000-8000-000000000002' }));
+jest.mock('expo-crypto', () => ({ randomUUID: jest.fn(() => '40000000-0000-4000-8000-000000000002') }));
 jest.mock('@/data/events');
+jest.mock('@/data/reservations');
 jest.mock('@/data/client', () => ({ ...jest.requireActual('@/data/client'), client: jest.fn() }));
 const draft = { ...event, estado: 'borrador' as const, version: 1 };
+const listing = { ...event, cupos_libres: 1 };
+const student = { nombre: 'Ana', organizador: false, id: '40000000-0000-4000-8000-000000000003' };
+const available: Reservation = {
+  evento_id: event.id, estado: 'sin_inscripcion', aforo: 20, libres: 1, posicion: null, oferta_id: null, vence: null,
+  ahora: '2030-03-15T19:00:00Z', cierre: '2030-03-15T20:30:00Z', resultado: 'consulta',
+};
+const offer: Reservation = { ...available, estado: 'oferta', libres: 0, vence: '2030-03-15T20:00:00Z',
+  oferta_id: '40000000-0000-4000-8000-000000000004' };
 const button = (name: string) => screen.getByRole('button', { name });
 const press = async (name: string) => { await fireEvent.press(button(name)); };
 const fill = async (field: string, text: string) => { await fireEvent.changeText(screen.getByLabelText(field), text); };
@@ -29,6 +40,9 @@ beforeEach(() => {
   jest.clearAllMocks();
   jest.mocked(useIsFocused).mockReturnValue(true);
   jest.mocked(updateEvent).mockReset();
+  jest.mocked(availability).mockReset().mockResolvedValue(available);
+  jest.mocked(myAgenda).mockReset().mockResolvedValue([]);
+  jest.mocked(participate).mockReset();
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-21T20:00Z'));
 });
 afterEach(() => { jest.restoreAllMocks(); });
@@ -275,15 +289,91 @@ test('P03: eliminar exige confirmación; volver no borra', async () => {
   expect(mockRouter.dismissTo).toHaveBeenCalledWith('/');
 });
 
+test('P18: perder el último cupo no inscribe en la lista sin consentimiento', async () => {
+  jest.mocked(participate).mockResolvedValueOnce({ ...available, libres: 0, resultado: 'sin_cupos' })
+    .mockResolvedValueOnce({ ...available, libres: 0, estado: 'espera', posicion: 2 });
+  await render(<EventDetail item={event} account={student} reload={jest.fn()} />);
+  await press('Inscribirme');
+  expect(screen.getByText(/Se ocupó el último cupo/)).toBeVisible();
+  expect(participate).toHaveBeenCalledTimes(1);
+  await press('Unirme a la lista de espera');
+  expect(screen.getByText(/Lugar 2 en la fila/)).toBeVisible();
+  expect(button('Salir de la lista')).toBeEnabled();
+});
+
+test('P19: el reintento de una aceptación conserva su operación y solo confirma con respuesta', async () => {
+  jest.mocked(randomUUID).mockReturnValueOnce('40000000-0000-4000-8000-000000000009');
+  jest.mocked(availability).mockResolvedValue(offer);
+  jest.mocked(participate).mockRejectedValueOnce(new Error('red'))
+    .mockResolvedValueOnce({ ...available, estado: 'confirmada', libres: 0 });
+  await render(<EventDetail item={event} account={student} reload={jest.fn()} />);
+  await press('Aceptar cupo');
+  expect(screen.queryByText('Inscripción confirmada')).toBeNull();
+  await press('Reintentar');
+  const calls = jest.mocked(participate).mock.calls;
+  expect(calls[1]).toEqual([offer, 'aceptar', calls[0]![2]]);
+  expect(screen.getByText('Inscripción confirmada')).toBeVisible();
+  await press('Retirarme');
+  await press('Volver sin cambios');
+  expect(participate).toHaveBeenCalledTimes(2);
+});
+
+test('P21/P25: ni el titular ni un participante con el plazo cerrado pueden pedir un cupo', async () => {
+  const detail = (account: typeof student) => <EventDetail item={event} account={account} reload={jest.fn()} />;
+  await render(detail(organizer));
+  expect(screen.getByText('Organizas esta actividad.')).toBeVisible();
+  expect(screen.queryByText('Inscribirme')).toBeNull();
+  jest.mocked(availability).mockResolvedValue({ ...available, ahora: available.cierre, libres: 0 });
+  await screen.rerender(<EventDetail key="otra" item={event} account={student} reload={jest.fn()} />);
+  expect(screen.getByText('Inscripciones cerradas')).toBeVisible();
+  expect(screen.queryByText('Unirme a la lista de espera')).toBeNull();
+});
+
+test('P20: la oferta visible vence sin tocar la pantalla y ya no se puede aceptar', async () => {
+  jest.useFakeTimers();
+  try {
+    jest.mocked(readAccount).mockResolvedValue(student);
+    jest.mocked(listEvents).mockResolvedValue({ items: [], more: false });
+    jest.mocked(myAgenda).mockResolvedValue([{ evento: event, reserva: { ...offer, ahora: '2030-03-15T19:59:58Z' } }]);
+    await render(<SessionId.Provider value={student.id}><Agenda /></SessionId.Provider>);
+    await press('Mi agenda');
+    expect(button('Aceptar cupo')).toBeEnabled();
+    expect(screen.getByText('Queda menos de 1 min')).toBeVisible();
+    jest.mocked(myAgenda).mockResolvedValue([{ evento: event, reserva: { ...available, estado: 'vencida' } }]);
+    await act(async () => { await jest.advanceTimersByTimeAsync(2000); });
+    expect(screen.getByText('La oferta venció')).toBeVisible();
+    expect(screen.queryByText('Aceptar cupo')).toBeNull();
+  } finally {
+    jest.useRealTimers();
+  }
+});
+
+test('P24: al rechazar desde Mi agenda desaparece la oferta y se conserva el historial', async () => {
+  jest.mocked(readAccount).mockResolvedValue(student);
+  jest.mocked(listEvents).mockResolvedValue({ items: [], more: false });
+  jest.mocked(myAgenda).mockResolvedValue([{ evento: event, reserva: offer }]);
+  const rejected: Reservation = { ...available, estado: 'rechazada' };
+  jest.mocked(participate).mockResolvedValue(rejected);
+  await render(<SessionId.Provider value={student.id}><Agenda /></SessionId.Provider>);
+  await press(`Ver oferta: ${event.titulo}`);
+  expect(screen.getByText(/Acepta antes del/)).toBeVisible();
+  await press('Rechazar oferta');
+  expect(participate).not.toHaveBeenCalled();
+  jest.mocked(myAgenda).mockResolvedValue([{ evento: event, reserva: rejected }]);
+  await press('Confirmar rechazo');
+  expect(screen.queryByText('Aceptar cupo')).toBeNull();
+  expect(screen.getByText('Rechazaste la oferta')).toBeVisible();
+});
+
 test('P10: una consulta tardía no reemplaza los resultados del filtro actual', async () => {
-  const previous = Promise.withResolvers<{ items: typeof event[]; more: boolean }>();
+  const previous = Promise.withResolvers<{ items: typeof listing[]; more: boolean }>();
   jest.mocked(readAccount).mockResolvedValue(organizer);
   jest.mocked(listEvents).mockReturnValueOnce(previous.promise).mockResolvedValueOnce({ items: [], more: false });
   await render(<SessionId.Provider value={organizer.id}><Agenda /></SessionId.Provider>);
   await press('Buscar y filtrar');
   await press('Charla');
   expect(screen.getByText('Sin resultados')).toBeVisible();
-  await act(async () => previous.resolve({ items: [event], more: false }));
+  await act(async () => previous.resolve({ items: [listing], more: false }));
   expect(screen.getByText('Sin resultados')).toBeVisible();
   expect(screen.queryByText(event.titulo)).toBeNull();
 });
@@ -291,7 +381,7 @@ test('P10: una consulta tardía no reemplaza los resultados del filtro actual', 
 test('P11/P15: la agenda se abre al recibir foco y retira la gestión tras revocar el permiso', async () => {
   const agenda = () => <SessionId.Provider value={organizer.id}><Agenda /></SessionId.Provider>;
   jest.mocked(readAccount).mockResolvedValue(organizer);
-  jest.mocked(listEvents).mockResolvedValue({ items: [event], more: false });
+  jest.mocked(listEvents).mockResolvedValue({ items: [listing], more: false });
   jest.mocked(useIsFocused).mockReturnValue(false);
   await render(agenda());
   expect(screen.getByText('Cargando…')).toBeVisible();
@@ -321,10 +411,10 @@ test('P07/P15: solo el titular habilitado puede empezar un borrador desde su lis
 });
 
 test('P07/P10/P11: carga, reintento, vacío y actualización de la lista sin controles de organizador', async () => {
-  const pending = Promise.withResolvers<{ items: typeof event[]; more: boolean }>();
+  const pending = Promise.withResolvers<{ items: typeof listing[]; more: boolean }>();
   jest.mocked(readAccount).mockResolvedValue({ ...organizer, organizador: false });
   jest.mocked(listEvents).mockReturnValueOnce(pending.promise).mockResolvedValueOnce({ items: [], more: false })
-    .mockResolvedValueOnce({ items: [event], more: false });
+    .mockResolvedValueOnce({ items: [listing], more: false });
   await render(<SessionId.Provider value={organizer.id}><Agenda /></SessionId.Provider>);
   expect(screen.getByText('Cargando…')).toBeVisible();
   await act(async () => pending.reject(new Error('network')));

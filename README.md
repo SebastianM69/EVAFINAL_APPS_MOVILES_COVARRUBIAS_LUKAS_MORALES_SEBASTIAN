@@ -2,9 +2,15 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H01 · Acceso y gestión de actividades. Versión local 0.1.0, 23 de diciembre de 2026.** Se comprobó el recorrido de organizador y estudiante en Android con Supabase local. La primera versión está lista para revisión. H02 no ha comenzado.
+**H02 · Inscripción y lista de espera. Versión local 0.1.0, 23 de diciembre de 2026.** La agenda muestra los cupos disponibles. Si se libera uno, quien encabeza la fila recibe una oferta en **Mi agenda** y por correo local. La reserva se confirma al aceptar, no al leer el mensaje.
 
-[Retomar desde el checkpoint H01](docs/04-BITACORA.md#checkpoint-h01) · [Resultados por caso](docs/03-PLAN-PRUEBAS.md) · [Bitácora y límites](docs/04-BITACORA.md) · [Pruebas y compilación](docs/evidencias/h01/verificacion.txt) · [Peticiones REST saneadas](docs/evidencias/h01/rest.txt) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
+[Retomar H02](docs/04-BITACORA.md#checkpoint-h02) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h02-reservas-y-espera) · [Carrera por el último cupo](docs/evidencias/h02/rest.txt) · [Correo recibido](docs/evidencias/h02/correo.png) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
+
+| Explorar | Mi agenda | Oferta |
+|---|---|---|
+| ![Taller con un cupo libre](docs/evidencias/h02/interfaz/explorar.png) | ![Reserva confirmada](docs/evidencias/h02/interfaz/mi-agenda.png) | ![Cupo reservado con plazo y respuesta](docs/evidencias/h02/interfaz/oferta.png) |
+
+### Recorrido anterior de H01
 
 | Acceso | Explorar | Mis eventos |
 |---|---|---|
@@ -18,9 +24,9 @@ En Android, Tab mantiene el teclado entre campos de escritura y lo cierra al pas
 
 ## Qué problema resuelve
 
-La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades publicadas, abrir una ficha y actualizar la agenda. Solo los organizadores habilitados en Supabase pueden crear, editar, publicar o cancelar sus propias actividades y eliminar sus borradores. La inscripción, la espera y el control de asistencia quedan para hitos posteriores.
+La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades, inscribirse, retirarse y consultar sus turnos y ofertas. Solo los organizadores habilitados pueden crear, editar, publicar o cancelar sus actividades y eliminar sus borradores. Pueden participar en actividades ajenas, nunca en las propias. La asistencia corresponde a H03.
 
-## Ejecutar H01 en local
+## Ejecutar la aplicación en local
 
 Entorno comprobado: Windows, Node.js 24.19.0, npm 11.17.0, Docker Desktop con motor 29.10.1, Supabase CLI 3.7.0 incluida en el proyecto y un emulador Android 16 (36.1, x86_64). Usar Bash desde la raíz y abrir Docker Desktop antes de comenzar. En una copia nueva:
 
@@ -34,6 +40,10 @@ if [ ! -f .env.local ]; then npm run config:local; fi
 Supabase utiliza la [configuración local](supabase/config.jsonc) y las [migraciones](supabase/migrations/). La API usa el puerto 54321, PostgreSQL el 54322 y el buzón de pruebas [Mailpit](http://127.0.0.1:54324) el 54324. `config:local` crea `.env.local` con la URL y la clave publicable. No sobrescribe archivos ni copia claves administrativas. Consultar [.env.example](.env.example).
 
 **Aislamiento:** usar solo datos sintéticos en una red de confianza. Docker Desktop publicó esos tres puertos en todas las interfaces incluso con la opción de red indicada. Restringir las conexiones entrantes desde el host. No publicar `.env.local`, la salida de arranque de Supabase, códigos del correo ni sesiones.
+
+**Si ya existe una base H01:** conservar las cuentas y el volumen. No iniciar dos instancias sobre el mismo volumen ni usar `db reset`. Con la instancia local de la CLI en marcha, aplicar las migraciones pendientes con `npx supabase migration up --network-id agenda-h01-local` desde la raíz. La CLI 3.7.0 apunta a la base local por defecto. Comprobar que está aplicada la [migración de reservas](supabase/migrations/20261223000000_reservas.sql) antes de iniciar el móvil.
+
+**Correo de ofertas:** mantener `npm run correo` en otra terminal durante la demostración. Entrega a [Mailpit](http://127.0.0.1:54324), nunca a buzones externos. Para despachar solo los avisos listos y salir, usar `npm run correo -- --una-vez`. La asignación y el vencimiento funcionan en PostgreSQL aunque el proceso de correo esté detenido.
 
 ### Abrir la app
 
@@ -79,6 +89,13 @@ En la base de revisión ya están actualizadas. Para entrar con la segunda cuent
 
 Definir `AGENDA_DEMO_PASSWORD` en el entorno local con una contraseña de prueba de al menos ocho caracteres. No guardarla en el proyecto. Si las cuentas ya existen, el script requiere su contraseña y comprueba que sean de la demo. No restablece accesos. Para recuperar una cuenta, usar **Olvidé mi contraseña** con su correo actual y consultar el código en Mailpit.
 
+### Probar el último cupo
+
+1. Como titular, publicar una actividad con aforo 1 e inicio a más de 30 minutos. Como estudiante, elegir **Inscribirme** y abrir **Mi agenda**.
+2. En la cuenta del segundo organizador, abrir la misma ficha y elegir **Unirme a la lista de espera**. Verificar el primer lugar en la fila. Si otro usuario ganó el último cupo, la app pide consentimiento antes de entrar en espera.
+3. Desde la ficha de la estudiante, pulsar **Retirarme** y confirmar. En la otra cuenta, actualizar **Mi agenda** y comprobar la misma fecha límite en el buzón. Elegir **Aceptar cupo** o **Rechazar oferta**. Una oferta reserva el cupo durante una hora como máximo, sin sobrepasar el cierre.
+4. Actualizar después de un cambio de sala o de una cancelación. La actividad cancelada sale de **Explorar** y su motivo se conserva en el historial. Inscribirse, retirarse y responder requieren conexión y dejan de estar disponibles 30 minutos antes del inicio.
+
 ### Repetir las comprobaciones
 
 ```bash
@@ -90,10 +107,11 @@ npm run lint
 npm test
 npm run test:db
 npm run test:rest
+npm run test:reservas
 npm run build -- --max-workers 1
 ```
 
-Jest usa dobles en las pantallas. Las dos pruebas de servicio requieren Supabase local: pgTAP revierte la transacción y REST retira los registros de su propia ejecución. `npm run build` exporta JavaScript para Hermes a `dist/`. **No genera una APK.**
+Jest usa dobles en las pantallas. Ejecutar las pruebas de servicio en Supabase local aislado, sin ofertas ni turnos pendientes. Detener `npm run correo` antes de `test:reservas`: la prueba controla sus propios intentos de entrega y usa el buzón local. pgTAP revierte la transacción y los dos recorridos REST retiran sus cuentas y talleres sintéticos. `npm run build` exporta JavaScript para Hermes a `dist/`. **No genera una APK.**
 
 ### Compilar la APK de depuración en Windows
 
@@ -125,7 +143,7 @@ Para terminar, cerrar sesión, detener Metro con Ctrl+C y detener los servicios 
 
 ## Demostración prevista para el examen completo
 
-En H01 están disponibles el acceso, la gestión, la consulta y la actualización explícita. Los pasos de inscripción, ofertas y asistencia de este guion aún no están implementados.
+H01 y H02 cubren el acceso, la gestión, las inscripciones y las ofertas locales. El control de asistencia del paso 5 sigue pendiente.
 
 1. Un organizador inicia sesión, crea un taller y lo publica.
 2. Una estudiante consulta la ficha, se inscribe y ve el taller en su agenda.
@@ -184,11 +202,9 @@ Cuando vuelva la red, la app enviará el cambio con la versión que el organizad
 
 ### 3. Una estudiante se inscribe dos veces
 
-La [ficha compartida](src/app/eventos/%5Bid%5D.tsx) permite consultar el taller. La inscripción y su control de duplicados corresponden a H02.
+La estudiante abre la misma [ficha](src/app/eventos/%5Bid%5D.tsx) desde el catálogo o [Mi agenda](src/components/MyAgenda.tsx). Al pulsar **Inscribirme**, el [control de participación](src/components/Participation.tsx) desactiva el botón y espera la respuesta. El [cliente REST](src/data/reservations.ts) comprueba que la respuesta corresponda al taller. Si la conexión falla, **Reintentar** conserva el identificador de la solicitud.
 
-La estudiante abre el taller desde el catálogo o desde su agenda. [Expo Router](https://docs.expo.dev/router/introduction/) permite usar una sola ruta de detalle, por ejemplo `/eventos/[id]`, para ambas entradas. Al pulsar «Inscribirme», la ficha y la agenda compartirán el [estado de la inscripción](https://react.dev/learn/sharing-state-between-components). Mientras se procesa la solicitud, el botón indicará «Inscripción en curso». Ambas vistas mostrarán el mismo resultado al terminar.
-
-La primera petición podría completarse aunque se pierda la respuesta. Si la app reintenta, la [restricción de unicidad de PostgreSQL](https://www.postgresql.org/docs/current/ddl-constraints.html#DDL-CONSTRAINTS-UNIQUE-CONSTRAINTS) sobre `(evento_id, estudiante_id)`, con ambos campos obligatorios, impedirá crear una segunda fila. En el esquema propuesto se expresa como `UNIQUE (evento_id, estudiante_id)`. El cliente consultará la inscripción existente antes de informar el resultado. Así se cubren tanto el doble toque como el reintento de red.
+La [base](supabase/migrations/20261223000000_reservas.sql) conserva una sola inscripción por persona y evento. Un reintento no vuelve a ejecutar un retiro ni acepta una oferta diferente. Si dos personas piden el último cupo, el servicio respeta el orden y solo agrega a la segunda a la fila si dio su consentimiento. Véanse las [pruebas de pantalla](tests/screens.test.tsx), la [prueba simultánea](scripts/reservas.mjs) y los [resultados de H02](docs/03-PLAN-PRUEBAS.md#h02-reservas-y-espera).
 
 ### 4. Una cuenta de estudiante intenta publicar
 
@@ -202,7 +218,7 @@ El estudiante puede consultar el taller. Si intenta cambiar la sala mediante una
 
 El CRUD y el control de versión funcionan en H01. El [listado base](src/data/events.ts) todavía consulta todas las columnas en páginas de 20. La proyección y la mejora de rendimiento son una hipótesis para P13, no un resultado medido.
 
-La [API REST de Supabase](https://supabase.com/docs/guides/api) expone los recursos con PostgREST. El organizador puede crear un borrador con `POST`, consultarlo con `GET`, modificarlo con `PATCH` y eliminarlo con `DELETE`. Un taller publicado se cancela conservando su ficha. En H02 la cancelación deberá conservar también las inscripciones.
+La [API REST de Supabase](https://supabase.com/docs/guides/api) expone los recursos con PostgREST. El organizador puede crear un borrador con `POST`, consultarlo con `GET`, modificarlo con `PATCH` y eliminarlo con `DELETE`. La cancelación de un taller publicado conserva su ficha y sus inscripciones, sin ofrecer nuevos cupos.
 
 La agenda necesita título, hora y lugar. La descripción completa se consulta al abrir la ficha. Esta es la línea de petición propuesta para la primera página de actividades publicadas. Se omiten las cabeceras de sesión.
 
@@ -252,4 +268,4 @@ Usamos [Jest y React Native Testing Library](https://docs.expo.dev/develop/unit-
 
 ## Evidencias de entrega
 
-Las [evidencias de H01](docs/evidencias/h01/) corresponden solo a este examen y a Android local. No acreditan iOS ni un teléfono físico. La publicación del repositorio y el informe formal de seis páginas quedan fuera de esta revisión.
+Las evidencias de [H01](docs/evidencias/h01/) y [H02](docs/evidencias/h02/) corresponden a este examen. No acreditan iOS, un teléfono físico ni entrega de correo externo. El informe formal de seis páginas es independiente.

@@ -1,0 +1,96 @@
+9f8ec64 · H02 local sin commit · 23-12-2026 (Santiago)
+Supabase aislado · PostgreSQL 17.12 · PostgREST 16.8 · Mailpit 1.31.3
+supabase/tests/database/reservas.test.sql · pgTAP 1.3.3 · transacción revertida
+
+ok 1 - P15: sin sesión no se accede a inscripciones
+ok 2 - P15: sin sesión no se accede a cupos del catálogo
+ok 3 - P15: sin sesión no se accede a disponibilidad
+ok 4 - P15: sin sesión no se accede a reserva
+ok 5 - P15: sin sesión no se accede a retiro
+ok 6 - P15: sin sesión no se accede a respuesta
+ok 7 - P15: sin sesión no se accede a Mi agenda
+ok 8 - P15: una sesión sin perfil no inscribe
+ok 9 - P15: no se consulta el borrador ajeno
+ok 10 - P15: no se reserva un borrador ajeno
+ok 11 - P15: las ofertas no son públicas
+ok 12 - P15: la cola no es pública
+ok 13 - P15: el cliente no ejecuta la revisión global
+ok 14 - P15: el reloj interno no es una RPC de cliente
+ok 15 - P15: no se inscribe a otra persona
+ok 16 - P15: una ficha inventada no revela el aforo de un borrador oculto
+ok 17 - P02: Ana ocupa un cupo en cada taller
+ok 18 - P02: otra solicitud de Ana conserva la confirmación
+ok 19 - P02: la solicitud repetida no ocupa el segundo cupo
+ok 20 - P25: Bruno es organizador y ocupa el último cupo en eventos ajenos
+ok 21 - P25: el mismo organizador no ocupa un cupo propio ni entra a la fila
+ok 22 - P25: sin alta propia
+ok 23 - P25: no se reduce el aforo por debajo de las dos confirmaciones
+ok 24 - P19: agotado el último cupo se pide consentimiento
+ok 25 - P15/P19: sin consentimiento no hay fila ni agenda ajena
+ok 26 - P19: no se recicla la operación para cambiar el consentimiento
+ok 27 - P19: Carla toma el primer turno
+ok 28 - P15: aun sin filtro solo se leen las cinco inscripciones propias
+ok 29 - P15: RLS oculta a Ana y Bruno
+ok 30 - P15: no se fuerza la confirmación
+ok 31 - P15: no se altera la prioridad
+ok 32 - P15: no se borra la historia
+ok 33 - P19: Diego entra segundo aunque el reloj no cambió
+ok 34 - P19: Elena entra tercera
+ok 35 - P25: Felipe queda cuarto
+ok 36 - P19: al retirarse Bruno el cupo queda reservado, no libre
+ok 37 - P19: repetir el retiro no libera otro cupo
+ok 38 - P20: las cinco ofertas se emiten a las 16:10 y duran una hora como máximo
+ok 39 - P24: cada primera oferta deja un aviso pendiente sin intentos
+ok 40 - P19: la oferta ajena no cuenta en la fila ni se revela al siguiente turno
+ok 41 - P19: conocer el identificador no permite aceptar por Carla
+ok 42 - P19: el catálogo descuenta también la oferta de otra cuenta
+ok 43 - P19: una tercera cuenta no se salta la fila
+ok 44 - P19: el reintento devuelve el resultado original y el estado actual, sin confirmar
+ok 45 - P19: una oferta no se abandona con retiro, requiere una respuesta explícita
+ok 46 - P15/P24: Mi agenda muestra la oferta personal y su plazo sin datos de la fila ni de correo
+ok 47 - P15: ser titular no revela las inscripciones de otras personas
+ok 48 - P25: no se recorta un cupo reservado por una oferta vigente
+ok 49 - P25: el rechazo mantiene aforo y ocupación
+ok 50 - P25: los dos nuevos cupos son de Diego y Elena; Felipe sigue esperando
+ok 51 - P25: adelantar el taller acorta las mismas tres ofertas al nuevo cierre
+ok 52 - P25: retrasar la hora mueve el cierre pero no prolonga ni sustituye la oferta
+ok 53 - P25: la cancelación conserva las seis filas, incluida la retirada de Bruno
+ok 54 - P25: cancelar invalida las tres ofertas, no alarga plazos ni promueve a Felipe
+ok 55 - P25: una oferta guardada no permite aceptar tras cancelar
+ok 56 - P02: no se reabre la reserva cancelada
+ok 57 - P25: la inscrita conserva el motivo y el nombre del titular
+ok 58 - P25: la persona que esperaba también ve la cancelación en Mi agenda
+ok 59 - P15: el motivo no se expone a terceros
+ok 60 - P20: Carla rechaza a tiempo
+ok 61 - P20: Carla vuelve detrás de Elena porque Diego ya tiene oferta
+ok 62 - P19: Elena abandona la espera
+ok 63 - P19: al reingresar Elena queda detrás de Carla
+ok 64 - P19: el retiro anterior no quita el turno nuevo
+ok 65 - P19: tampoco recupera prioridad quien antes tuvo una confirmación
+ok 66 - P20: Diego recibió la oferta tras el rechazo y la declina
+ok 67 - P20: el enlace viejo no acepta la nueva oferta de la misma persona
+ok 68 - P20: repetir el rechazo original no declina la segunda oferta
+ok 69 - P02: varios turnos y ofertas mantienen una sola inscripción personal
+ok 70 - P20: a las 17:09:59 la aceptación aún es válida
+ok 71 - P19: reintento de la aceptación
+ok 72 - P19: pulsar otra vez tampoco duplica el cupo
+ok 73 - P19: solo Ana y Carla están confirmadas y Diego conserva el turno
+ok 74 - P20: a las 17:10 exactas no acepta aunque el cron no pasó
+ok 75 - P20: vencida la oferta, Carla vuelve detrás de Elena
+ok 76 - P20: la respuesta tardía mueve el cupo a Diego solo hasta el cierre
+ok 77 - P20: el otro taller aún no ha recibido consultas al vencer
+ok 78 - P20: la revisión sin cliente vence la oferta de Carla
+ok 79 - P20: dos revisiones sin sesión producen una oferta para Diego, limitada a veinte minutos
+ok 80 - P20: consultar disponibilidad también vence la segunda oferta de Carla y atiende a Elena
+ok 81 - P21: todavía se acepta un segundo antes del cierre
+ok 82 - P21: a las 17:29:59 aún se admite el alta
+ok 83 - P21: Bruno ocupa el segundo cupo antes del cierre
+ok 84 - P21: a las 17:29:59 se admite el retiro
+ok 85 - P21: a las 17:30 ni un cupo libre ni la hora del cliente permiten inscribirse
+ok 86 - P21: a las 17:30 no se puede retirar la confirmación
+ok 87 - P21: a las 17:30 la última oferta ya no se acepta
+ok 88 - P21: sin abrir la app, el cierre extingue la oferta y la espera, conservando la confirmación
+ok 89 - P21: las dos ofertas vencieron y al cierre no se emite una tercera para Elena
+ok 90 - P21: no sobrevive ninguna oferta pendiente de los talleres
+ok 91 - P24: cada oferta tiene un solo aviso, incluso tras reingresos, reintentos y revisiones
+1..91

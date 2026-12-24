@@ -1,8 +1,8 @@
-# 06 · Contrato propuesto de la API REST
+# 06 · Contrato de la API REST
 
 **Decisión confirmada** · El proyecto usará Supabase Auth, PostgreSQL y la API REST de Supabase. La interfaz móvil se desarrollará con React Native, Expo y TypeScript. El registro comienza como estudiante. La habilitación de organizadores se administra directamente en Supabase, sin panel administrativo en el cliente. Los nombres de tablas y las demás reglas detalladas se presentan como propuesta.
 
-**Estado H01.** La [migración](../supabase/migrations/20261221000000_acceso_y_eventos.sql) y las [pruebas REST](evidencias/h01/rest.txt) acreditan perfiles, permisos y CRUD de eventos. Las operaciones sobre inscripciones, ofertas y asistencia son diseño para hitos posteriores, no endpoints disponibles.
+**Estado H02.** La [migración de H01](../supabase/migrations/20261221000000_acceso_y_eventos.sql) y sus [pruebas REST](evidencias/h01/rest.txt) acreditan perfiles, permisos y CRUD. La [migración de H02](../supabase/migrations/20261223000000_reservas.sql) incorpora inscripciones, fila y ofertas. Véanse las [llamadas reales](evidencias/h02/rest.txt) y el [cliente móvil](../src/data/reservations.ts). Las tres operaciones de QR, lista y asistencia se proponen para H03 y no están disponibles.
 
 ## Recorrido de una operación
 
@@ -38,7 +38,7 @@ Rutas relativas a `/rest/v1`. Los identificadores entre llaves representan valor
 | Caso | Método y ruta | Respuesta que debe comprobarse |
 |---|---|---|
 | Crear | `POST /eventos` | Un borrador nuevo que pertenece al organizador autenticado. Rechazar intentos de suplantar al propietario. |
-| Listar | `GET /eventos?select=id,titulo,inicio,lugar,estado&estado=eq.publicado&order=inicio.asc,id.asc&limit=20` | Página ordenada de eventos publicados. Verificar los límites y el filtrado por fecha al cerrar el diseño. |
+| Listar | `GET /eventos?select=*,cupos_libres&estado=eq.publicado&fin=gt.now&order=inicio.asc,id.asc&limit=20` | Actividades publicadas sin finalizar. Antes del cierre, el cálculo descuenta confirmadas, ofertas vigentes y turnos con derecho preferente. |
 | Consultar | `GET /eventos?id=eq.{id}` | Cero o una fila visible según los permisos y la existencia del evento. |
 | Publicar o editar | `PATCH /eventos?id=eq.{id}&version=eq.{version}` | Un cambio autorizado. La base incrementa la versión. Una edición antigua no sobrescribe la más reciente. |
 | Cancelar | `PATCH /eventos?id=eq.{id}&version=eq.{version}` | Cambio de estado autorizado. El evento cancelado queda visible para las personas afectadas y no admite altas nuevas. |
@@ -48,13 +48,13 @@ El filtro de la petición es una ayuda para seleccionar filas. La base debe apli
 
 ## Inscripciones y asistencia desde la API REST
 
-El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Para los cambios que afectan a varias filas se proponen [funciones transaccionales llamadas mediante PostgREST](https://docs.postgrest.org/en/stable/references/api/functions.html). Los nombres son una guía de implementación. La sesión identifica al actor. El cliente no elige quién obtiene el siguiente cupo, un turno, una hora de vencimiento ni un estado final.
+El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Las reservas utilizan [funciones transaccionales llamadas mediante PostgREST](https://docs.postgrest.org/en/stable/references/api/functions.html). La sesión identifica al actor. El cliente no elige quién obtiene el siguiente cupo, un turno, una hora de vencimiento ni un estado final.
 
 | Operación | Ruta relativa a `/rest/v1` | Regla de aceptación |
 |---|---|---|
 | Consultar cupos | `POST /rpc/disponibilidad_evento` | Devuelve aforo, cupos libres y estado personal. El usuario ve su posición y su propia oferta, sin datos de otros inscritos |
 | Solicitar un cupo | `POST /rpc/inscribirme` | Recibe evento, consentimiento para entrar en espera e identificador de operación. Confirma una reserva, asigna turno o informa que se requiere consentimiento |
-| Consultar agenda | `GET /inscripciones?estudiante_id=eq.{uid}` | Lectura de las filas propias y sus actividades, con estado efectivo de las ofertas. El filtro no sustituye las políticas de acceso |
+| Consultar agenda | `POST /rpc/mi_agenda` | Cuerpo `{}`. Devuelve pares `evento` y `reserva` de la sesión, revisando los vencimientos. `GET /inscripciones` solo permite leer las filas propias y no adelanta la fila |
 | Retirarse o salir de espera | `POST /rpc/retirar_inscripcion` | Solo titular, antes del cierre. Liberar el cupo si lo tenía, invalidar el QR y atender a la fila |
 | Aceptar o rechazar | `POST /rpc/responder_oferta` | Cuenta destinataria, identificador de la oferta exacta, respuesta e identificador de operación. Rechazar una oferta antigua o fuera de plazo |
 | Ver QR propio | `POST /rpc/credencial_inscripcion` | Emitir o recuperar la referencia de la inscripción personal confirmada en una actividad vigente |
@@ -62,6 +62,10 @@ El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Para los ca
 | Registrar presencia | `POST /rpc/marcar_asistencia` | Recibe evento, método, referencia QR o inscripción seleccionada y operación. Misma validación de identidad y horario para ambos métodos |
 
 ### Datos y transacciones
+
+En H02 la consulta de una ficha recibe `p_evento` (UUID). Toda acción añade `p_operacion` (UUID estable por intento lógico). `inscribirme` recibe además `p_espera` (booleano explícito). Para salir de una confirmación o espera, `retirar_inscripcion` solo necesita los dos UUID. `responder_oferta` requiere también `p_oferta` y `p_aceptar`. Cambiar la solicitud reutilizando su identificador produce `22023`.
+
+La respuesta contiene `evento_id`, `aforo`, `libres`, `estado`, `posicion`, `oferta_id`, `vence`, `ahora`, `cierre` y `resultado`. Únicamente la persona en espera recibe posición; solo la destinataria ve el identificador de su oferta vigente y su plazo. Un reintento devuelve el resultado original y el **estado actual**. Por ejemplo, `sin_cupos` no inscribe en la fila. El consentimiento posterior corresponde a otra operación. Los rechazos de negocio pueden llegar con HTTP 200: comprobar el estado y el resultado, no solo el código HTTP.
 
 - Añadir a `inscripciones` un estado, un turno estable para cada entrada en espera y la fecha del último cambio. Mantener una fila por combinación de evento y usuario. Una nueva solicitud posterior al retiro genera un turno nuevo y deja inválidas las referencias de la inscripción anterior.
 - Mantener `ofertas` con identidad propia, inscripción, fecha de emisión, fecha límite y resultado. Una única oferta activa por inscripción. Reservar capacidad mientras esté vigente. Conservar el resultado de las ofertas antiguas para impedir que una acción atrasada acepte una oferta posterior.
@@ -75,9 +79,9 @@ El CRUD de `eventos` se mantiene mediante POST, GET, PATCH y DELETE. Para los ca
 
 **Acuerdo funcional.** La app muestra la oferta al consultar la agenda y el servidor envía un correo. El plazo empieza al crear la oferta, independientemente de cuándo se lea el mensaje. El correo informa y la app autenticada concede el cupo.
 
-**Propuesta técnica para H02.** Una tarea de [Supabase Cron](https://supabase.com/docs/guides/cron) revisa los vencimientos cada minuto y asigna los cupos, incluso si nadie tiene la aplicación abierta. Las operaciones de reserva y consulta de disponibilidad deben comprobar también los vencimientos. El intervalo de la tarea nunca amplía el plazo válido. Probar la función de revisión directamente con datos de prueba antes de conectar el programador.
+**H02 local.** [Supabase Cron](https://supabase.com/docs/guides/cron) ejecuta `private.revisar_ofertas()` cada minuto. La [promoción sin clientes](evidencias/h02/cron.txt) se probó con el programador activo. Las acciones y consultas de disponibilidad y agenda revisan los plazos aunque no haya pasado la tarea. La hora límite no se amplía.
 
-En la misma transacción que genera una oferta, crear un aviso en una cola privada con clave única por oferta y canal. Una [Edge Function programada](https://supabase.com/docs/guides/functions/schedule-functions) recoge mensajes después de la confirmación. Antes de enviar, comprueba que la oferta sigue vigente. Registra intentos y resultado, aplica reintentos acotados con la misma clave de idempotencia y descarta el aviso pendiente si la oferta caduca o se cancela. Si el proveedor ya aceptó el correo, el estado vigente de la app sigue siendo la referencia.
+Al emitir una oferta, la misma transacción crea un aviso privado único. El [proceso de correo local](../scripts/correo.mjs) reclama mensajes listos, comprueba que sigan vigentes y entrega a la [API de Mailpit](https://mailpit.axllent.org/docs/api-v1/) fuera de la transacción. Hay hasta tres intentos separados por 30 segundos. Si se pierde el acuse, [busca la etiqueta de la oferta](https://mailpit.axllent.org/docs/usage/search-filters/) antes de reenviar. El resultado vigente de la app prevalece sobre cualquier mensaje recibido. No se instaló una Edge Function ni se habilitó envío externo.
 
 - Entorno local. Usar un adaptador que entregue el mensaje a un buzón de pruebas, por ejemplo [Mailpit del entorno local de Supabase](https://supabase.com/docs/guides/local-development/cli/getting-started). Verificar destinatario sintético, fecha límite, contenido y ausencia de duplicados. Probar una falla del adaptador. No enviar a terceros para demostrar el flujo.
 - Entorno real. Una opción es [Resend desde una Edge Function](https://supabase.com/docs/guides/functions/examples/send-emails) con remitente autorizado y [claves de idempotencia](https://resend.com/docs/dashboard/emails/idempotency-keys). Verificar disponibilidad del proveedor, credenciales, dominio y costos antes de habilitar el envío externo. Mantener secretos del proveedor únicamente en el servidor. Identificar por separado cola creada, mensaje aceptado y recepción demostrada.

@@ -1,0 +1,24 @@
+9f8ec64 · H02 local sin commit · 23-12-2026 (Santiago)
+Supabase aislado · PostgreSQL 17.12 · PostgREST 16.8 · Mailpit 1.31.3
+pg_cron 1.6.4 · agenda-revisar-ofertas · cada minuto
+Sin sesiones. Reloj de PostgreSQL; solo se adelantó el vencimiento de la primera oferta sintética.
+Filas por turno: inscripción | oferta | aviso | intentos | emisión (Santiago).
+
+Al retirarse el primer inscrito:
+retirada|-|-||
+oferta|pendiente|pendiente|0|21:18:06
+espera|-|-||
+
+Prueba de vencimiento a las 21:18:07. Resultado de cron.job_run_details (estado | inicio | respuesta):
+succeeded|21:19:00|1 row
+
+Antes de conectar el correo:
+retirada|-|-||
+vencida|vencida|descartado|0|20:19:07
+oferta|pendiente|pendiente|0|21:19:00
+
+Después de npm run correo -- --una-vez:
+retirada|-|-||
+vencida|vencida|descartado|0|20:19:07
+oferta|pendiente|enviado|1|21:19:00
+Mailpit: un solo mensaje para la siguiente persona.

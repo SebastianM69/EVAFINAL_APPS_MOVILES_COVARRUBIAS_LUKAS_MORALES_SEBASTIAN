@@ -2,6 +2,41 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
+## H02 Reservas y espera
+
+**23-12-2026, Santiago · H02 local sobre `9f8ec64`, versión 0.1.0.** Windows, Node.js 24.19.0, Docker 29.10.1 y Supabase local con PostgreSQL 17.12, PostgREST 16.8 y Mailpit 1.31.3. Se aplicaron ambas migraciones a una base en memoria, sin montar el volumen de revisión. Solo datos sintéticos y conexiones locales. Los extractos REST emplean UTC.
+
+### Pruebas de servicio
+
+| Caso y alcance | Comprobación | Evidencia |
+|---|---|---|
+| P02, P15 y P18 · Aprobados para reservas | Dos sesiones solicitaron simultáneamente un cupo con consentimiento: una confirmada y otra en espera. Repetir la ganadora conservó una fila. Se rechazaron el acceso anónimo, la inscripción por otra persona y la escritura directa. Cada sesión leyó solo su propia inscripción. | [Peticiones y conteos](evidencias/h02/rest.txt) · [Prueba ejecutable](../scripts/reservas.mjs) |
+| P19 y P20 · Aprobados sin QR | El primer turno recibió la reserva. Otra cuenta no pudo aceptarla ni saltarse la fila. Repetir aceptación o retiro no duplicó efectos. Una oferta de las 16:10 admitió la respuesta a las 17:09:59; en otro taller se rechazó a las 17:10 exactas. Diego obtuvo el turno hasta las 17:30. Una oferta antigua no aceptó una nueva. | [Reloj de prueba y casos SQL](../supabase/tests/database/reservas.test.sql) · [91 comprobaciones](evidencias/h02/pgtap.txt) |
+| P21 · Aprobado para el cierre de reservas | Taller a las 18:00. A las 17:29:59 se admitieron inscripción, retiro y aceptación. A las 17:30 se rechazaron las tres. El cierre terminó las ofertas y la espera sin quitar confirmaciones. No se evaluó el control de asistencia. | [Resultados P21](evidencias/h02/pgtap.txt) |
+| P24 · Aprobado en local | Se simuló fallo antes del envío y pérdida del acuse después de la entrega. Dos intentos simultáneos no duplicaron la entrega. Hubo un mensaje por destinatario, con sala y plazo, y ninguno para la oferta vencida o cancelada antes del despacho. Leer no confirmó. | [Resultados REST](evidencias/h02/rest.txt) · [Correo recibido](evidencias/h02/correo.png) |
+| P20 y P24 · Aprobados sin cliente | Con cero sesiones y una oferta sintética cuyo plazo se adelantó a las 21:18:07, la ejecución real de las 21:19:00 descartó el aviso y ofreció el cupo al siguiente turno. El proceso local entregó el nuevo mensaje una vez. | [Cron y estados de la cola](evidencias/h02/cron.txt) |
+| P25 · Aprobado para reservas | Se rechazó reducir el aforo por debajo de las confirmaciones y ofertas. Dos nuevos cupos atendieron los dos primeros turnos. Adelantar el inicio acortó el plazo; retrasarlo no lo amplió. La cancelación invalidó las ofertas sin promover a nadie. | [Resultados P25](evidencias/h02/pgtap.txt) |
+
+### Recorrido en Android
+
+Emulador Android 16, API 36.1, 900 × 2000 px, 400 dpi. APK de depuración 0.1.0 con el JavaScript de H02 servido por Metro; no se generó otra APK. Dos talleres de un cupo publicados por REST con la sesión habilitada.
+
+- **P02 y P15.** Se comprobó la [agenda vacía](evidencias/h02/interfaz/vacia.png), el [último cupo](evidencias/h02/interfaz/explorar.png), la [ficha](evidencias/h02/interfaz/ficha.png), la [confirmación](evidencias/h02/interfaz/confirmada.png) y [Mi agenda](evidencias/h02/interfaz/mi-agenda.png). Al [confirmar el retiro](evidencias/h02/interfaz/retiro.png), el segundo organizador recibió el turno en una actividad ajena. Al [titular](evidencias/h02/interfaz/titular.png) no se le ofreció inscribirse.
+- **P18 · Expo Go 58.0.7.** En «Taller de podcast» había [un cupo al abrir](evidencias/h02/interfaz/antes-ultimo.png). Otra sesión lo tomó. Al pulsar Inscribirme apareció la [opción de esperar](evidencias/h02/interfaz/consentimiento.png); PostgreSQL aún tenía una sola fila. Solo al elegir la opción se asignó el [primer turno](evidencias/h02/interfaz/lista.png).
+- **P19 y P24.** La estudiante volvió a la [fila](evidencias/h02/interfaz/fila-135.png) y vio [su posición](evidencias/h02/interfaz/turno-135.png). Mientras la app estaba en segundo plano se liberó el cupo. Al [volver](evidencias/h02/interfaz/primer-plano-135.png), la app indicó el mismo límite que el [correo de Mailpit](evidencias/h02/correo.png): 22:12:54 del 23 de diciembre. Volver sin cambios conservó la oferta. [Confirmar el rechazo](evidencias/h02/interfaz/rechazar-135.png) la trasladó al [historial](evidencias/h02/interfaz/rechazo-135.png). Se probó salir de la fila y volver a entrar.
+- **P20.** Para probar la actualización automática se acortó a 11 segundos una oferta en la base aislada, antes de consultarla. Pasó de [pendiente](evidencias/h02/interfaz/antes-vencer-135.png) a [vencida](evidencias/h02/interfaz/vencida-135.png) sin pulsar Actualizar. La hora completa y la frontera exacta se probaron por separado con pgTAP.
+- **P10 y P25.** Tras aceptar otra oferta, Actualizar reflejó [B-305](evidencias/h02/interfaz/nueva-sala.png). La cancelación con una confirmación y una espera conservó las dos filas como canceladas y retiró el taller de Explorar. Se consultó el [motivo](evidencias/h02/interfaz/motivo.png) desde la ficha y el [historial](evidencias/h02/interfaz/historial.png).
+
+### Accesibilidad y regresión
+
+**P07 parcial y P17 Android.** Se verificó el [aviso al entrar](evidencias/h02/interfaz/entrada-oferta.png), la [oferta prioritaria](evidencias/h02/interfaz/oferta.png) y el recorrido Actualizar → ficha → [Aceptar cupo al 135 %](evidencias/h02/interfaz/tab-135.png) → Rechazar oferta. La actualización por segundo impedía que UI Automator estabilizara la pantalla (`could not get idle state`). El contador pasa a minutos y conserva la fecha límite con segundos. Tras el ajuste, se leyó el árbol y se operaron ambos controles. Con TalkBack 16.0.0.777931756 el [foco llegó a Aceptar cupo](evidencias/h02/interfaz/tb-accion.png); Enter confirmó y PostgreSQL mostró una sola confirmación. Tab y Enter se enviaron por ADB. Sin prueba de teclado físico ni de locución en español.
+
+Contraste calculado en sRGB: tiempo restante sobre blanco 6,68:1; texto principal sobre blanco 14,71:1; botón azul con texto blanco 7,51:1; aviso de error sobre fondo claro 6,49:1. Muestra de estados, no certificación de accesibilidad.
+
+**Regresión.** `npm run typecheck` y `npm run lint` sin errores. [Modelo](../tests/model.test.ts) y [pantallas](../tests/screens.test.tsx): 39/39 con Jest. pgTAP 1.3.3 ejecutado con `psql`: H01 100/100 y H02 91/91. `npm run test:rest` y `npm run test:reservas` aprobados. El adaptador de Mailpit se comprobó con `npm run correo -- --una-vez`. Sin entrega externa, red desconectada real, iOS ni dispositivo físico. QR y asistencia corresponden a H03; P09 y P13 siguen pendientes.
+
+## Evidencia anterior de H01
+
 ## Aforo y accesibilidad en Android
 
 **23 de diciembre de 2026 · H01 sobre `34ef710` · P01 aprobado para el editor y P07 parcial.** Android 16 (API 36.1), emulador de 900 × 2000 px a 400 dpi, APK de depuración con Metro y Supabase local aislado. Se usaron cuentas sintéticas y una base en memoria, sin montar el volumen de la demostración.

@@ -2,17 +2,20 @@ import { useCallback, useState } from 'react';
 import { Image, Keyboard, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
+import { MyAgenda } from '@/components/MyAgenda';
+import { freePlaces, useDeadline, useReturnToApp } from '@/components/Participation';
 import { Types } from '@/components/Types';
 import { Button, colors, Field, Heading, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
 import { listEvents, readAccount } from '@/data/events';
+import { myAgenda } from '@/data/reservations';
 import { signOut, useUserId } from '@/data/session';
-import { type Fields } from '@/events/model';
+import { closeMargin, type Fields } from '@/events/model';
 import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
 
 export default function Agenda() {
   const id = useUserId();
-  const [mine, setMine] = useState(false);
+  const [section, setSection] = useState('Explorar');
   const [filters, setFilters] = useState<'closed' | 'editing' | 'submitted'>('closed');
   const expanded = filters !== 'closed';
   const [text, setText] = useState('');
@@ -21,7 +24,29 @@ export default function Agenda() {
   const [page, setPage] = useState(0);
   const profile = useQuery(useCallback(() => readAccount(id), [id]));
   const account = profile.data;
-  const own = !!account?.organizador && mine;
+  const own = !!account?.organizador && section === 'Mis eventos';
+  const personal = section === 'Mi agenda';
+  const agenda = useQuery(myAgenda);
+  useReturnToApp(agenda.reload);
+  let offers = 0, offerTitle = '', next = Infinity;
+  for (const { evento, reserva } of agenda.data ?? []) {
+    if (reserva.vence) {
+      offers++;
+      offerTitle = evento.titulo;
+      next = Math.min(next, Date.parse(reserva.vence) - Date.parse(reserva.ahora));
+    } else if (personal && reserva.estado === 'espera') {
+      next = Math.min(next, Date.parse(reserva.cierre) - Date.parse(reserva.ahora));
+    } else if (personal && reserva.estado === 'confirmada' && evento.inicio && evento.fin) {
+      const now = Date.parse(reserva.ahora);
+      const start = Date.parse(evento.inicio), end = Date.parse(evento.fin);
+      if (end > now) next = Math.min(next, (start > now ? start : end) - now);
+    }
+  }
+  useDeadline(next, agenda.reload);
+  function refresh() {
+    profile.reload();
+    agenda.reload();
+  }
   const out = useSubmit();
   function clear() {
     setText(''); setTitle(''); setType(null); setPage(0);
@@ -45,22 +70,30 @@ export default function Agenda() {
     {!!out.error && <Message>{explain(out.error)}</Message>}
     <Request {...profile}>
       {account && <>
-        {account.organizador && <View style={styles.switcher}>
-          <View style={styles.tab}>
-            <Button selected={!own} label="Explorar" tone={own ? 'secondary' : 'primary'} onPress={() => { clear(); setMine(false); }} />
-          </View>
-          <View style={styles.tab}>
-            <Button selected={own} label="Mis eventos" tone={own ? 'primary' : 'secondary'} onPress={() => { clear(); setMine(true); }} />
-          </View>
-        </View>}
+        <View style={styles.switcher}>
+          {['Explorar', 'Mi agenda', ...(account.organizador ? ['Mis eventos'] : [])].map(label => {
+            const selected = label === (personal || own ? section : 'Explorar');
+            return <Button key={label} label={label} style={styles.tab} selected={selected}
+              tone={selected ? 'primary' : 'secondary'} onPress={() => {
+                clear(); setFilters('closed'); setSection(label);
+                if (label === 'Mi agenda') agenda.reload();
+              }} />;
+          })}
+        </View>
+        {!personal && offers > 0 && <Button takeFocus tone="secondary"
+          label={offers === 1 ? `Ver oferta: ${offerTitle}` : `Ver ${offers} ofertas de cupo`}
+          onPress={() => { setSection('Mi agenda'); agenda.reload(); }} />}
         <View style={styles.section}>
-          <Heading>{own ? 'Mis eventos' : 'Agenda del campus'}</Heading>
+          <Heading>{personal ? 'Mi agenda' : own ? 'Mis eventos' : 'Agenda del campus'}</Heading>
           <View style={s.between}>
-            <Button icon="buscar" label={expanded ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain"
-              takeFocus={!expanded} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />
-            <Button icon="actualizar" label="Actualizar" onPress={profile.reload} tone="plain" />
+            {!personal && <Button icon="buscar" label={expanded ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain"
+              takeFocus={!expanded && !offers} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />}
+            <Button icon="actualizar" label="Actualizar" takeFocus={personal} onPress={refresh} tone="plain" />
           </View>
         </View>
+        {personal ? <Request {...agenda}>
+          {agenda.data && <MyAgenda items={agenda.data} reload={agenda.reload} />}
+        </Request> : <>
         {expanded && <View style={s.group}>
           <Field label="Buscar por título" value={text} onChangeText={setText} returnKeyType="search"
             onFocus={() => setFilters('editing')} onSubmitEditing={search} />
@@ -70,6 +103,7 @@ export default function Agenda() {
         </View>}
         {(!!title || !!type) && <Button label="Quitar filtros" onPress={clear} tone="secondary" />}
         <Results owner={own ? id : null} title={title} type={type} page={page} setPage={setPage} />
+        </>}
       </>}
     </Request>
   </Page>;
@@ -99,6 +133,9 @@ function Results({ owner, title, type, page, setPage }: {
           <Text style={s.muted}>{page ? 'Vuelve a la página anterior.' : 'Prueba con otro título o quita los filtros.'}</Text>
         </View>}
         {query.data.items.map(item => <ActivityCard key={item.id} item={item} now={now}
+          note={item.estado === 'publicado' && item.inicio && item.cupos_libres !== null
+            ? now >= Date.parse(item.inicio) - closeMargin ? 'Inscripciones cerradas' : freePlaces(item.cupos_libres)
+            : undefined}
           onPress={() => router.push({ pathname: '/eventos/[id]', params: { id: item.id } })} />)}
         {(page > 0 || query.data.more) && <View style={s.between}>
           {page > 0 && <Button label="Anterior" tone="secondary" onPress={() => setPage(page - 1)} />}
@@ -114,8 +151,8 @@ const styles = StyleSheet.create({
   logo: { width: 44, height: 44 },
   identity: { flexShrink: 1, gap: 2 },
   name: { fontSize: 18 },
-  switcher: { flexDirection: 'row', backgroundColor: colors.tint, borderRadius: 18, padding: 4, gap: 4 },
-  tab: { flex: 1 },
+  switcher: { flexDirection: 'row', flexWrap: 'wrap', backgroundColor: colors.tint, borderRadius: 18, padding: 4, gap: 4 },
+  tab: { flexGrow: 1, flexBasis: 94, paddingHorizontal: 4 },
   section: { gap: 4, marginTop: 4 },
   empty: { alignItems: 'center', gap: 10, paddingTop: 14, paddingBottom: 4 },
   illustration: { width: '64%', height: 'auto', maxWidth: 218, aspectRatio: 210 / 138, resizeMode: 'contain', marginBottom: 10 },

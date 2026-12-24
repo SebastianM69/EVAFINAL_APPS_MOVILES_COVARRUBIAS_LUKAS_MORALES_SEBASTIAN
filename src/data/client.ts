@@ -34,7 +34,12 @@ export function explain(error: unknown) {
       case 'weak_password': return 'Elige una contraseña más segura.';
       case 'email_address_invalid': return 'Revisa el correo electrónico.';
       case '42501': return 'No tienes permiso para esta operación. Actualiza la agenda.';
-      case '23514': case 'P0001': return 'Revisa los datos, el plazo de edición y el estado de la actividad.';
+      case '23514': case 'P0001':
+        if ('details' in error && error.details === 'aforo_ocupado') {
+          return 'El aforo no puede ser menor que la suma de inscripciones confirmadas y ofertas vigentes.';
+        }
+        return 'Revisa los datos, el plazo de edición y el estado de la actividad.';
+      case '22023': return 'La solicitud no coincide con la operación anterior. Actualiza la ficha.';
       case 'PGRST301': case 'PGRST303': return 'Sesión vencida. Cierra sesión y vuelve a entrar.';
     }
   }

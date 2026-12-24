@@ -86,7 +86,7 @@ Para un evento con hora, almacenar instante y zona horaria. Para uno de día com
 | Información y difusión | Elegir proveedores que cubran las ubicaciones y eventos del producto. Evaluar la [hoja de compartir](https://reactnative.dev/docs/share) con un destino social real. | Datos externos útiles, respuestas inválidas controladas, opciones de privacidad y cancelación. |
 | Accesibilidad | [API de React Native](https://reactnative.dev/docs/accessibility) y criterios WCAG aplicables con la [guía WCAG2ICT](https://www.w3.org/TR/wcag2ict/) | Recorridos con teclado, TalkBack y VoiceOver. Informar la cobertura exacta de cada auditoría. |
 
-Comprobar disponibilidad de dispositivos y permisos, alcance de las cuentas de prueba y costos antes de integrar otros servicios. El correo de ofertas se implementará en H02 con pruebas locales. El primer recorrido comprobará autenticación, las cuatro operaciones sobre eventos y el rechazo de una acción sin permiso. Las pruebas de calendario se programarán después.
+Comprobar disponibilidad de dispositivos y permisos, alcance de las cuentas de prueba y costos antes de integrar otros servicios. H01 acreditó autenticación, las cuatro operaciones sobre eventos y el rechazo de una acción sin permiso. En H02, PostgreSQL resuelve los turnos, Supabase Cron revisa los vencimientos y un [proceso local](../scripts/correo.mjs) entrega los avisos a Mailpit sin mantener bloqueada la actividad. Véanse las [pruebas de reserva y espera](03-PLAN-PRUEBAS.md#h02-reservas-y-espera). No se configuró un proveedor externo. Las pruebas de calendario se programarán después.
 
 ### Fuentes para validar la implementación
 

@@ -2,6 +2,7 @@ import { useCallback, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Summary } from '@/components/ActivityCard';
+import { EventPlaces, useReturnToApp } from '@/components/Participation';
 import { Button, colors, Field, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
 import { getEvent, readAccount, removeDraft, updateEvent, type Detail } from '@/data/events';
@@ -14,6 +15,7 @@ export default function DetailRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const query = useQuery(useCallback(() => Promise.all([getEvent(id), readAccount(uid)]), [id, uid]));
+  useReturnToApp(query.reload);
   return <Page>
     <Button label="Volver a la agenda" tone="plain" onPress={() => router.dismissTo('/')} />
     <Request {...query}>
@@ -46,7 +48,9 @@ export function EventDetail({ item, account, reload }: { item: Detail; account: 
     <Text style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]} accessibilityLiveRegion="polite">
       {item.estado === 'publicado' ? 'Publicado · ' : ''}{status(item, now)}
     </Text>
-    <Summary item={item} />
+    <Summary item={item}>
+      {item.estado === 'publicado' ? <EventPlaces id={item.id} owner={item.organizador_id === account.id} refresh={reload} /> : null}
+    </Summary>
     {item.motivo_cancelacion && <View style={s.panel}>
       <Text style={s.label}>Motivo de cancelación</Text><Text style={s.body}>{item.motivo_cancelacion}</Text>
     </View>}

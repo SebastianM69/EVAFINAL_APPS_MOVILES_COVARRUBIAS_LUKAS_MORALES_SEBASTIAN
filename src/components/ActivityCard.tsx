@@ -1,11 +1,11 @@
-import { useState } from 'react';
+import { useState, type ReactNode } from 'react';
 import { Pressable, StyleSheet, Text, View, useWindowDimensions } from 'react-native';
 import { formatTime, status, types, type Activity, type Fields } from '@/events/model';
 import { colors, display, s } from './ui';
 
 const month = new Intl.DateTimeFormat('es-CL', { timeZone: 'America/Santiago', month: 'short' });
 
-export function ActivityCard({ item, onPress, now }: { item: Activity; onPress: () => void; now: number }) {
+export function ActivityCard({ item, onPress, now, note }: { item: Activity; onPress: () => void; now: number; note?: string }) {
   const [focused, setFocused] = useState(false);
   const { fontScale } = useWindowDimensions();
   const start = formatTime(item.inicio);
@@ -13,7 +13,7 @@ export function ActivityCard({ item, onPress, now }: { item: Activity; onPress: 
   const location = [item.sede, item.lugar].filter(Boolean).join(' · ') || 'Lugar por definir';
   const type = item.tipo ? types[item.tipo] : 'Actividad';
   return <Pressable accessibilityRole="button" onPress={onPress}
-    accessibilityLabel={[item.titulo, type, state, start || 'Fecha por definir', location].join(', ')}
+    accessibilityLabel={[item.titulo, type, state, start || 'Fecha por definir', location, note].filter(Boolean).join(', ')}
     onFocus={() => setFocused(true)} onBlur={() => setFocused(false)}
     style={({ pressed }) => [card.row, fontScale > 1.3 && { flexDirection: 'column' }, focused && s.focus, pressed && { opacity: 0.7 }]}>
     {item.inicio && <View style={[card.stub, fontScale > 1.3 && { flexDirection: 'row', gap: 10 }]}>
@@ -25,12 +25,13 @@ export function ActivityCard({ item, onPress, now }: { item: Activity; onPress: 
       <Text style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]}>{type} · {state}</Text>
       <Text style={s.heading}>{item.titulo}</Text>
       <Text style={s.muted}>{location}</Text>
+      {!!note && <Text style={s.label}>{note}</Text>}
       {!start && <Text style={s.muted}>Fecha por definir</Text>}
     </View>
   </Pressable>;
 }
 
-export function Summary({ item }: { item: Fields }) {
+export function Summary({ item, children }: { item: Fields; children?: ReactNode }) {
   return <View style={s.panel}>
     <Text style={s.tag}>{item.tipo ? types[item.tipo] : 'Sin tipo'}</Text>
     <Text style={s.title} accessibilityRole="header">{item.titulo}</Text>
@@ -41,7 +42,7 @@ export function Summary({ item }: { item: Fields }) {
     </View>
     <Text style={s.label}>{item.lugar || 'Lugar por definir'}</Text>
     <Text style={s.body}>{item.sede || 'Sede por definir'}</Text>
-    <Text style={s.body}>Aforo: {item.aforo ?? 'Por definir'}</Text>
+    {children ?? <Text style={s.body}>Aforo: {item.aforo ?? 'Por definir'}</Text>}
     {!!item.descripcion && <Text style={s.body}>{item.descripcion}</Text>}
   </View>;
 }
