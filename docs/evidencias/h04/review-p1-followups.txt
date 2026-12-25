@@ -1,0 +1,21 @@
+# H04 · Hallazgos P1 del diferencial de integración · 2026-12-25
+
+## Correcciones
+
+- **Base obsoleta al guardar.** `save()` conserva la versión vista al abrir el editor. Si la caché ya contiene una versión más reciente, la edición queda en conflicto con la copia actual del servidor y no envía un PATCH con esa versión nueva. La edición permanece local hasta que el organizador decide rebasar o descartar. Regresión: `tests/offline-sync.test.ts`, P10 v1→caché v3.
+- **Respuesta remota fuera de orden.** El almacén ignora snapshots cuya versión sea menor que la ya cacheada. La lista vuelve a seleccionar los datos cacheados para cada ID devuelto por la respuesta remota y reaplica los filtros antes de mostrarla. Regresiones: `tests/offline-store-cache.test.ts` (respuesta v1 tardía frente a v2 confirmado) y `tests/events-http-errors.test.ts` (lista remota v1, caché v2).
+- **HTTP en listados.** `listEventsRemote()` conserva `response.status` al desempaquetar y mantiene `count`; HTTP 503 activa el fallback de agenda cacheada. Regresión en `tests/events-http-errors.test.ts`.
+
+## Validación
+
+- Jest focal: 5 suites, 47/47 PASS (`offline-sync`, `offline-store-cache`, `screens`, `attendance-control`, `events-http-errors`).
+- `NODE_ENV=test npm run typecheck`: PASS.
+- `NODE_ENV=test npm run lint`: PASS.
+- `git diff --check main`: PASS.
+- No se repitieron build Android, SQLCipher ni pruebas físicas; no se inició workflow macOS.
+
+## Auditoría del diferencial
+
+- Siete commits H04 y 42 rutas textuales modificadas se escanearon sin candidatos literales de claves privadas, JWT-like tokens, `sb_secret_` o `SUPABASE_SERVICE_ROLE_KEY`.
+- No hay APK, base SQLite, directorios de build ni configuración diagnóstica en el diferencial o historial.
+- `.env.local` y `dist/` permanecen locales, ignorados y no rastreados; no se inspeccionó `.env.local`, ni se borraron o publicaron.

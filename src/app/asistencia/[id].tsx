@@ -12,7 +12,7 @@ export default function AttendanceRoute() {
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
   const load = useCallback(async () => {
-    const [item, account] = await Promise.all([getEvent(id), readAccount(accountId)]);
+    const [item, account] = await Promise.all([getEvent(accountId, id), readAccount(accountId)]);
     return { item, allowed: account.organizador && item.organizador_id === accountId };
   }, [accountId, id]);
   const query = useQuery(load);

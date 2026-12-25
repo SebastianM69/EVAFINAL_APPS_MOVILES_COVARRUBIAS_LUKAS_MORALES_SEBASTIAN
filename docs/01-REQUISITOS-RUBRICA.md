@@ -38,6 +38,30 @@ El puntaje corresponde a la rúbrica recibida. Las pruebas, los componentes y lo
 
 La evaluación vale el 60 % de la nota final. La [decisión D04](02-DECISIONES-ARQUITECTURA.md) registra la alternativa autorizada a Ionic y Capacitor. Los criterios R1, R2 y R3 se demostrarán con arquitectura, patrones y comparación de tecnologías aplicados al mismo recorrido.
 
+## Trazabilidad H04 frente a R1–R9
+
+Los IDs y máximos son los de la rúbrica original de la tabla anterior; esta matriz no estima ni asigna puntajes. Separa la evidencia H04 de resultados anteriores y de plataformas no ejecutadas. Las correcciones de conflictos, rebase e HTTP 5xx están documentadas en [F01–F04](evidencias/h04/f01-f04-corrections.txt); los hallazgos P1 del diferencial se cerraron en [esta evidencia](evidencias/h04/review-p1-followups.txt); la Release SQLCipher raw sigue en [C03](evidencias/h04/c03-sqlcipher.txt).
+
+| R | Implementación verificable | Evidencia | Plataforma | Brecha actual |
+|---|---|---|---|---|
+| R1 · Fundamentos (10) | TypeScript, React Native/Expo; almacenamiento local cifrado, outbox y sincronización por cuenta | [Arquitectura](02-DECISIONES-ARQUITECTURA.md), [P09/P10](evidencias/h04/p09-p10.txt), [C03](evidencias/h04/c03-sqlcipher.txt) | Código común; runtime Android | El informe final aún debe explicar el recorrido de extremo a extremo y distinguir framework de decisiones de persistencia |
+| R2 · Patrones (12) | Componentes React, servicios de sincronización, cambios tipados y resolución explícita de conflicto | [offline-sync.test.ts](../tests/offline-sync.test.ts), [screens.test.tsx](../tests/screens.test.tsx) | Jest con dobles; Android real para P09/P10 | Vincular ejemplos concretos al informe y sus pruebas; sin runtime iOS |
+| R3 · Comparación (12) | README justifica RN/Expo frente a alternativas; el informe contiene guion comparativo | [README](../README.md), [guion](05-INFORME.md) | Documental | La comparación final equivalente entre React/Angular/Vue e Ionic/Capacitor aún debe desarrollarse y sustentarse |
+| R4 · Diseño visual (12) | Estados de borrador pendiente, conflicto y versión confirmada; interfaz de agenda/ficha | [capturas P09/P10](evidencias/h04/p09-p10.txt) | Android/AVD | No hay revisión visual/usabilidad equivalente en iOS ni estudio formal de H04 |
+| R5 · Componentes (12) | Formularios, agenda, gestión de borradores y controles de conflicto; recuperación offline | [pantallas](../tests/screens.test.tsx), [C02/C03](evidencias/h04/g03-g04-apk-autonoma.txt) | Jest con dobles y Maestro Android | Evidencia funcional Android disponible; interacción nativa iOS no ejecutada |
+| R6 · Usabilidad (12) | Recorrido de tareas offline y cambio de cuenta probado; mensajes de pendiente/conflicto visibles | [C02](evidencias/h04/g03-g04-apk-autonoma.txt), [P09/P10](evidencias/h04/p09-p10.txt) | Android/AVD | No se realizó estudio de usabilidad H04 con participantes ni evaluación formal de lector/teclado de este hito |
+| R7 · Periféricos/rendimiento (10) | Periféricos y permisos acreditados en H03; H04 verifica persistencia/SQLCipher, no introduce periféricos | [H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos), [C03](evidencias/h04/c03-sqlcipher.txt) | Android/iOS para confirmaciones H03; Android para C03 | No existe medición H04 de rendimiento ni prueba física de iOS H04 |
+| R8 · API REST (10) | REST autenticado, sync única, conflicto CAS, cuenta aislada; CRUD de H01–H03 reutilizado | [P09/P10 REST](evidencias/h04/p09-p10.txt), [contrato](06-CONTRATO-REST.md) | Android contra Supabase H04 local aislado | No se acredita un backend de producción ni runtime iOS H04; no eran parte de estas pruebas locales |
+| R9 · Optimización API (10) | No se atribuye mejora sin medición | [P13 y método de medición](03-PLAN-PRUEBAS.md#c%C3%B3mo-medir-sin-sesgar-el-resultado) | No medida | Falta una comparación antes/después con la misma carga y dispositivo, incluyendo solicitudes, bytes y tiempo hasta contenido útil |
+
+### Alcance de iOS nativo H04
+
+En los nueve indicadores y las condiciones preservadas de la matriz no aparece como requisito separado un build/runtime nativo iOS para H04. La prueba nativa de iOS se trata aquí como cobertura complementaria de plataforma, no como una décima condición ni puntaje adicional. La evidencia actual es solo [export JS y prebuild/autolinking](evidencias/h04/ios-export.txt); no hubo `pod install`, build, simulador ni runtime iOS de SQLCipher/Auth/P09/P10. Los PDF originales están fuera del paquete de trabajo; esta conclusión se limita a la matriz y al plan conservados en el repositorio.
+
+### Impacto académico y acciones para sobresaliente
+
+No se calcula una nota estimada. Las brechas documentales/de evidencia con mayor impacto potencial son R3 (comparación final), R6 (usabilidad con participantes) y R9 (medición reproducible de optimización); R7 también requiere separar evidencia de periféricos y rendimiento. Para defender el descriptor sobresaliente: cerrar el informe comparativo, ejecutar y documentar tareas de usabilidad con consentimiento, completar P13 con condiciones idénticas y conservar resultados por plataforma. La falta de runtime iOS H04 se presenta como límite de cobertura, no como incumplimiento demostrado de un indicador explícito.
+
 ## Cobertura de las instrucciones
 
 Los identificadores siguientes son internos. Las asociaciones con la rúbrica facilitan la revisión y no asignan puntos adicionales. Los componentes concretos que se sugieren como ejemplo quedan sujetos a las decisiones de producto.

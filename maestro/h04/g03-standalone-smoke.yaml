@@ -1,0 +1,11 @@
+appId: cl.agendauniversitaria.campus
+---
+- launchApp
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 30000
+- stopApp
+- launchApp
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 30000

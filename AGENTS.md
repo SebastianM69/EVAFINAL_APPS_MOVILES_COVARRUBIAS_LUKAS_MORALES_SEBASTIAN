@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** Consultar el [checkpoint H03](docs/04-BITACORA.md#checkpoint-h03). H03 está cerrado con límites documentados en `main` (`879a42e`); la revisión del equipo fue aprobada y el usuario principal confirmó aceptación funcional al 100% el 24-12-2026. El usuario confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. El registro del backend no atribuye la fila a una plataforma; la última prueba de permisos no escaneó QR. H04 no está autorizado ni iniciado. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
+**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. Consultar el [checkpoint H04](docs/04-BITACORA.md#checkpoint-h04) y, como antecedente, el [checkpoint H03](docs/04-BITACORA.md#checkpoint-h03). H03 está cerrado con límites documentados en `main` (`879a42e`); la revisión del equipo fue aprobada y el usuario principal confirmó aceptación funcional al 100% el 24-12-2026. H04 está en `h04/ci-maestro`, aún sin merge a `main`. C02/C03 siguen cerrados; F01–F06 están corregidos y validados en las pruebas focales. F05 está documentado. F07 PR/merge permanece pendiente. iOS nativo H04 sigue pendiente; H05/H06 siguen fuera de alcance. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
 
 ## Al iniciar una tarea
 

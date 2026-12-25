@@ -1,0 +1,8 @@
+appId: com.apple.mobilesafari
+---
+- launchApp
+- openLink: "http://127.0.0.1:55441/auth/v1/health"
+- extendedWaitUntil:
+    visible: "GoTrue"
+    timeout: 20000
+- assertVisible: "GoTrue"

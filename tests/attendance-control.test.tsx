@@ -13,6 +13,7 @@ jest.mock('expo-camera', () => ({
   useCameraPermissions: jest.fn(),
 }));
 jest.mock('react-native-qrcode-svg', () => jest.fn(() => null));
+jest.mock('@/data/offline-store', () => ({ authStorage: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 jest.mock('@/data/attendance', () => ({
   listAttendance: jest.fn(),
   myCredential: jest.fn(),

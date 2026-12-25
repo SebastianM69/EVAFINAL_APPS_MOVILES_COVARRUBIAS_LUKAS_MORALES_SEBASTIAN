@@ -23,8 +23,30 @@
 - **F01, F10, F14 y F16 · R4–R6 y R8.** [Migración de asistencia](../supabase/migrations/20261223120000_asistencia.sql), [cliente REST](../src/data/attendance.ts), [control de asistencia](../src/components/AttendanceControl.tsx) y [sugerencia GPS](../src/components/CampusLocation.tsx). El QR es opaco; la lista y las marcas se validan en el servidor. GPS solo sugiere ciudad, distrito o región; el lugar permanece manual y editable.
 - **Pruebas.** [pgTAP 81/81](evidencias/h03/pgtap.txt), [REST](evidencias/h03/rest.txt), `npm run typecheck`, `npm run lint` y 39/39 pruebas iniciales del modelo y pantallas. Tras los fixes: [regresión focal](../tests/campus-location.test.tsx) y [permiso de cámara](../tests/attendance-control.test.tsx), junto con `tests/screens.test.tsx`: 26/26; typecheck y lint aprobados.
 - **P16 · validación física/AVD, cerrado con límites.** En el AVD, tras los fixes, el geocoder agotó 30 segundos, liberó el bloqueo y permitió iniciar un segundo intento; no produjo una sugerencia exitosa. Revocar Cámara desde Ajustes impidió abrir el lector y mostró la alternativa de Ajustes/manual; restaurarla abrió la vista previa. El usuario principal confirmó en Android e iOS GPS y lectura óptica QR, además de GPS iOS limitado a ciudad/distrito/región y revocación/restauración final de Cámara. No se escaneó QR en la última comprobación de permisos; el backend conserva una sola fila sin identificar plataforma. No se retuvieron direcciones ni capturas; ver [registro P16](evidencias/h03/p16-fisico-20261224.txt).
-- **Revisión y aceptación · 24-12-2026.** Revisión del equipo aprobada; el usuario principal aprueba el funcionamiento al 100%. P16 conserva los límites de atribución de plataforma y evidencia; H04 no está autorizado ni iniciado.
-- **Cierre H03.** Cerrado en el alcance aprobado con los límites anteriores. H04 no está autorizado ni iniciado.
+- **Revisión y aceptación · 24-12-2026.** Revisión del equipo aprobada; el usuario principal aprueba el funcionamiento al 100%. P16 conserva los límites de atribución de plataforma y evidencia. Al cierre H03, H04 aún no estaba autorizado; la autorización posterior está en el checkpoint H04.
+- **Cierre H03.** Cerrado en el alcance aprobado con los límites anteriores. H04 se inició después con autorización explícita; H05/H06 siguen fuera de alcance.
+
+## Checkpoint H04
+
+**24-12-2026 · H04 autorizado.** El código funcional y CI está publicado en la rama `h04/ci-maestro` hasta `e15e87c615`; `main` conserva su historial H01–H03 y solo añade el dispatcher manual `44a0c4b3a3`, necesario para `workflow_dispatch`. H04 no se ha fusionado a `main`. El workspace se trasladó desde C a D y después se renombró; `.git`, `.env.local`, dependencias y cambios locales se conservaron. H05/H06 no iniciados.
+
+- **C02 · cerrado 7/7.** G04 aisló el borrador sintético por cuenta; cuenta A preservada y B retirada. Véase [evidencia APK/G04](evidencias/h04/g03-g04-apk-autonoma.txt).
+- **C03 · cerrado 7/7.** SQLCipher raw pasó en Android: cabecera no SQLite, sin texto plano sintético en DB/WAL/SHM y consulta convencional sin clave rechazada. Véase [evidencia C03](evidencias/h04/c03-sqlcipher.txt). La APK Release aprobada fue reinstalada tras el diagnóstico.
+- **Alcance de asistencia/QR.** Los cambios en `src/app/asistencia/[id].tsx` y `src/app/qr/[id].tsx` pasan el `userId` autenticado a `getEvent` para respetar el aislamiento por cuenta de la caché H04. No cambian el flujo de cámara, QR ni los permisos H03. `tests/attendance-control.test.tsx` agrega solo el mock de `authStorage` para aislar la persistencia H04 en esa prueba.
+- **F01–F06 cerrados; revisión P1 resuelta.** Conflicto sin snapshot recuperable o descartable explícitamente; rebase create→update usa base del servidor solo para el mismo propietario; 500/503 conservan la cola y 403/422 se clasifican por separado. Una base de editor antigua ahora produce conflicto sin PATCH; snapshots remotos más viejos no reemplazan la caché ni su representación en la lista; el HTTP 503 de listados usa fallback local. F04 fija Maestro 2.13.0 por SHA-256 oficial. F05 actualizó bitácora/AGENTS/matriz/evidencias, justificó asistencia/QR y dejó backup documentado. Jest focal 47/47, typecheck, lint y sintaxis F04 PASS; [evidencia P1](evidencias/h04/review-p1-followups.txt). No se repitieron build Android, SQLCipher ni pruebas físicas. F07 PR/merge pendiente; brechas R3/R6/R9 e iOS nativo H04 pendientes.
+
+- **Persistencia y cuenta.** `app.json` activa `useSQLCipher`; `offline-store.ts` verifica `PRAGMA cipher_version` antes de crear tablas y falla cerrada si el binario no trae SQLCipher. SecureStore guarda la clave. La sesión Auth, el perfil, las actividades cacheadas y el outbox solo se escriben en esa base. Las filas locales se consultan por UID; cada REST request H04 queda fijada al bearer de esa cuenta.
+- **Operaciones.** Guardar una actividad y su operación pendiente ocurre en la misma transacción. Los reintentos conservan el ID de operación; altas usan UUID estable y las ediciones comparan la versión del servidor. La interfaz distingue pendiente, conflicto y versión confirmada. La resolución requiere una decisión explícita: conservar y rebasar o descartar y recargar.
+- **Baseline C04 anterior a F01–F04.** Desde D, `npm run typecheck` y `npm run lint` aprobaron. `npm test -- --runInBand tests/offline-sync.test.ts tests/screens.test.tsx tests/attendance-control.test.tsx`: 3 suites, 32/32 pruebas en esa ejecución. La APK Android SQLCipher se instaló. P09 real: edición pendiente sobrevivió force-stop/reapertura offline y llegó una vez al servidor (v1→v2); segundo reintento dejó una fila/v2. P10 real: segunda sesión Auth de la misma cuenta produjo v3; el cliente preservó el borrador y exigió rebase explícito, confirmado como v4. [Evidencia y capturas](evidencias/h04/p09-p10.txt). Stack H04 separado; H01/H03 intactos.
+- **iOS pendiente, build/runtime.** Bundle JS y prebuild/autolinking pasaron: `expo.sqlite.useSQLCipher=true`, `ExpoSQLite` y `ExpoSecureStore`. No hubo `pod install`, compilación ni runtime de SQLCipher, Keychain/Auth o P09/P10 en iOS; [evidencia estática](evidencias/h04/ios-export.txt). Los despachos G01 tampoco ejecutaron un build iOS. `expo install --check` sigue señalando cuatro versiones patch previas de Expo, Linking, Router y Jest Expo; no se actualizaron por ser ajenas al alcance.
+- **G01 · disponibilidad y compatibilidad de CI.** El dispatcher manual de `main` usa un único runner estándar público `xcode-27`, sin matriz y con `cancel-in-progress: false`. Cuatro despachos: el primero se detuvo por verificar Supabase antes de `npm ci`; el segundo terminó con código 127 en la instalación/verificación de Maestro, sin error interno disponible; el tercero y el cuarto fueron cancelados por GitHub tras 15:02, con `runner_id=0`, nombre de runner vacío y cero pasos. No hubo stack, simulador ni build. La alternativa `macos-26-intel` se descartó documentalmente: Xcode 26.6 trae SDK/simulador iOS 26.5, mientras Expo SDK 58 está construido para iOS 27; además, el runtime nativo de Supabase no admite macOS Intel. [Evidencia, ejecuciones y fuentes](evidencias/h04/ci-runners.txt). G01 CI iOS sigue bloqueado; G02–G04 Android local se ejecutaron después y G03/G04 pasaron.
+- **Protecciones.** H01/H03 y sus volúmenes permanecen intactos; no se ejecutó `db reset` ni se registraron cuentas reales. Se reutilizó el stack H04 existente; no se usó EAS ni se abrió un nuevo workflow/macOS. H05/H06 no se iniciaron y H04 no se fusionó a `main`. No se hizo commit/push.
+
+### C07 · Revisión y propuesta de integración controlada · NO EJECUTADA
+
+- C02 7/7 y C03 7/7 cerrados; C04 reutilizó gates/evidencia existentes. La matriz R1–R9 y sus brechas están en [01 · Requisitos y rúbrica](01-REQUISITOS-RUBRICA.md). H04 conserva el límite iOS: no hubo build/runtime nativo; G01 CI continúa bloqueado.
+- Propuesta para una autorización futura: abrir una revisión/PR desde `h04/ci-maestro` hacia `main`, comparar el delta sin reescribir H01/H03, incorporar solo los cambios funcionales H04 y documentación/evidencias saneadas, excluir `.env.local`, credenciales, APK diagnóstica, DB de prueba y configuración loopback temporal; revisar el diff y los gates existentes antes de considerar un merge.
+- Esta sesión no hizo commit, push ni merge. No inició H05/H06.
 
 ## Checkpoint H02
 
@@ -39,11 +61,11 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. La reanudación vigente parte del [checkpoint H03](#checkpoint-h03). No volver a probar sobre la base de revisión ni iniciar H04 sin autorización explícita.
+4. La reanudación vigente parte del [checkpoint H04](#checkpoint-h04); conservar el [checkpoint H03](#checkpoint-h03) como antecedente. No volver a probar sobre la base de revisión ni iniciar H05/H06 sin autorización.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
-**Mensaje de reanudación vigente:**
+**Mensaje histórico de reanudación H03 (superado por el checkpoint H04):**
 
 > Retoma Agenda universitaria desde el checkpoint H03 de `docs/04-BITACORA.md`. Lee `AGENTS.md`, el README, las pruebas y el informe de revisión H03. El commit `879a42e` está publicado en `main`; espera la revisión del equipo. No inicies H04 sin mi autorización.
 
@@ -53,8 +75,8 @@
 |---|---|---|
 | H01 · Acceso y CRUD | Publicado en `main` hasta `9f8ec64` | Conservar la regresión de acceso y gestión |
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
-| H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | H04 no autorizado ni iniciado |
-| H04 · Recuperación | Planificado | Reinicio, edición sin red y resolución de conflictos |
+| H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
+| H04 · Recuperación | Autorizado; cambios locales sin commit ni push | Verificación SQLCipher Android y P09/P10 aislados |
 | H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
 

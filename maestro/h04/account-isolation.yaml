@@ -1,0 +1,77 @@
+appId: cl.agendauniversitaria.campus
+---
+- launchApp
+- tapOn:
+    text: "Cerrar sesión"
+    optional: true
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 20000
+- tapOn: "Correo electrónico"
+- inputText: ${USER_A_EMAIL}
+- tapOn: "Contraseña"
+- inputText: ${USER_A_PASSWORD}
+- tapOn: "Iniciar sesión"
+- extendedWaitUntil:
+    visible: "Cerrar sesión"
+    timeout: 20000
+- tapOn: "Actualizar"
+- extendedWaitUntil:
+    visible: "Mis eventos"
+    timeout: 20000
+- tapOn: "Mis eventos"
+- tapOn: "Crear actividad"
+- tapOn: "Título"
+- inputText: ${DRAFT_TITLE}
+- scrollUntilVisible:
+    element:
+      text: "Sala o lugar"
+    direction: DOWN
+    timeout: 10000
+- tapOn: "Sala o lugar"
+- inputText: "Sala sintética C02"
+- tapOn: "Guardar borrador"
+- extendedWaitUntil:
+    visible: ${DRAFT_TITLE}
+    timeout: 20000
+- pressKey: back
+- tapOn: "Cerrar sesión"
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 20000
+- tapOn: "Correo electrónico"
+- inputText: ${USER_B_EMAIL}
+- tapOn: "Contraseña"
+- inputText: ${USER_B_PASSWORD}
+- tapOn: "Iniciar sesión"
+- extendedWaitUntil:
+    visible: "Cerrar sesión"
+    timeout: 20000
+- tapOn: "Actualizar"
+- extendedWaitUntil:
+    visible: "Mis eventos"
+    timeout: 20000
+- tapOn: "Mis eventos"
+- assertNotVisible: ${DRAFT_TITLE}
+- tapOn: "Cerrar sesión"
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 20000
+- tapOn: "Correo electrónico"
+- inputText: ${USER_A_EMAIL}
+- tapOn: "Contraseña"
+- inputText: ${USER_A_PASSWORD}
+- tapOn: "Iniciar sesión"
+- extendedWaitUntil:
+    visible: "Cerrar sesión"
+    timeout: 20000
+- tapOn: "Actualizar"
+- extendedWaitUntil:
+    visible: "Mis eventos"
+    timeout: 20000
+- tapOn: "Mis eventos"
+- assertVisible: ${DRAFT_TITLE}
+- tapOn: "Cerrar sesión"
+- extendedWaitUntil:
+    visible: "Iniciar sesión"
+    timeout: 20000

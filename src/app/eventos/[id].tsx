@@ -1,11 +1,13 @@
-import { useCallback, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Summary } from '@/components/ActivityCard';
 import { EventPlaces, useReturnToApp } from '@/components/Participation';
 import { Button, colors, Field, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
-import { getEvent, readAccount, removeDraft, updateEvent, type Detail } from '@/data/events';
+import {
+  getEvent, readAccount, removeDraft, subscribeToLocalChanges, syncPending, updateEvent, type LocalDetail,
+} from '@/data/events';
 import { useUserId } from '@/data/session';
 import { actions, closeMargin, formatTime, status, type Account } from '@/events/model';
 import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
@@ -14,17 +16,21 @@ export default function DetailRoute() {
   const uid = useUserId();
   const { id } = useLocalSearchParams<{ id: string }>();
   const router = useRouter();
-  const query = useQuery(useCallback(() => Promise.all([getEvent(id), readAccount(uid)]), [id, uid]));
-  useReturnToApp(query.reload);
+  const query = useQuery(useCallback(() => Promise.all([getEvent(uid, id), readAccount(uid)]), [id, uid]));
+  const refresh = useCallback(() => {
+    void syncPending(uid).then(query.reload, query.reload);
+  }, [uid, query.reload]);
+  useEffect(() => subscribeToLocalChanges(uid, query.reload), [uid, query.reload]);
+  useReturnToApp(refresh);
   return <Page>
     <Button label="Volver a la agenda" tone="plain" onPress={() => router.dismissTo('/')} />
     <Request {...query}>
-      {query.data && <EventDetail item={query.data[0]} account={query.data[1]} reload={query.reload} />}
+      {query.data && <EventDetail item={query.data[0]} account={query.data[1]} reload={refresh} />}
     </Request>
   </Page>;
 }
 
-export function EventDetail({ item, account, reload }: { item: Detail; account: Account; reload: () => void }) {
+export function EventDetail({ item, account, reload }: { item: LocalDetail; account: Account; reload: () => void }) {
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
@@ -48,6 +54,19 @@ export function EventDetail({ item, account, reload }: { item: Detail; account: 
     });
   }
   return <>
+    {item.syncStatus === 'pending' && <Message>
+      Tu edición está guardada en este dispositivo. El servidor aún no confirma el cambio.
+    </Message>}
+    {item.syncStatus === 'conflict' && <View style={s.panel}>
+      <Text style={s.heading}>Conflicto por resolver</Text>
+      <Message>{item.conflictReason === 'permission'
+        ? 'El servidor rechazó esta operación por permisos o sesión. La edición local se conserva.'
+        : 'La actividad cambió o dejó de estar disponible. La edición local se conserva.'}</Message>
+      {item.serverSnapshot && <>
+        <Text style={s.label}>Versión actual del servidor</Text>
+        <Summary item={item.serverSnapshot} />
+      </>}
+    </View>}
     <Text style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]} accessibilityLiveRegion="polite">
       {item.estado === 'publicado' ? 'Publicado · ' : ''}{status(item, now)}
     </Text>

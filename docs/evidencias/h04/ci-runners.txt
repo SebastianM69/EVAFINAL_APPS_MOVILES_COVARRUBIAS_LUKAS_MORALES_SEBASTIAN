@@ -1,0 +1,36 @@
+H04 · G01 — disponibilidad y compatibilidad de runners iOS
+Fecha de revisión: 24-12-2026
+Estado: G01 no aprobado; no hubo build iOS ni se inició G02.
+
+## Código y workflow conservados
+
+- Código H04 y preflight diagnóstico: rama `h04/ci-maestro`, commit `e15e87c61528900f6aaf78a15e8ecb26cc789fc5`.
+- `main` conserva H01–H03 y el dispatcher mínimo `workflow_dispatch` en `44a0c4b3a3f0095227e3d969001e574e2ef0b153`; no se fusionó H04.
+- El dispatcher solicita un solo job `runs-on: xcode-27`, timeout de 45 minutos, sin matriz, grupo de concurrencia `h04-native-${{ inputs.source_ref }}` y `cancel-in-progress: false`.
+- La secuencia no compila la app en G01. El backend planteado es Supabase nativo, H04-only y loopback; Docker/EAS no forman parte del diseño aprobado.
+
+## Despachos manuales G01 en `xcode-27`
+
+1. [Run 51656904158](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/actions/runs/51656904158), código `15c3600e`: el script comprobó el binario Supabase antes de `npm ci` y salió con `Supabase CLI binary missing after checkout`. Se corrigió el orden en `925a272849`. No hubo build.
+2. [Run 51657369227](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/actions/runs/51657369227), código `925a272849`: `npm ci` instaló 1.392 paquetes; disk libre: 42,3 GiB antes y 41,0 GiB después; Xcode 27.2 (27B52), iOS Simulator SDK 27.2, Node 22.24.0, Java 21.0.13.1, CocoaPods 1.17.0 y Supabase CLI 3.7.0. El paso salió con código 127 después del registro de Supabase CLI y antes del registro de versión Maestro. El log persistido no reveló el comando hijo ni su mensaje original. El commit `e15e87c` añadió diagnósticos al bloque Maestro; no cambió runner, dependencias ni aplicación.
+3. [Run 51658588358](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/actions/runs/51658588358): GitHub canceló tras 15:02. Jobs API: `runner_id=0`, `runner_name` vacío, `steps=[]`. Log: `log not found`; sin artefacto.
+4. [Run 51661240439](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/actions/runs/51661240439): antes del despacho no había runs activos o pendientes; `cancel-in-progress: false`. GitHub canceló tras 15:02 con `runner_id=0`, nombre vacío y `steps=[]`; no hubo log ni artefacto. Después tampoco quedaron runs activos o pendientes.
+
+Los runs 3 y 4 no ejecutaron checkout, script, instalación de dependencias, backend, simulador ni build. No se lanzó un quinto despacho. Ninguna ejecución de G01 resultó aprobada.
+
+## Incidencia de asignación de GitHub Actions
+
+La incidencia pública [actions/runner-images #15291](https://github.com/actions/runner-images/issues/15291) documenta fallos intermitentes de provisión de hosts macOS: trabajos cancelados tras unos 15 minutos sin runner/steps; `timeout-minutes` no alarga ese periodo de adquisición. Los comentarios del equipo de GitHub atribuyen el problema a capacidad/provisión del host, indican que también se ha observado ocasionalmente en Intel, y no publican ETA ni disponibilidad por etiqueta. Por tanto, `macos-26-intel` no garantiza por sí solo evitar la cola.
+
+## Evaluación documental de `macos-26-intel`
+
+- **Costo/etiqueta.** La [referencia oficial de runners](https://docs.github.com/en/actions/reference/runners/github-hosted-runners) incluye `macos-26-intel` entre los runners estándar para repositorios públicos: 4 CPU, 14 GB RAM y 14 GB SSD; el uso estándar público es gratuito.
+- **Xcode/iOS SDK.** La [imagen oficial macOS 26](https://github.com/actions/runner-images/blob/main/images/macos/macos-26-Readme.md), versión `20261215.0952.1`, trae Xcode 26.6 (17F113), iOS 26.5 SDK y simulador iOS 26.5; no enumera iOS 27 SDK/simulador.
+- **Expo y dependencias nativas.** El anuncio oficial dice que [Expo SDK 58 está construido para iOS 27](https://expo.dev/changelog/sdk-58) e incluye React Native 0.88. El SDK de esta imagen no permite acreditar un build del target iOS 27 requerido por el hito; no se degradarán SDK ni dependencias.
+- **SQLite/SQLCipher.** Las [docs de `expo-sqlite` v58](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite) recomiendan `~58.0.20`, soportan iOS y documentan el plugin `useSQLCipher`. El paquete del proyecto coincide, pero la propiedad requiere un binario nativo; la documentación no certifica este proyecto con Xcode 26.6 frente al target iOS 27.
+- **Maestro.** La [documentación iOS de Maestro](https://maestro.mobile.dev/get-started/supported-platform/ios) admite simuladores administrados por Xcode. Esto no resuelve la falta del iOS 27 SDK.
+- **Supabase CLI/runtime.** `package-lock.json` incluye `@supabase/cli-darwin-x64` 3.7.0, así que hay paquete CLI para Intel. Sin embargo, la documentación oficial del [runtime nativo Supabase](https://supabase.com/docs/guides/local-development/docker-and-native-runtimes) soporta macOS Apple silicon y Linux, y declara macOS Intel no soportado. El runtime nativo loopback es el diseño de G01; usar Docker no es un fallback aprobado.
+
+## Decisión y límites
+
+No despachar G01 en `macos-26-intel`: la imagen estándar es gratuita y ofrece simulador Xcode, pero no alinea Expo SDK 58/iOS 27 y no puede ejecutar el runtime nativo Supabase aprobado en Intel. No se cambió runner, dependencias, aplicación ni arquitectura; no se usó EAS ni Docker. H01–H03 permanecen intactos. H04 sigue abierto; G02–G07 no se ejecutaron y H05/H06 no se iniciaron.

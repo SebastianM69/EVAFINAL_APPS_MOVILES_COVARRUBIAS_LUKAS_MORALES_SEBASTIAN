@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`), con revisión del equipo y aceptación principal 100% aprobadas el 24-12-2026. Consultar la [bitácora](04-BITACORA.md#checkpoint-h03), las [pruebas H03](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe](evidencias/h03/informe-revision-h03-20261224.md). El cuadro describe criterios, no aprobación de los seis hitos. H04 no está autorizado.
+**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`). H04 sigue en `h04/ci-maestro`, sin merge a `main`. C02/C03 7/7; F01–F04 y hallazgos P1 corregidos; validación focal 47/47, TypeScript, ESLint y checksum/sintaxis F04 PASS. F05 actualizado, F06 validado; F07 PR/merge sigue pendiente. iOS nativo H04 sin build/runtime; H05/H06 no iniciados. Consultar la [bitácora](04-BITACORA.md#checkpoint-h04), [pruebas](03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación), [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt), [hallazgos P1](evidencias/h04/review-p1-followups.txt), [C03](evidencias/h04/c03-sqlcipher.txt) y [runners](evidencias/h04/ci-runners.txt).
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -29,7 +29,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Cómo retomar después de H03
 
-Revisar el [checkpoint H03](04-BITACORA.md#checkpoint-h03), las [pruebas, evidencias y límites](03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) y el [informe de revisión](evidencias/h03/informe-revision-h03-20261224.md). H03 se cerró con aceptación principal 100% y límites documentados en `main` (`879a42e`); reutiliza las inscripciones confirmadas de H02, sin segundo registro de participantes. H04 no está iniciado ni autorizado.
+Revisar el [checkpoint H04](04-BITACORA.md#checkpoint-h04), la [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt) y la [matriz R1–R9](01-REQUISITOS-RUBRICA.md#trazabilidad-h04-frente-a-r1r9). F01–F06 están cerrados; F07 PR/merge queda pendiente de auditoría y condiciones finales. Mantener H04 sin merge a `main`, G01 sin workflow nuevo, iOS nativo pendiente y H05/H06 sin iniciar.
 
 ## Trabajo transversal
 

@@ -1,0 +1,43 @@
+# H04 · APK autónoma · G03/G04 · 24-12-2026
+
+## G02 · Artefacto
+
+- Expo 58.1.4; React Native 0.88.2; Gradle 9.4.1; Java 21.0.12.1.
+- Build local `:app:assembleRelease`, arquitectura x86_64, firma de pruebas local `debug.keystore`.
+- `app.json` conserva `expo-sqlite.useSQLCipher=true`; Gradle usa `bundleCommand = "export:embed"`.
+- URL H04 de loopback y solo `EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY` se inyectaron al empaquetar. `EXPO_NO_DOTENV=1`; la clave administrativa no se exportó al build.
+- APK: `D:/h04-URCwZi/android/app/build/outputs/apk/release/app-release.apk`.
+- Tamaño: 50,063,111 bytes. SHA-256: `67cefb5bc4bab8b3c089e18c2aa2989ee2674bfc3d3e3ed48502049fd68a2a41`.
+- Contenido verificado: `assets/index.android.bundle` y `lib/x86_64/libexpo-sqlite.so`. El build CMake de Release compiló `expo-sqlite/vendor/sqlcipher/sqlite3.c` con `USE_SQLCIPHER=true`, `SQLITE_HAS_CODEC=1` y `SQLCIPHER_CRYPTO_OPENSSL`. La biblioteca nativa de expo-sqlite incorpora ese código; el APK no tiene un `libsqlcipher.so` separado.
+
+## G03 · Smoke autónomo · APROBADO
+
+- H04 Auth respondió HTTP 200 en el stack y por loopback `127.0.0.1:55431`.
+- ADB reverse configurado para `55431`. Metro permaneció detenido.
+- `adb install -r` de la APK release: `Success`.
+- Maestro 2.13.0 ejecutó `maestro/h04/g03-standalone-smoke.yaml`: login visible, `stopApp`, relanzamiento y login visible otra vez. Sin error de carga JS.
+- Captura de pantalla: `D:/h04-URCwZi/g03-login.png`. AgendaH04C02 permaneció abierto; no se reinició ni reconfiguró.
+
+## G04 · Aislamiento entre cuentas · BLOQUEADO
+
+Dos intentos con datos sintéticos; ninguno alcanzó la aserción de aislamiento:
+
+1. Registro Auth estándar; filas de `perfiles` y `permisos.organizador` verificadas para ambas cuentas. Maestro esperó `Mis eventos`; no apareció.
+2. Flujo corregido con cierre opcional de sesión, confirmación de `Cerrar sesión` tras autenticar y pulsación de `Actualizar`. Maestro esperó `Cerrar sesión` tras pulsar `Iniciar sesión`; no apareció.
+
+Las pruebas terminaron antes de crear el borrador y antes de comparar cuentas. Causa exacta desconocida; no se atribuye el resultado a un defecto funcional. No se repitieron P09/P10.
+
+- Cada par sintético se eliminó después del intento. Los artefactos Maestro que contenían credenciales fueron movidos a la Papelera; no se conservaron valores ni IDs.
+- Se alcanzó el límite de dos intentos G04. No se hizo un tercero.
+- El stack y contenedor H04 quedaron detenidos; Metro permaneció detenido. AgendaH04C02 sigue abierto.
+
+## Estado actualizado tras corrección loopback y prueba G04
+
+La sección G04 bloqueada arriba registra el estado previo a la APK local-loopback y queda supersedida por esta evidencia.
+
+- Inicio de sesión manual confirmado con la APK Release local de pruebas.
+- Maestro 2.13.0: `maestro test --no-ansi maestro/h04/account-isolation.yaml`, código de salida 0.
+- La cuenta organizadora A creó un borrador sintético; la organizadora B no lo vio en `Mis eventos`; al volver a A, el borrador siguió visible. El flujo cerró la sesión al terminar.
+- La cuenta B se eliminó después de la prueba. La cuenta A se conservó. Los artefactos Maestro con variables de credenciales fueron movidos a la Papelera; no se registran valores.
+- APK local-loopback: 50,063,539 bytes; SHA-256 `dd64aeafd85075b5272dd016ed2fe7ae35ed00c46fede8e9729563276346c2ad`. La excepción HTTP está limitada a `127.0.0.1` en el workspace temporal; el repositorio productivo permanece sin ella.
+- C02 7/7 y C03 7/7. La evidencia raw final está en [c03-sqlcipher.txt](c03-sqlcipher.txt). La Release aprobada quedó reinstalada; H01–H03 y `main` permanecen intactos. C04–C07 están documentados; R3/R6/R9 e iOS nativo H04 son brechas registradas. H05 no iniciado.
