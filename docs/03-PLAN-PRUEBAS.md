@@ -2,9 +2,9 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
-## H04 Persistencia y recuperación · C02/C03 aprobados; C04–C07 documentados
+## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 
-**24-12-2026 · H04 autorizado; C02 7/7 y C03 7/7.** El código publicado en `h04/ci-maestro` hasta `e15e87c615` configura SQLCipher y separa cache/outbox por UID. P09/P10 reales pasaron en Android/REST aislado; G03/G04 locales pasaron. C03 verificó el archivo cifrado y el rechazo de SQLite sin clave; [evidencia raw](evidencias/h04/c03-sqlcipher.txt). La Release aprobada quedó reinstalada. H04 sigue sin fusionarse a `main`; C04–C07 se revisaron y documentaron.
+**24-12-2026 · H04 autorizado (estado previo al merge); C02 7/7 y C03 7/7.** El código publicado en `h04/ci-maestro` hasta `e15e87c615` configura SQLCipher y separa cache/outbox por UID. P09/P10 reales pasaron en Android/REST aislado; G03/G04 locales pasaron. C03 verificó el archivo cifrado y el rechazo de SQLite sin clave; [evidencia raw](evidencias/h04/c03-sqlcipher.txt). La Release aprobada quedó reinstalada. H04 sigue sin fusionarse a `main`; C04–C07 se revisaron y documentaron.
 - **F01–F04 · correcciones verificadas.** [Evidencia](evidencias/h04/f01-f04-corrections.txt): recuperación/descarte explícito sin snapshot, rebase create→update con versión del mismo propietario, errores 500/503 pendientes y rechazo 422 diferenciado; instalador Maestro CLI `2.13.0` fijado por SHA-256 oficial. No se inició workflow macOS.
 - **Revisión P1 del diferencial.** [Evidencia y regresiones](evidencias/h04/review-p1-followups.txt): base de editor obsoleta mantiene conflicto sin PATCH; respuesta remota v1 no pisa caché v2 ni vuelve a la UI como estado actual; HTTP 503 en listados sirve la agenda cacheada.
 
@@ -16,7 +16,7 @@
 - **iOS parcial.** Export JS (1704 módulos) y prebuild/autolinking en Linux aislado pasaron; `Podfile.properties.json` conserva `expo.sqlite.useSQLCipher=true` y resuelve `ExpoSQLite`/`ExpoSecureStore`. [Evidencia](evidencias/h04/ios-export.txt). No hubo `pod install`, build ni runtime de SQLCipher, Keychain/Auth o P09/P10. Este host Windows no tiene Xcode, simulador ni dispositivo Apple.
 - **Compatibilidad Expo.** `npx expo install --check` señaló versiones patch anteriores de Expo, Linking, Router y Jest Expo. Se instalaron los módulos SDK 58 requeridos para H04; no se actualizaron esos paquetes ajenos al hito.
 - **G01 CI iOS bloqueado.** Cuatro despachos manuales `workflow_dispatch` en `xcode-27`: dos llegaron al script (el primero se corrigió; el segundo terminó con código 127 en el tramo de instalación/verificación de Maestro sin exponer el comando hijo), y dos no recibieron runner (`runner_id=0`, cero pasos) y fueron cancelados por GitHub a los 15 minutos. No se ejecutó build iOS. Se evaluó `macos-26-intel`, pero se descartó: su Xcode 26.6 solo ofrece iOS 26.5 y el runtime nativo Supabase no soporta Intel. [Evidencia y fuentes](evidencias/h04/ci-runners.txt).
-- H01/H03 y sus volúmenes se conservaron. G01 CI iOS sigue bloqueado; G02–G04 Android local se completaron. F01–F06 se documentaron/validaron; F07 PR/merge queda pendiente de gates y auditoría final. No se inició H05/H06 ni se integró `main`.
+- H01/H03 y sus volúmenes se conservaron. G01 CI iOS sigue bloqueado; G02–G04 Android local se completaron. F01–F07 se cerraron en Android; PR #1 se integró en `main` con commit `17d7f86`. La validación nativa iOS H04 sigue pendiente; H05/H06 no iniciados.
 
 ## H03 Asistencia y periféricos
 

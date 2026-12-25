@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`). H04 sigue en `h04/ci-maestro`, sin merge a `main`. C02/C03 7/7; F01–F04 y hallazgos P1 corregidos; validación focal 47/47, TypeScript, ESLint y checksum/sintaxis F04 PASS. F05 actualizado, F06 validado; F07 PR/merge sigue pendiente. iOS nativo H04 sin build/runtime; H05/H06 no iniciados. Consultar la [bitácora](04-BITACORA.md#checkpoint-h04), [pruebas](03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación), [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt), [hallazgos P1](evidencias/h04/review-p1-followups.txt), [C03](evidencias/h04/c03-sqlcipher.txt) y [runners](evidencias/h04/ci-runners.txt).
+**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`). H04 Android está cerrado e integrado en `main` mediante PR #1, commit `17d7f86`; local `main` coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`. `h04/ci-maestro` sigue respaldada en local/origin (`69e28ff2`). F01–F07 cerrados; la validación nativa iOS H04 permanece pendiente. H05/H06 no iniciados. Consultar la [bitácora](04-BITACORA.md#checkpoint-h04), [pruebas](03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación), [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt), [hallazgos P1](evidencias/h04/review-p1-followups.txt), [C03](evidencias/h04/c03-sqlcipher.txt) y [runners](evidencias/h04/ci-runners.txt).
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -27,9 +27,9 @@ En H01 el nombre de trabajo es **Agenda universitaria**. La propuesta conserva u
 
 Usar una ficha de evento compartida. Un organizador gestiona sus propias actividades y participa como asistente en las ajenas. Colocar la fecha, la sala y la acción principal antes de los detalles secundarios. Mantener texto explícito para disponibilidad y estados, además del color.
 
-## Cómo retomar después de H03
+## Estado tras cierre H04
 
-Revisar el [checkpoint H04](04-BITACORA.md#checkpoint-h04), la [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt) y la [matriz R1–R9](01-REQUISITOS-RUBRICA.md#trazabilidad-h04-frente-a-r1r9). F01–F06 están cerrados; F07 PR/merge queda pendiente de auditoría y condiciones finales. Mantener H04 sin merge a `main`, G01 sin workflow nuevo, iOS nativo pendiente y H05/H06 sin iniciar.
+Consultar el [checkpoint H04](04-BITACORA.md#checkpoint-h04), la [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt) y los [hallazgos P1](evidencias/h04/review-p1-followups.txt). H04 Android está integrado en `main` por PR #1 (`17d7f86`); iOS nativo H04 sigue pendiente. Conservar `h04/ci-maestro` como respaldo. No iniciar H05/H06 ni workflows macOS sin autorización.
 
 ## Trabajo transversal
 
