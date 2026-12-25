@@ -7,7 +7,7 @@
 - Preferencias y resumen premium están implementados en `public.perfiles.preferencias` y `public.resumen_premium`; la función comprueba `public.permisos.premium` y RLS de asistencia.
 - Evidencia previa válida: `NODE_ENV=test npm run typecheck` PASS, `NODE_ENV=test npm run lint` PASS y Jest focal (`tests/profile.test.tsx`, `tests/screens.test.tsx`) PASS, 2 suites y 31/31 pruebas. No se repitieron porque el código no cambió.
 - pgTAP `h05_premium.test.sql` y REST (`npm run test:h05:rest`) no se ejecutaron. Tras corregir una plantilla ausente en la copia temporal, el arranque del contenedor DB aislado falló con `exec format error`; no hubo recursos H05 activos. No se hicieron más intentos.
-- No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02 F03/P04 se registra aparte; H05.03 se registra abajo; H05.04 no iniciado.
+- No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02 y H05.03 se registran aparte; H05.04 se documenta abajo; H05.05 no iniciado.
 
 ## H05.02 · F03/P04 · recordatorios locales
 
@@ -25,6 +25,16 @@
 - `expo-calendar` `~58.0.8`, instalado por `expo install` para SDK 58. Se usan las APIs Calendar Next; las APIs `*Async` legacy se consideran no funcionales en SDK 58.
 - `NODE_ENV=test npm test -- --runInBand tests/calendar.test.ts tests/calendar-ui.test.tsx tests/screens.test.tsx`: 3 suites, 38/38 PASS. `NODE_ENV=test npm run typecheck`, `NODE_ENV=test npm run lint` y parseo JSON de `app.json`: PASS.
 - Pruebas simuladas de Calendar/SecureStore; no se ejecutó runtime nativo ni se probaron permisos o eventos reales. [Evidencia](evidencias/h05/p05-p06-calendario.txt).
+
+## H05.04 · F11/P12/P13 · geocodificación externa y recomendaciones
+
+- API elegida: Open-Meteo Geocoding. Devuelve matches de ciudad/región, coordenadas, país, zona horaria y feature code; no es una búsqueda de recintos. La ficha solo envía `sede` pública, nunca título, descripción, UID, asistentes ni credenciales.
+- Recomendaciones similares: datos publicados de la app, filtrados por tipo y ordenados por sede/lugar. No se envían a terceros.
+- Cliente tipado separado de UI; Zod, timeout 8 s, límite 1 req/s, caché de 6 h (resultado) y 30 min (vacío), deduplicación en vuelo, errores HTTP/red/schema explícitos y retry manual.
+- P12 focal: `NODE_ENV=test npm test -- --runInBand tests/places.test.ts tests/places-ui.test.tsx tests/recommendations.test.ts tests/screens.test.tsx` · 4 suites/45/45 PASS. Incluye carga/error/vacío/retry, respuestas inválidas, HTTP 429/503, timeout, caché y recomendaciones. TypeScript, ESLint y `app.json` JSON PASS.
+- P12 real: un smoke HTTP 200 de `Santiago, Chile` devolvió tres resultados; muestra anonimizada en [evidencia](evidencias/h05/p12-p13-external-api.txt).
+- P13 real de cliente: 5 consultas sin caché frente a 5 con caché; 5→1 requests, 2120→424 bytes de payload y respuesta equivalente. Tiempos y resolución del reloj están en la evidencia. No es medición visual ni runtime móvil; P13 end-to-end permanece parcial.
+- Límite del proveedor: solo uso no comercial, hasta 10.000 requests/día, 5.000/hora, 600/min; registra IP/URL según sus términos y no ofrece SLA. La URL está aislada en el cliente, pero no hay proxy ni cambio de proveedor sin nueva versión. No contratar ni habilitar uso comercial.
 
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 

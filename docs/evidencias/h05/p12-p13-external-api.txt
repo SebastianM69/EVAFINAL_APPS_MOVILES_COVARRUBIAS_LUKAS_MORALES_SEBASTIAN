@@ -1,0 +1,37 @@
+H05.04 · F11/P12/P13 · 25-12-2026
+
+Fuente y selección
+- Open-Meteo Geocoding API: `https://geocoding-api.open-meteo.com/v1/search`. Documentación: `https://open-meteo.com/en/docs/geocoding-api`; términos y privacidad: `https://open-meteo.com/en/terms`.
+- Gratis para uso no comercial/educativo, sin API key ni tarjeta. Cuotas publicadas: 10.000 llamadas/día, 5.000/hora, 600/minuto. Datos de ubicación GeoNames con CC BY 4.0. Open-Meteo declara que guarda IP/URL por motivos operativos hasta 90 días y que no ofrece garantía de disponibilidad.
+- Solo se envía la `sede` pública en una consulta manual; no título, descripción, UID, credenciales ni asistentes. El campo `lugar` no se envía si puede contener una sala/dirección privada.
+- Nominatim se evaluó y no se eligió: el endpoint público exige máximo 1 req/s y capacidad de cambio/proxy sin actualización. Una consulta exploratoria a un sitio público no se cuenta como P12/P13.
+- Los eventos similares se recomiendan desde el catálogo interno por tipo/sede, no desde Open-Meteo ni con datos personales.
+
+Implementación
+- Cliente tipado separado en `src/data/places.ts`; respuesta validada con Zod, resultados limitados a cinco, timeout de 8 s, caché de 6 h con resultados/30 min vacío, deduplicación en vuelo y mínimo 1 s entre requests del cliente.
+- UI manual desde ficha con loading/error/empty y retry explícito. Recomendaciones locales con caché de 60 s.
+- El endpoint queda aislado en el cliente para reemplazo de código; no hay proxy ni cambio de proveedor remoto, por la restricción de no añadir servicios/arquitectura.
+
+Pruebas simuladas
+- `NODE_ENV=test npm test -- --runInBand tests/places.test.ts tests/places-ui.test.tsx tests/recommendations.test.ts tests/screens.test.tsx` · 4 suites, 45/45 PASS.
+- Cubre respuestas válidas, vacías, JSON inválido, errores HTTP 429/503, timeout, retry UI, rate limit, caché, deduplicación y recomendaciones similares.
+- `NODE_ENV=test npm run typecheck` · PASS.
+- `NODE_ENV=test npm run lint` · PASS.
+- `node --check scripts/measure-place-api.mjs` y parseo JSON de `app.json` · PASS.
+
+P12 · respuesta real anonimizada
+- Un smoke desde `OpenMeteoGeocodingClient` consultó el lugar público `Santiago, Chile`: HTTP 200, 974 ms, Content-Length 424 B, 3 resultados.
+- Muestra: `Santiago de Chile`, `Chile`, `Región Metropolitana de Santiago de Chile`, zona `America/Santiago`, feature `PPLC`. No contiene datos de usuarios.
+
+P13 · medición real del cliente
+- Script reproducible: `node --experimental-strip-types scripts/measure-place-api.mjs "Santiago, Chile"`.
+- Mismo equipo/query/proveedor/red, cinco lecturas con caché desactivada y cinco con caché activa; la primera respuesta de ambas condiciones fue equivalente.
+- Baseline: 5 HTTP 200; primera carga 2161 ms, mediana de repeticiones 1013 ms; 424 B por respuesta, 2120 B total.
+- Caché: 1 HTTP 200 y 4 cache hits; primera carga 239 ms; cache median 0 ms con reloj `Date.now` de resolución 1 ms; 424 B de payload. Reducción observada: 5→1 requests y 80% de bytes de payload para repetición.
+- Node emitió el warning `MODULE_TYPELESS_PACKAGE_JSON` al cargar el módulo TypeScript; el script terminó correctamente. No se cambió `package.json` a ESM.
+
+Limitaciones
+- P13 está medida a nivel de cliente Node/API, no de tiempo visual de la app móvil. No hubo runtime Android/iOS; no declarar P13 end-to-end completa.
+- Open-Meteo Geocoding resuelve ciudades/regiones, no garantiza hallazgo de salas o todos los recintos. Los eventos similares son locales.
+- El uso gratis es no comercial; una distribución con anuncios/suscripción necesita verificar licencia/plan antes de continuar. El cambio de proveedor requeriría una nueva versión porque no hay proxy/configuración remota.
+- H05.01 P11 pgTAP/REST sigue pendiente por el bloqueo Docker `exec format error`. No se reparó Docker, no hubo build nativo, no hubo merge. H05.05 no iniciado.

@@ -2,7 +2,7 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. H04 Android quedó cerrado e integrado en `main` mediante [PR #1](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/pull/1), commit `17d7f86`. `main` local coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`; `h04/ci-maestro` sigue respaldada en `69e28ff2`. C02/C03 7/7; F01–F06 y hallazgos P1 corregidos; 47/47 pruebas focales, TypeScript, ESLint y F04 pasaron. iOS nativo H04 sigue pendiente; H05.01 tiene checkpoint publicado en `h05/complementarias` con P11 parcial; H05.02 F03/P04 tiene 42/42 pruebas automatizadas y runtime nativo pendiente; H05.03 F04/F05/F06 implementado con 38 pruebas focales; runtime nativo pendiente. H05.04/H06 no iniciados.
+**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. H04 Android quedó cerrado e integrado en `main` mediante [PR #1](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/pull/1), commit `17d7f86`. `main` local coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`; `h04/ci-maestro` sigue respaldada en `69e28ff2`. C02/C03 7/7; F01–F06 y hallazgos P1 corregidos; 47/47 pruebas focales, TypeScript, ESLint y F04 pasaron. iOS nativo H04 sigue pendiente; H05.01 tiene checkpoint publicado en `h05/complementarias` con P11 parcial; H05.02 F03/P04 tiene 42/42 pruebas automatizadas y runtime nativo pendiente; H05.03 F04/F05/F06 implementado con 38 pruebas focales; runtime nativo pendiente. H05.04 implementado con P12 automatizado y medición real del cliente; P13 end-to-end pendiente. H05.05/H06 no iniciados.
 
 [Retomar H04](docs/04-BITACORA.md#checkpoint-h04) · [Pruebas H04 y límites](docs/03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación) · [C03 SQLCipher raw 7/7](docs/evidencias/h04/c03-sqlcipher.txt) · [Correcciones F01–F04](docs/evidencias/h04/f01-f04-corrections.txt) · [Hallazgos P1 del diferencial](docs/evidencias/h04/review-p1-followups.txt) · [Evidencia P09/P10](docs/evidencias/h04/p09-p10.txt) · [Export estático iOS y límite nativo](docs/evidencias/h04/ios-export.txt) · [Incidencia y evaluación de runners G01](docs/evidencias/h04/ci-runners.txt) · [Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
 
@@ -32,7 +32,7 @@ En Android, Tab mantiene el teclado entre campos de escritura y lo cierra al pas
 
 La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades, inscribirse, retirarse y consultar sus turnos y ofertas. Solo los organizadores habilitados pueden crear, editar, publicar o cancelar sus actividades y eliminar sus borradores. Pueden participar en actividades ajenas, nunca en las propias. H03 registra asistencia por QR o lista manual para inscripciones confirmadas.
 
-## Perfil · H05.01 (F10/P11)
+## Perfil, recordatorios, calendario y lugares · H05.01–H05.04
 
 **Preferencias y recordatorios:** categorías, activación y anticipación se guardan en el perfil. H05.02 programa avisos locales para eventos publicados con inscripción confirmada, usando la anticipación configurada. Solicita permiso al activar; si se deniega, no se activa la preferencia. Actualiza o cancela avisos al cambiar el evento, retirar la inscripción, desactivar preferencias o cerrar sesión. No usa push ni servicios externos.
 
@@ -43,6 +43,9 @@ La aplicación reúne talleres, charlas y otras actividades universitarias. Toda
 **P11 parcial.** Jest 31/31, TypeScript y ESLint tienen evidencia previa. pgTAP y REST aislado siguen sin ejecutar: el contenedor DB falló con `exec format error`. [Resultados P11](docs/evidencias/h05/p11-preferencias-premium.txt) · [P04 y límites nativos](docs/evidencias/h05/p04-recordatorios-locales.txt).
 
 **P05/P06 automatizados.** `expo-calendar ~58.0.8`; 3 suites, 38/38 pruebas focales, TypeScript y ESLint PASS. Se prueba selección explícita, actualización de la misma entrada, deduplicación, aislamiento UID, zona horaria y día completo con dobles. No se ejecutó calendario nativo ni se acreditan permisos/eventos reales. [Evidencia](docs/evidencias/h05/p05-p06-calendario.txt).
+
+**P12/P13 · API externa.** Open-Meteo Geocoding se consulta al pedir información del lugar; solo transmite `sede`. Las sugerencias similares vienen del catálogo local. 4 suites/45 PASS, TypeScript/ESLint PASS. Benchmark HTTP real: 5→1 solicitudes, 2120→424 B con respuesta equivalente; P13 end-to-end móvil pendiente. [Fuente, términos, muestra real y medición](docs/evidencias/h05/p12-p13-external-api.txt).
+
 
 ## Ejecutar la aplicación en local
 

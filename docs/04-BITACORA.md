@@ -61,7 +61,7 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. La reanudación vigente parte del [checkpoint H05.03](#checkpoint-h0503-calendario), conservando H05.01/P11 parcial y H05.02/P04 como antecedentes. No usar la base de revisión. H05.03 solo en `h05/complementarias`; no iniciar H05.04/H06 sin autorización.
+4. La reanudación vigente parte del [checkpoint H05.04](#checkpoint-h0504-api-externa), conservando H05.01/P11 parcial y H05.02/P04, H05.03/P05-P06 como antecedentes. No usar la base de revisión. H05.05/H06 requieren autorización.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
@@ -77,7 +77,7 @@
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
 | H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
 | H04 · Recuperación | Cerrado e integrado en `main` por PR #1 (`17d7f86`); `h04/ci-maestro` respaldada en local/origin | Android cerrado; validación nativa iOS pendiente |
-| H05 · Complementos | H05.01/P11 parcial; H05.02/P04 y H05.03/P05-P06 implementados | Jest H05.03 3 suites/38 PASS; TypeScript y ESLint PASS; runtime nativo pendiente. PgTAP/REST de H05.01 sin resultado; H05.04 no iniciado |
+| H05 · Complementos | H05.01/P11 parcial; H05.02/P04, H05.03/P05-P06 y H05.04/F11 implementados | H05.04: Jest 4 suites/45 PASS, TypeScript/ESLint PASS; P13 cliente real 5→1 requests/2120→424 B, equivalente. Runtime móvil y P13 end-to-end pendientes; pgTAP/REST H05.01 sin resultado; H05.05 no iniciado |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
 
 ## Checkpoint H05.01 P11 parcial
@@ -109,6 +109,17 @@
 - Pruebas focales: 3 suites, 38/38 PASS; TypeScript, ESLint y JSON `app.json` PASS. Todos los tests Calendar usan dobles.
 - Sin compilación ni runtime Android/iOS; no hay prueba real de selección, permisos, actualización o entrada todo-el-día en el dispositivo. Docker no se reparó; P11 pgTAP/REST de H05.01 siguen sin ejecutarse.
 - No se tocó esquema, outbox ni sincronización H04. No merge. H05.04 no iniciado.
+
+## Checkpoint H05.04 · F11/P12/P13
+
+**25-12-2026.** Rama `h05/complementarias`, base `0ec5c853375d8e1a06706a135bb4d2782e9dfee1`.
+
+- Open-Meteo Geocoding, sin clave para uso no comercial, aporta contexto de lugar. Solo se consulta manualmente `sede`; sugerencias similares se generan desde el catálogo local. No se envía contenido personal.
+- P12 automatizado: 4 suites/45 PASS, TypeScript/ESLint y JSON `app.json` PASS. Smoke real HTTP 200 a `Santiago, Chile`: 3 resultados; muestra anonimizada en [evidencia](evidencias/h05/p12-p13-external-api.txt).
+- P13 real a nivel de cliente, mismo query/dispositivo/red: caché apagada 5/5 requests vs caché activa 1 request/4 hits; respuesta equivalente, 2120→424 bytes de payload. Baseline cold 2161 ms/repeat median 1013 ms; optimized cold 239 ms/hit 0 ms según reloj de 1 ms. No implica medición UI nativa.
+- Pruebas API son simuladas salvo los smoke/benchmark HTTP explícitos. Sin build ni runtime móvil. P13 end-to-end parcial.
+- Open-Meteo: uso no comercial, cuota gratuita, logs de IP/URL, sin SLA; el proveedor está aislado, pero no hay proxy/cambio remoto. Nominatim se rechazó por sus restricciones públicas de cambio y cuota.
+- Docker no se reparó; P11 pgTAP/REST pendiente. H05.05 no iniciado; sin merge.
 
 ## Checkpoint H01
 

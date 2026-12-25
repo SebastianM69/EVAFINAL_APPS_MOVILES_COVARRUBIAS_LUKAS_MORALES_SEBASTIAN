@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`). H04 Android está cerrado e integrado en `main` mediante PR #1, commit `17d7f86`; local `main` coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`. `h04/ci-maestro` sigue respaldada en local/origin (`69e28ff2`). F01–F07 cerrados; la validación nativa iOS H04 permanece pendiente. H05.01/P11 sigue parcial; H05.02/P04 y H05.03/P05-P06 tienen pruebas automatizadas aprobadas; el runtime nativo de calendario está pendiente. H05.04/H06 no iniciados. Consultar la [bitácora](04-BITACORA.md#checkpoint-h04), [pruebas](03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación), [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt), [hallazgos P1](evidencias/h04/review-p1-followups.txt), [C03](evidencias/h04/c03-sqlcipher.txt) y [runners](evidencias/h04/ci-runners.txt).
+**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`). H04 Android está cerrado e integrado en `main` mediante PR #1, commit `17d7f86`; local `main` coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`. `h04/ci-maestro` sigue respaldada en local/origin (`69e28ff2`). F01–F07 cerrados; la validación nativa iOS H04 permanece pendiente. H05.01/P11 sigue parcial; H05.02/P04 y H05.03/P05-P06 tienen pruebas automatizadas; H05.04/F11 tiene cliente y benchmark HTTP real, pero P13 end-to-end y runtime nativo siguen pendientes. H05.05/H06 no iniciados. Consultar la [bitácora](04-BITACORA.md#checkpoint-h04), [pruebas](03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación), [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt), [hallazgos P1](evidencias/h04/review-p1-followups.txt), [C03](evidencias/h04/c03-sqlcipher.txt) y [runners](evidencias/h04/ci-runners.txt).
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -8,7 +8,7 @@
 | H02 · Reserva y espera | Consultar cupos, inscribirse, retirarse, gestionar la fila con ofertas de hasta una hora, recibir el aviso en la app y por correo, y acceder a Mi agenda | La prueba de dos solicitudes por el último cupo mantiene el aforo. Un retiro respeta el orden, los reintentos no duplican reservas y el buzón local recibe el aviso. Probar el límite de 30 minutos antes del inicio |
 | H03 · Asistencia y periféricos | Ver el QR personal, escanear desde la lista del evento, marcar manualmente y sugerir ubicación por GPS | No se registra asistencia doble ni de otro evento. La lista y la dirección manual funcionan sin los permisos de cámara y ubicación |
 | H04 · Persistencia y recuperación | Conservar agenda y ediciones sin red, reiniciar y sincronizar al reconectar | Una edición se publica como máximo una vez. La revocación de permisos y los conflictos se informan sin perder el borrador. El cambio de cuenta aísla datos |
-| H05 · Funciones complementarias | H05.01 preferencias/premium, H05.02 recordatorios F03/P04, H05.03 calendario F04/F05/F06 | P05/P06: 3 suites/38 pruebas simuladas PASS; TypeScript y ESLint PASS; runtime nativo pendiente. P11 pgTAP/REST sigue parcial; H05.04 no iniciado |
+| H05 · Funciones complementarias | H05.01 preferencias/premium, H05.02 recordatorios F03/P04, H05.03 calendario F04/F05/F06, H05.04 API de lugares/recomendaciones F11 | P12: 4 suites/45 PASS y smoke HTTP real; P13 cliente HTTP medido 5→1 requests, 2120→424 B, equivalente. Sin runtime móvil ni P13 end-to-end; P11 pgTAP/REST sigue parcial; H05.05 no iniciado |
 | H06 · Evaluación | Completar la demostración desde una instalación limpia, repetir pruebas, medir rendimiento y entregar evidencias e informe | Revisar R1 a R9, pruebas y enlaces. Registrar los límites observados en cada plataforma. Exportar el informe formal de seis páginas |
 
 ## Navegación y componentes
@@ -29,7 +29,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Estado tras cierre H04
 
-Consultar el [checkpoint H04](04-BITACORA.md#checkpoint-h04), la [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt) y los [hallazgos P1](evidencias/h04/review-p1-followups.txt). H04 Android está integrado en `main` por PR #1 (`17d7f86`); iOS nativo H04 sigue pendiente. Conservar `h04/ci-maestro` como respaldo. H05.03 está autorizado exclusivamente para F04/F05/F06 P05/P06 en `h05/complementarias`. No iniciar H05.04/H06 ni workflows macOS sin nueva autorización.
+Consultar el [checkpoint H04](04-BITACORA.md#checkpoint-h04), la [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt) y los [hallazgos P1](evidencias/h04/review-p1-followups.txt). H04 Android está integrado en `main` por PR #1 (`17d7f86`); iOS nativo H04 sigue pendiente. Conservar `h04/ci-maestro` como respaldo. H05.04 está autorizado exclusivamente para F11/P12/P13 en `h05/complementarias`. No iniciar H05.05/H06 ni workflows macOS sin nueva autorización.
 
 ## Trabajo transversal
 

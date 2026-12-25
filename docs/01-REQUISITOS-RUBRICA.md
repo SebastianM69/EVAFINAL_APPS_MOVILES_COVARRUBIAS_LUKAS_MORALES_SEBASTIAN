@@ -91,6 +91,17 @@ En los nueve indicadores y las condiciones preservadas de la matriz no aparece c
 
 **Estado:** lógica P05/P06 automatizada; validación nativa pendiente. Véase [evidencia y límites](evidencias/h05/p05-p06-calendario.txt).
 
+### Trazabilidad H05.04 · F11/P12/P13
+
+| Requisito | Estado | Evidencia y límite |
+|---|---|---|
+| F11 · información de lugar | Open-Meteo Geocoding manual por sede pública; sugerencias similares provienen del catálogo local por tipo/sede. | Sin clave. Aporta ciudad/región, coordenadas y zona horaria; no es búsqueda detallada de salas/POI. No se envían título, descripción ni UID. |
+| P12 · contrato y errores | 45/45 pruebas focales; respuesta real HTTP 200 adjunta. | Dobles prueban respuesta válida, inválida, vacía, lenta y errores HTTP. El smoke real es de cliente Node, no runtime móvil. |
+| P13/R9 · optimización | Comparación real cache desactivada/activada: 5→1 solicitudes por cinco consultas idénticas, payload 2120→424 bytes, respuesta equivalente. | Medición de cliente HTTP; no mide tiempo visual ni runtime móvil. P13 integral sigue parcial. |
+| Fuente y privacidad | Open-Meteo/GeoNames CC BY 4.0, gratuito sin clave para uso no comercial. | Cuotas, logs de IP/URL y ausencia de SLA documentados en [evidencia](evidencias/h05/p12-p13-external-api.txt). |
+
+**Estado:** P12 automatizado con un resultado real; P13 medido en el cliente, no aprobado end-to-end.
+
 ### Impacto académico y acciones para sobresaliente
 
 No se calcula una nota estimada. Las brechas documentales/de evidencia con mayor impacto potencial son R3 (comparación final), R6 (usabilidad con participantes) y R9 (medición reproducible de optimización); R7 también requiere separar evidencia de periféricos y rendimiento. Para defender el descriptor sobresaliente: cerrar el informe comparativo, ejecutar y documentar tareas de usabilidad con consentimiento, completar P13 con condiciones idénticas y conservar resultados por plataforma. La falta de runtime iOS H04 se presenta como límite de cobertura, no como incumplimiento demostrado de un indicador explícito.

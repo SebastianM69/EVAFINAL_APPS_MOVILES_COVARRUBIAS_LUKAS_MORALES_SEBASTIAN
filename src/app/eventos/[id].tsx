@@ -4,6 +4,7 @@ import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Summary } from '@/components/ActivityCard';
 import { EventPlaces, useReturnToApp } from '@/components/Participation';
 import { UniversityCalendarButton } from '@/components/UniversityCalendarButton';
+import { PlaceInsights } from '@/components/PlaceInsights';
 import { Button, colors, Field, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
 import {
@@ -75,6 +76,7 @@ export function EventDetail({ item, account, reload }: { item: LocalDetail; acco
       {item.estado === 'publicado' ? <EventPlaces id={item.id} owner={titular} refresh={reload} /> : null}
     </Summary>
     {item.inicio && item.fin && <UniversityCalendarButton userId={account.id} item={item} />}
+    <PlaceInsights userId={account.id} item={item} />
     {item.motivo_cancelacion && <View style={s.panel}>
       <Text style={s.label}>Motivo de cancelación</Text><Text style={s.body}>{item.motivo_cancelacion}</Text>
     </View>}
