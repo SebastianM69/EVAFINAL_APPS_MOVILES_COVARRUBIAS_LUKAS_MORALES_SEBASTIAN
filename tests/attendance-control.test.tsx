@@ -69,5 +69,5 @@ test('una revocación en Ajustes se consulta antes de abrir la cámara y deja la
   expect(getPermission).toHaveBeenCalledTimes(1);
   expect(requestPermission).not.toHaveBeenCalled();
   expect(jest.mocked(CameraView)).not.toHaveBeenCalled();
-  expect(view.getByRole('button', { name: 'Marcar asistencia manual' })).toBeTruthy();
+  expect(view.getByRole('button', { name: 'Marcar asistencia manual para Estudiante H03' })).toBeTruthy();
 });

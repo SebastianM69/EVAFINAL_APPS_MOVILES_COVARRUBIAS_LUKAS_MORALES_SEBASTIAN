@@ -1,0 +1,22 @@
+H05.02 · F03/P04 · 25-12-2026
+
+Alcance implementado
+- Usa `public.perfiles.preferencias.recordatorios_activos` y `anticipacion_minutos` por cuenta.
+- Programa avisos locales solo para eventos publicados con inscripción confirmada; el instante se calcula como inicio menos anticipación.
+- Solicita permiso al activar. Si se deniega, no activa la preferencia; si se revoca, cancela los avisos. Reconciliar la agenda ajusta horarios, elimina eventos no elegibles, evita duplicados y limpia por UID al cerrar sesión. El título del aviso y el cuerpo son genéricos; no muestran el título de la actividad.
+- Dependencia oficial Expo SDK 58 `expo-notifications` `~58.1.12`. `app.json` configura `enableRemoteNotifications: false`; no se usan push ni servicios externos.
+
+Pruebas ejecutadas
+- `NODE_ENV=test npm test -- --runInBand tests/local-reminders.test.ts tests/profile.test.tsx tests/screens.test.tsx` · 3 suites, 42/42 PASS.
+- `NODE_ENV=test npm run typecheck` · PASS.
+- `NODE_ENV=test npm run lint` · PASS.
+- Parseo JSON de `app.json` · PASS.
+
+Límites
+- Jest simula Expo Notifications. Las pruebas verifican lógica, permisos simulados, anticipación, actualización/cancelación, duplicados y aislamiento; no demuestran entrega del sistema operativo.
+- No se ejecutó build ni runtime Android/iOS. El binario H04 precede a esta dependencia; la entrega nativa de P04 requiere un binario actualizado y queda pendiente.
+- H05.01 sigue parcial: pgTAP y REST no se ejecutaron por el bloqueo Docker `exec format error` registrado en `p11-preferencias-premium.txt`. No se reparó ni reintentó Docker.
+
+Actualización H05.06 · privacidad de P04
+- La notificación ya no expone el título del evento en la pantalla bloqueada. Jest focal actualizado: `tests/local-reminders.test.ts`; el comando H05.06 y sus resultados están en [la evidencia de seguridad/accesibilidad](h05.06-seguridad-accesibilidad.txt). No se validó la vista de notificaciones nativa.
+- Al cerrar H05.02, H05.03 aún no había iniciado; sus checkpoints posteriores se documentan aparte. No hubo merge con `main`.

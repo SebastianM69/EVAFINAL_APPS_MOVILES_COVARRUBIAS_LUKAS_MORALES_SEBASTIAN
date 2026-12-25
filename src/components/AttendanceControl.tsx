@@ -6,7 +6,7 @@ import QRCode from 'react-native-qrcode-svg';
 import { explain } from '@/data/client';
 import { listAttendance, markAttendanceManual, markAttendanceQr, myCredential, type AttendanceMark } from '@/data/attendance';
 import { useQuery, useSubmit } from '@/hooks/useRequest';
-import { Button, Field, Message, Request, s } from './ui';
+import { Button, Field, focusAccessibility, Message, Request, s, Status, type FocusTarget } from './ui';
 
 const dateTimeSantiago = new Intl.DateTimeFormat('es-CL', {
   timeZone: 'America/Santiago', dateStyle: 'medium', timeStyle: 'medium', hourCycle: 'h23',
@@ -55,6 +55,17 @@ export function AttendanceControl({ eventId }: { eventId: string }) {
   const cameraOpenRef = useRef(false);
   const scanLock = useRef(true);
   const openingLock = useRef(false);
+  const confirmationRef = useRef<FocusTarget>(null);
+  const manualActionRefs = useRef(new Map<string, FocusTarget>());
+  const focusedInscription = useRef<string | undefined>(undefined);
+  const pendingFocus = useRef<'confirmation' | 'trigger' | undefined>(undefined);
+  useEffect(() => {
+    const target = pendingFocus.current === 'confirmation' ? confirmationRef.current
+      : pendingFocus.current === 'trigger' ? manualActionRefs.current.get(focusedInscription.current ?? '') : undefined;
+    if (!target) return;
+    pendingFocus.current = undefined;
+    focusAccessibility(target);
+  }, [confirmingId]);
   useEffect(() => {
     if (!data) return;
     const now = Date.parse(data.ahora);
@@ -159,6 +170,7 @@ export function AttendanceControl({ eventId }: { eventId: string }) {
 
   async function markManual(inscripcionId: string) {
     if (!data || error || mark.pending) return;
+    pendingFocus.current = undefined;
     closeScanner();
     setScannerError(undefined);
     setMarkMessage(undefined);
@@ -248,35 +260,44 @@ export function AttendanceControl({ eventId }: { eventId: string }) {
         tone="secondary" onPress={retryMark} disabled={openingCamera} />}
       <Text style={s.muted}>También puedes actualizar la lista e intentar la marca manual.</Text>
     </View> : null}
-    {markMessage && <Text style={s.body} accessibilityLiveRegion="polite">{markMessage}</Text>}
+    {markMessage && <Status style={s.body}>{markMessage}</Status>}
 
     {rows.length === 0
       ? <Request pending={pending} error={error} reload={reload}>
           {data ? <Text style={s.muted}>{search ? 'No hay inscripciones confirmadas que coincidan con la búsqueda.' : 'Todavía no hay inscripciones confirmadas.'}</Text> : null}
         </Request>
       : <View style={s.group}>
-          {pending && <Text style={s.muted} accessibilityLiveRegion="polite">Actualizando la lista…</Text>}
+          {pending && <Status>Actualizando la lista…</Status>}
           {error ? <View style={s.group}>
             <Message>{explain(error)}</Message><Button label="Reintentar carga" tone="secondary" onPress={reload} />
           </View> : null}
-          <Text style={s.label} accessibilityLiveRegion="polite">Personas cargadas: {rows.length}</Text>
+          <Status style={s.label}>Personas cargadas: {rows.length}</Status>
           {rows.map(row => <View key={row.inscripcion_id} style={s.panel}>
             <Text accessibilityRole="header" style={s.heading}>{row.nombre}</Text>
             {row.registrada_en
-              ? <Text style={s.body} accessibilityLiveRegion="polite">
+              ? <Status style={s.body}>
                   Presente · {row.metodo === 'qr' ? 'QR' : 'Manual'} · {formatSantiago(row.registrada_en)} · Santiago
-                </Text>
+                </Status>
               : confirmingId === row.inscripcion_id
                 ? <View style={s.group}>
-                    <Text style={s.muted}>Confirma que esta persona está presente antes de guardar la marca.</Text>
-                    <Button label="Confirmar asistencia manual" onPress={() => void markManual(row.inscripcion_id)}
-                      busy={markingId === row.inscripcion_id} disabled={mark.pending || !!error} />
-                    <Button label="Volver sin marcar" tone="secondary" onPress={() => setConfirmingId(undefined)} disabled={mark.pending} />
+                    <Text ref={confirmationRef} accessibilityRole="header" style={s.muted}>Confirma que esta persona está presente antes de guardar la marca.</Text>
+                    <Button label="Confirmar asistencia manual" accessibilityLabel={`Confirmar asistencia manual para ${row.nombre}`}
+                      onPress={() => void markManual(row.inscripcion_id)} busy={markingId === row.inscripcion_id} disabled={mark.pending || !!error} />
+                    <Button label="Volver sin marcar" tone="secondary" onPress={() => {
+                      pendingFocus.current = 'trigger'; setConfirmingId(undefined);
+                    }} disabled={mark.pending} />
                   </View>
                 : <>
                     <Text style={s.muted}>Pendiente</Text>
-                    <Button label="Marcar asistencia manual" onPress={() => { closeScanner(); setConfirmingId(row.inscripcion_id); }}
-                      disabled={mark.pending || !!error}
+                    <Button ref={target => {
+                      if (target) manualActionRefs.current.set(row.inscripcion_id, target);
+                      else manualActionRefs.current.delete(row.inscripcion_id);
+                    }} label="Marcar asistencia manual" accessibilityLabel={`Marcar asistencia manual para ${row.nombre}`}
+                      onPress={() => {
+                        focusedInscription.current = row.inscripcion_id;
+                        pendingFocus.current = 'confirmation';
+                        closeScanner(); setConfirmingId(row.inscripcion_id);
+                      }} disabled={mark.pending || !!error}
                       accessibilityHint={`Confirma primero que ${row.nombre} está presente.`} />
                   </>}
           </View>)}

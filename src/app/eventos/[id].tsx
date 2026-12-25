@@ -1,9 +1,12 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Summary } from '@/components/ActivityCard';
 import { EventPlaces, useReturnToApp } from '@/components/Participation';
-import { Button, colors, Field, Message, Page, Request, s } from '@/components/ui';
+import { UniversityCalendarButton } from '@/components/UniversityCalendarButton';
+import { PlaceInsights } from '@/components/PlaceInsights';
+import { EventShareButton } from '@/components/EventShareButton';
+import { Button, colors, Field, focusAccessibility, Message, Page, Request, s, Status, type FocusTarget } from '@/components/ui';
 import { explain } from '@/data/client';
 import {
   getEvent, readAccount, removeDraft, subscribeToLocalChanges, syncPending, updateEvent, type LocalDetail,
@@ -34,8 +37,17 @@ export function EventDetail({ item, account, reload }: { item: LocalDetail; acco
   const router = useRouter();
   const [confirming, setConfirming] = useState(false);
   const [reason, setReason] = useState('');
+  const confirmHeadingRef = useRef<FocusTarget>(null);
+  const confirmTriggerRef = useRef<FocusTarget>(null);
+  const pendingConfirmFocus = useRef<'confirmation' | 'trigger' | undefined>(undefined);
   const [missing, setMissing] = useState(false);
   const request = useSubmit();
+  useEffect(() => {
+    const target = pendingConfirmFocus.current === 'confirmation' ? confirmHeadingRef.current
+      : pendingConfirmFocus.current === 'trigger' ? confirmTriggerRef.current : undefined;
+    pendingConfirmFocus.current = undefined;
+    focusAccessibility(target);
+  }, [confirming]);
   const now = useClock(useMemo(() => [item], [item]));
   const allowed = actions(item, account, now);
   const titular = account.organizador && item.organizador_id === account.id;
@@ -54,9 +66,9 @@ export function EventDetail({ item, account, reload }: { item: LocalDetail; acco
     });
   }
   return <>
-    {item.syncStatus === 'pending' && <Message>
+    {item.syncStatus === 'pending' && <Status>
       Tu edición está guardada en este dispositivo. El servidor aún no confirma el cambio.
-    </Message>}
+    </Status>}
     {item.syncStatus === 'conflict' && <View style={s.panel}>
       <Text style={s.heading}>Conflicto por resolver</Text>
       <Message>{item.conflictReason === 'permission'
@@ -67,12 +79,15 @@ export function EventDetail({ item, account, reload }: { item: LocalDetail; acco
         <Summary item={item.serverSnapshot} />
       </>}
     </View>}
-    <Text style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]} accessibilityLiveRegion="polite">
+    <Status style={[s.tag, item.estado === 'cancelado' && { color: colors.red }]}>
       {item.estado === 'publicado' ? 'Publicado · ' : ''}{status(item, now)}
-    </Text>
+    </Status>
     <Summary item={item}>
       {item.estado === 'publicado' ? <EventPlaces id={item.id} owner={titular} refresh={reload} /> : null}
     </Summary>
+    <EventShareButton item={item} />
+    {item.inicio && item.fin && <UniversityCalendarButton userId={account.id} item={item} />}
+    <PlaceInsights userId={account.id} item={item} />
     {item.motivo_cancelacion && <View style={s.panel}>
       <Text style={s.label}>Motivo de cancelación</Text><Text style={s.body}>{item.motivo_cancelacion}</Text>
     </View>}
@@ -85,13 +100,17 @@ export function EventDetail({ item, account, reload }: { item: LocalDetail; acco
     {allowed.edit && !confirming && <Button label={allowed.remove ? 'Editar o publicar' : 'Editar actividad'}
       onPress={() => router.push({ pathname: '/editor', params: { id: item.id } })} />}
     {(allowed.remove || allowed.cancel) && (confirming ? <View style={s.panel}>
-      <Text style={s.heading} accessibilityRole="header">{allowed.remove ? '¿Eliminar el borrador?' : '¿Cancelar la actividad?'}</Text>
+      <Text ref={confirmHeadingRef} style={s.heading} accessibilityRole="header">{allowed.remove ? '¿Eliminar el borrador?' : '¿Cancelar la actividad?'}</Text>
       <Text style={s.muted}>{allowed.remove ? 'Esta acción es definitiva.' : 'Se retirará del catálogo y conservarás la ficha.'}</Text>
       {allowed.cancel && <Field label="Motivo de cancelación" multiline value={reason} editable={!request.pending}
         onChangeText={text => { setReason(text); setMissing(false); }} error={missing ? 'Escribe el motivo de la cancelación.' : undefined} />}
       <Button label={allowed.remove ? 'Confirmar eliminación' : 'Confirmar cancelación'} tone="danger" busy={request.pending} onPress={confirm} />
-      <Button label="Volver sin cambios" tone="secondary" disabled={request.pending} onPress={() => { setConfirming(false); request.clear(); }} />
-    </View> : <Button tone="danger" label={allowed.remove ? 'Eliminar borrador' : 'Cancelar actividad'} onPress={() => setConfirming(true)} />)}
+      <Button label="Volver sin cambios" tone="secondary" disabled={request.pending} onPress={() => {
+        pendingConfirmFocus.current = 'trigger'; setConfirming(false); request.clear();
+      }} />
+    </View> : <Button ref={confirmTriggerRef} tone="danger" label={allowed.remove ? 'Eliminar borrador' : 'Cancelar actividad'} onPress={() => {
+      pendingConfirmFocus.current = 'confirmation'; setConfirming(true);
+    }} />)}
     {!!request.error && <Message>{explain(request.error)}</Message>}
     <Button label="Actualizar ficha" tone="plain" onPress={reload} disabled={request.pending} />
   </>;

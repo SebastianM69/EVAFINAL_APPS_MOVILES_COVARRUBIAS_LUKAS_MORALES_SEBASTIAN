@@ -4,12 +4,15 @@ import { useRouter } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
 import { MyAgenda } from '@/components/MyAgenda';
 import { freePlaces, useDeadline, useReturnToApp } from '@/components/Participation';
+import { PersonalCalendarImport } from '@/components/PersonalCalendarImport';
 import { Types } from '@/components/Types';
 import { Button, colors, Field, Heading, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
 import {
   listEvents, pendingEventCount, readAccount, subscribeToLocalChanges, syncPending,
 } from '@/data/events';
+import { cancelLocalRemindersForUser, reconcileLocalReminders } from '@/data/local-reminders';
+import { readProfile } from '@/data/profile';
 import { myAgenda } from '@/data/reservations';
 import { signOut, useUserId } from '@/data/session';
 import { closeMargin, type Fields } from '@/events/model';
@@ -17,6 +20,7 @@ import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
 
 export default function Agenda() {
   const id = useUserId();
+  const router = useRouter();
   const [section, setSection] = useState('Explorar');
   const [filters, setFilters] = useState<'closed' | 'editing' | 'submitted'>('closed');
   const expanded = filters !== 'closed';
@@ -33,6 +37,11 @@ export default function Agenda() {
   const own = currentSection === 'Mis eventos' || currentSection === 'Cambios pendientes';
   const personal = currentSection === 'Mi agenda';
   const agenda = useQuery(myAgenda);
+  const reminderProfile = useQuery(useCallback(() => readProfile(id), [id]));
+  const [reminderNotice, setReminderNotice] = useState<{ userId: string; message: string }>();
+  const reminderNoticeText = reminderProfile.error
+    ? 'No se pudieron leer tus preferencias para sincronizar los recordatorios.'
+    : reminderNotice?.userId === id ? reminderNotice.message : undefined;
   const reloadProfile = profile.reload;
   const reloadPending = pending.reload;
   const reloadAgenda = agenda.reload;
@@ -40,6 +49,22 @@ export default function Agenda() {
   useEffect(() => subscribeToLocalChanges(id, () => {
     reloadProfile(); reloadPending(); reloadAgenda();
   }), [id, reloadProfile, reloadPending, reloadAgenda]);
+  useEffect(() => {
+    const preferences = reminderProfile.data?.preferencias;
+    if (agenda.pending || agenda.error || agenda.data === undefined || reminderProfile.pending || !preferences) return;
+    let active = true;
+    void reconcileLocalReminders(id, agenda.data, preferences).then(
+      result => {
+        if (active) setReminderNotice(result === 'permission-denied'
+          ? { userId: id, message: 'El permiso de notificaciones está desactivado; no recibirás recordatorios.' }
+          : undefined);
+      },
+      () => {
+        if (active) setReminderNotice({ userId: id, message: 'No se pudieron actualizar los recordatorios locales. Actualiza la agenda e inténtalo de nuevo.' });
+      },
+    );
+    return () => { active = false; };
+  }, [id, agenda.data, agenda.error, agenda.pending, reminderProfile.data?.preferencias, reminderProfile.pending]);
   let offers = 0, offerTitle = '', next = Infinity;
   for (const { evento, reserva } of agenda.data ?? []) {
     if (reserva.vence) {
@@ -77,9 +102,19 @@ export default function Agenda() {
           <Text style={[s.label, styles.name]}>{account?.nombre}</Text>
         </View>
       </View>
-      <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(signOut)} busy={out.pending} />
+      <View style={s.inline}>
+        <Button label="Perfil" tone="secondary" onPress={() => router.push('/perfil')} />
+        <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(async () => {
+          try {
+            await cancelLocalRemindersForUser(id);
+          } finally {
+            await signOut();
+          }
+        })} busy={out.pending} />
+      </View>
     </View>
     {!!out.error && <Message>{explain(out.error)}</Message>}
+    {reminderNoticeText && <Message>{reminderNoticeText}</Message>}
     <Request {...profile}>
       {account && <>
         <View style={styles.switcher}>
@@ -99,13 +134,16 @@ export default function Agenda() {
           <Heading>{personal ? 'Mi agenda' : own ? currentSection : 'Agenda del campus'}</Heading>
           <View style={s.between}>
             {!personal && <Button icon="buscar" label={expanded ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain"
-              takeFocus={!expanded && !offers} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />}
+              expanded={expanded} takeFocus={!expanded && !offers} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />}
             <Button icon="actualizar" label="Actualizar" takeFocus={personal} onPress={refresh} tone="plain" />
           </View>
         </View>
-        {personal ? <Request {...agenda}>
-          {agenda.data && <MyAgenda items={agenda.data} reload={agenda.reload} />}
-        </Request> : <>
+        {personal ? <>
+          <PersonalCalendarImport userId={id} />
+          <Request {...agenda}>
+            {agenda.data && <MyAgenda items={agenda.data} reload={agenda.reload} />}
+          </Request>
+        </> : <>
         {expanded && <View style={s.group}>
           <Field label="Buscar por título" value={text} onChangeText={setText} returnKeyType="search"
             onFocus={() => setFilters('editing')} onSubmitEditing={search} />

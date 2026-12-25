@@ -2,6 +2,56 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
+## H05.01 · F10/P11 · verificación parcial; servicio bloqueado
+
+- Preferencias y resumen premium están implementados en `public.perfiles.preferencias` y `public.resumen_premium`; la función comprueba `public.permisos.premium` y RLS de asistencia.
+- Evidencia previa válida: `NODE_ENV=test npm run typecheck` PASS, `NODE_ENV=test npm run lint` PASS y Jest focal (`tests/profile.test.tsx`, `tests/screens.test.tsx`) PASS, 2 suites y 31/31 pruebas. No se repitieron porque el código no cambió.
+- pgTAP `h05_premium.test.sql` y REST (`npm run test:h05:rest`) no se ejecutaron. Tras corregir una plantilla ausente en la copia temporal, el arranque del contenedor DB aislado falló con `exec format error`; no hubo recursos H05 activos. No se hicieron más intentos.
+- No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02–H05.05 se registran aparte; H05.06 se documenta abajo.
+
+## H05.02 · F03/P04 · recordatorios locales
+
+- Reutiliza `public.perfiles.preferencias`: solo programa eventos publicados con inscripción confirmada, a `inicio - anticipacion_minutos`.
+- Solicita permiso al activar. Si se deniega, no guarda `recordatorios_activos=true`; revocación cancela los avisos. Reconciliación al cargar/actualizar la agenda evita duplicados, ajusta horarios y limpia avisos al cerrar sesión. El título y el cuerpo de cada notificación son genéricos; no revelan la actividad.
+- Solo notificaciones locales. `expo-notifications` `~58.1.12`; el plugin de `app.json` deshabilita notificaciones remotas.
+- `NODE_ENV=test npm test -- --runInBand tests/local-reminders.test.ts tests/profile.test.tsx tests/screens.test.tsx`: 3 suites, 42/42 pruebas PASS. `NODE_ENV=test npm run typecheck`, `NODE_ENV=test npm run lint` y parseo JSON de `app.json`: PASS.
+- Las pruebas simulan Expo Notifications. No hubo build ni runtime Android/iOS; la entrega y los permisos del sistema operativo siguen sin validar. Véase [evidencia](evidencias/h05/p04-recordatorios-locales.txt).
+
+## H05.03 · F04/F05/F06 · calendario nativo y agenda privada
+
+- F04/P05: añade actividades publicadas al calendario elegido. El vínculo local por UID y actividad hace que la acción siguiente actualice la misma entrada, sin buscar otros datos personales del calendario.
+- F05/P06: al importar, solicita acceso, permite elegir calendario y mes, consulta solo ese calendario/rango y guarda únicamente la entrada seleccionada en la agenda privada de SecureStore. El registro queda separado por UID y no se envía al backend.
+- F06: conserva fechas, `timeZone`, `endTimeZone` y `allDay`; la presentación convierte por zona y respeta el día local. La prueba cubre fecha, zona y día completo.
+- `expo-calendar` `~58.0.8`, instalado por `expo install` para SDK 58. Se usan las APIs Calendar Next; las APIs `*Async` legacy se consideran no funcionales en SDK 58.
+- `NODE_ENV=test npm test -- --runInBand tests/calendar.test.ts tests/calendar-ui.test.tsx tests/screens.test.tsx`: 3 suites, 38/38 PASS. `NODE_ENV=test npm run typecheck`, `NODE_ENV=test npm run lint` y parseo JSON de `app.json`: PASS.
+- Pruebas simuladas de Calendar/SecureStore; no se ejecutó runtime nativo ni se probaron permisos o eventos reales. [Evidencia](evidencias/h05/p05-p06-calendario.txt).
+
+## H05.04 · F11/P12/P13 · geocodificación externa y recomendaciones
+
+- API elegida: Open-Meteo Geocoding. Devuelve matches de ciudad/región, coordenadas, país, zona horaria y feature code; no es una búsqueda de recintos. La ficha solo envía `sede` pública, nunca título, descripción, UID, asistentes ni credenciales.
+- Recomendaciones similares: datos publicados de la app, filtrados por tipo y ordenados por sede/lugar. No se envían a terceros.
+- Cliente tipado separado de UI; Zod, timeout 8 s, límite 1 req/s, caché de 6 h (resultado) y 30 min (vacío), deduplicación en vuelo, errores HTTP/red/schema explícitos y retry manual.
+- P12 focal: `NODE_ENV=test npm test -- --runInBand tests/places.test.ts tests/places-ui.test.tsx tests/recommendations.test.ts tests/screens.test.tsx` · 4 suites/45/45 PASS. Incluye carga/error/vacío/retry, respuestas inválidas, HTTP 429/503, timeout, caché y recomendaciones. TypeScript, ESLint y `app.json` JSON PASS.
+- P12 real: un smoke HTTP 200 de `Santiago, Chile` devolvió tres resultados; muestra anonimizada en [evidencia](evidencias/h05/p12-p13-external-api.txt).
+- P13 real de cliente: 5 consultas sin caché frente a 5 con caché; 5→1 requests, 2120→424 bytes de payload y respuesta equivalente. Tiempos y resolución del reloj están en la evidencia. No es medición visual ni runtime móvil; P13 end-to-end permanece parcial.
+- Límite del proveedor: solo uso no comercial, hasta 10.000 requests/día, 5.000/hora, 600/min; registra IP/URL según sus términos y no ofrece SLA. La URL está aislada en el cliente, pero no hay proxy ni cambio de proveedor sin nueva versión. No contratar ni habilitar uso comercial.
+
+## H05.06 · F13/P07/P11/P15 · auditoría estática y correcciones focales
+
+- Revisión estática de autenticación, permisos, premium/RLS, aislamiento UID, SQLCipher/SecureStore, datos externos y Share. No se encontró otro bypass de autorización demostrable. Se reutilizan pruebas REST/pgTAP H01–H03, C03/P09–P10 H04 y evidencia H05; no se repiten checks no afectados.
+- Correcciones focales: error de cierre de sesión ya no bloquea `signOut`; notificación P04 genérica; errores de importación/calendario visibles dentro del modal; anuncios iOS añadidos a `Message`/`Status`; éxito/cancelación con rol `status`; estado de lugares anunciado; foco inicial/retorno en cambio de acceso, confirmaciones, calendarios y Share; controles de asistencia y QR con nombres únicos; filtros exponen `expanded`; preferencias/resumen conservan controles durante revalidación.
+- Jest focal: `NODE_ENV=test npm test -- --runInBand tests/local-reminders.test.ts tests/calendar-ui.test.tsx tests/screens.test.tsx tests/attendance-control.test.tsx tests/profile.test.tsx tests/places-ui.test.tsx tests/event-share.test.tsx` · 7 suites/59 pruebas PASS. `NODE_ENV=test npm run typecheck` PASS; `NODE_ENV=test npm run lint` PASS.
+- Revisión estática de contraste sRGB: ink/white 14.71:1, muted/paper 6.46:1, blue/white 7.51:1, teal/white 6.68:1, red/paper 6.49:1, line/paper 3.39:1. Botones comparten mínimo 50 dp y campos 52 dp; no se encontraron overrides que deshabiliten el escalado nativo; la tarjeta de actividad se reordena sobre fontScale 1.3.
+- P07 continúa parcial. Evidencia Android previa de H01/H02 cubre tareas acotadas con Tab/Enter, texto al 135% y un recorrido TalkBack; no acredita el conjunto actual ni H05. No se probaron en dispositivo VoiceOver, locución actualizada, foco real, vista de bloqueo, hoja Share, calendario/cámara/ubicación/permisos.
+- P11 H05.01 sigue parcial: pgTAP y REST `h05_premium.test.sql`/`npm run test:h05:rest` pendientes por Docker `exec format error`. No se reparó/reintentó Docker. La transmisión de coordenadas por `Location.reverseGeocodeAsync` queda no verificada; no se investigó proveedor. Véase [matriz H05.06](evidencias/h05/h05.06-seguridad-accesibilidad.txt).
+
+## H05.07 · Cierre consolidado H05.01–H05.06
+
+- Validación final solicitada: suite Jest completa 15 suites/115 PASS; TypeScript y ESLint PASS. `app.json` parseado después de consolidar el plugin Expo Calendar.
+- Revisión `origin/main...h05/complementarias`: dependencias Expo Calendar/Notifications corresponden a H05.02/H05.03; se eliminó una entrada duplicada de `expo-calendar` en `app.json`. No se encontraron rutas de secretos, datos de bases, binarios de build ni patrones de credenciales de alto riesgo.
+- Los resultados detallados y la matriz F10–F13 están en [evidencia de cierre](evidencias/h05/h05.07-cierre.txt). No repite pruebas históricas ni afirma validación nativa.
+- Se conservan limitaciones: H05.01/P11 pgTAP/REST bloqueado por Docker; P07 parcial; P13 end-to-end, Share/calendario/permisos nativos H05 e iOS H04 pendientes. Sin merge ni inicio de H06.
+
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 
 **24-12-2026 · H04 autorizado (estado previo al merge); C02 7/7 y C03 7/7.** El código publicado en `h04/ci-maestro` hasta `e15e87c615` configura SQLCipher y separa cache/outbox por UID. P09/P10 reales pasaron en Android/REST aislado; G03/G04 locales pasaron. C03 verificó el archivo cifrado y el rechazo de SQLite sin clave; [evidencia raw](evidencias/h04/c03-sqlcipher.txt). La Release aprobada quedó reinstalada. H04 sigue sin fusionarse a `main`; C04–C07 se revisaron y documentaron.
@@ -16,7 +66,7 @@
 - **iOS parcial.** Export JS (1704 módulos) y prebuild/autolinking en Linux aislado pasaron; `Podfile.properties.json` conserva `expo.sqlite.useSQLCipher=true` y resuelve `ExpoSQLite`/`ExpoSecureStore`. [Evidencia](evidencias/h04/ios-export.txt). No hubo `pod install`, build ni runtime de SQLCipher, Keychain/Auth o P09/P10. Este host Windows no tiene Xcode, simulador ni dispositivo Apple.
 - **Compatibilidad Expo.** `npx expo install --check` señaló versiones patch anteriores de Expo, Linking, Router y Jest Expo. Se instalaron los módulos SDK 58 requeridos para H04; no se actualizaron esos paquetes ajenos al hito.
 - **G01 CI iOS bloqueado.** Cuatro despachos manuales `workflow_dispatch` en `xcode-27`: dos llegaron al script (el primero se corrigió; el segundo terminó con código 127 en el tramo de instalación/verificación de Maestro sin exponer el comando hijo), y dos no recibieron runner (`runner_id=0`, cero pasos) y fueron cancelados por GitHub a los 15 minutos. No se ejecutó build iOS. Se evaluó `macos-26-intel`, pero se descartó: su Xcode 26.6 solo ofrece iOS 26.5 y el runtime nativo Supabase no soporta Intel. [Evidencia y fuentes](evidencias/h04/ci-runners.txt).
-- H01/H03 y sus volúmenes se conservaron. G01 CI iOS sigue bloqueado; G02–G04 Android local se completaron. F01–F07 se cerraron en Android; PR #1 se integró en `main` con commit `17d7f86`. La validación nativa iOS H04 sigue pendiente; H05/H06 no iniciados.
+- H01/H03 y sus volúmenes se conservaron. G01 CI iOS sigue bloqueado; G02–G04 Android local se completaron. F01–F07 se cerraron en Android; PR #1 se integró en `main` con commit `17d7f86`. La validación nativa iOS H04 sigue pendiente; H05.01 está en la rama local `h05/complementarias` con P11 parcial; H05.02/H06 no iniciados.
 
 ## H03 Asistencia y periféricos
 
@@ -171,15 +221,15 @@ Esta historia permite mostrar el valor de la app en pocos minutos. El escenario 
 | P04 · Recordatorio local | Programar un aviso en el teléfono. Cambiar hora o zona y cancelar el evento. Repetir con permiso rechazado. | Tras actualizar el evento, queda un único recordatorio vigente o ninguno según corresponda. Usar reloj de prueba y validar en el dispositivo. |
 | P05 · Añadir al calendario | Elegir un calendario autorizado, añadir el taller, cambiar la sala y actualizar la misma entrada desde la app. Repetir sin permiso. | Confirmar una sola entrada, fecha y lugar correctos. Registrar dispositivo y calendario probados. Si el permiso falla, conservar la inscripción. |
 | P06 · Importar del calendario | Seleccionar una entrada, importarla dos veces y repetir con un evento de día completo. | Una sola copia personal sin publicación institucional ni cambio de fecha. Automatizar la correspondencia de datos y comprobar un caso real. |
-| P07 · Accesibilidad | Recorrer agenda, detalle, inscripción y formulario con lector, teclado y texto aumentado. Ejecutar antes y después de los cambios visuales. | Registrar orden de foco, etiquetas, contraste, mensajes de error y acciones operables. Conservar las mediciones, hallazgos y resolución por plataforma. |
+| P07 · Accesibilidad | Revisar roles, etiquetas, estados, foco, contraste, texto ampliado y permisos denegados; complementar con recorridos TalkBack y VoiceOver por plataforma. | Separar revisión estática, Jest y ejecución nativa; documentar hallazgos y correcciones. No aprobar lectores de pantalla sin locución/operación real en el dispositivo. |
 | P08 · Usabilidad | Pedir a participantes que encuentren un taller, se inscriban e identifiquen un cambio de sala sin instrucciones de navegación. | Anotar tiempo, éxito, errores y ayudas. Priorizar una mejora a partir de lo observado y repetir la tarea. Separar sesiones reales de pruebas internas. |
 | P09 · Sin conexión | Con sesión de organizador habilitado, desconectar, crear o editar una actividad propia, cerrar, abrir y reconectar dos veces. | Persistencia tras reinicio, estado pendiente explícito y un solo cambio remoto confirmado. Conservar captura de ambos estados y conteo remoto. |
 | P10 · Actualización y conflictos | Abrir una actividad, cambiarla con otra sesión autorizada y actualizar la agenda manualmente. Intentar guardar después una edición desactualizada. | La consulta devuelve la última versión. La edición antigua exige resolver el conflicto. No se espera propagación instantánea. |
 | P11 · Acceso y perfil | Registrar una cuenta y verificar su perfil inicial de estudiante. Habilitarla en Supabase, actualizar su sesión, publicar un evento propio, revocar el permiso y repetir. Probar preferencias, acceso sin sesión, cambio de usuario y premium por separado. | Solo la cuenta habilitada puede publicar. Al revocar, la siguiente operación remota deberá rechazarse. El cambio de cuenta aísla los datos privados. |
 | P12 · API externa | Consultar ubicación y sugerencias. Repetir con respuesta vacía, inválida, lenta, límite de peticiones y error transitorio. | Validación del contrato, estados comprensibles, reintentos limitados y acceso a información ya guardada cuando corresponda. Adjuntar una respuesta real anonimizada. |
 | P13 · Rendimiento | Medir el mismo recorrido antes y después de una mejora. Comparar primera carga y repetición por separado. | Datos brutos, mediana, peticiones y explicación de resultados. Si no mejora, registrarlo y revisar la hipótesis. |
-| P14 · Compartir | Elegir un destino social real con datos sintéticos. Inspeccionar la previsualización y cancelar. Verificar entrega de prueba solo en un destino autorizado. | Conservar título, fecha y enlace permitidos. Excluir listas de asistentes, identificadores privados, credenciales y códigos personales. Distinguir apertura del selector y publicación. |
-| P15 · Seguridad | Ejecutar pruebas de políticas de PostgreSQL y peticiones REST directas en un entorno de prueba. Intentar publicar como estudiante, con y sin premium, cambiar el rol propio, editar un evento ajeno o inscribir a otra persona. | Verificar datos protegidos intactos y repetir cada operación con un usuario legítimo. Comprobar filas afectadas además del estado HTTP. |
+| P14 · Compartir | Jest: verificar whitelist, vista previa, cancelar antes de abrir el selector, cancelar `Share.share` y manejar error sin mutar el evento. En dispositivo, abrir la hoja nativa y comprobar el retorno con un evento sintético. | El mensaje incluye solo título, descripción pública, fecha/hora y ubicación; excluye IDs privados, credenciales, datos personales, inscripción y QR. Los mocks no acreditan selector ni entrega. Registrar runtime nativo como pendiente hasta probarlo. |
+| P15 · Seguridad | Ejecutar pruebas de políticas de PostgreSQL y peticiones REST directas en un entorno de prueba. Intentar publicar como estudiante, con y sin premium, cambiar el rol propio, editar un evento ajeno o inscribir a otra persona. Reutilizar resultados válidos de hitos previos si el código no cambió. | Verificar datos protegidos intactos y repetir cada operación con un usuario legítimo. Comprobar filas afectadas además del estado HTTP. Si pgTAP/REST no corren, mantener P11 parcial y no atribuir PASS al servicio. |
 | P16 · Periféricos | Probar la ubicación por GPS y la cámara para leer el QR personal de un inscrito. Probar permiso concedido, rechazo, revocación, espera agotada y lectura repetida. | Medir respuesta, evitar lecturas dobles y confirmar que se puede completar el flujo sin permiso mediante entrada manual. |
 | P17 · Depuración | Registrar versión de emulador o dispositivo, compilación, pasos de reproducción, error, causa y corrección. Repetir el escenario en las plataformas de entrega. | Informe de regresión con resultado por plataforma. Un binario compilado no demuestra una prueba funcional superada. |
 | P18 · Último cupo | Solicitar simultáneamente el único cupo desde dos sesiones distintas que admiten espera. Reintentar la ganadora. | Una confirmación, una persona en espera y ningún duplicado. Confirmadas más reservas vigentes no exceden el aforo. |

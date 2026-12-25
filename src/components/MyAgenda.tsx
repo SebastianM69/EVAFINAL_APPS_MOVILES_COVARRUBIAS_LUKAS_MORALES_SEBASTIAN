@@ -29,7 +29,7 @@ export function MyAgenda({ items, reload }: { items: AgendaItem[]; reload: () =>
     if (!offer) return <View key={evento.id} style={{ gap: 4 }}>
       {activity}
       {reserva.estado === 'confirmada' && evento.estado === 'publicado' && evento.fin &&
-        Date.parse(evento.fin) > Date.parse(reserva.ahora) && <Button label="Ver mi QR" tone="secondary"
+        Date.parse(evento.fin) > Date.parse(reserva.ahora) && <Button label="Ver mi QR" accessibilityLabel={`Ver mi QR de ${evento.titulo}`} tone="secondary"
           onPress={() => router.push({ pathname: '/qr/[id]', params: { id: evento.id } })} />}
       {evento.motivo_cancelacion && <Text style={s.muted}>Motivo: {evento.motivo_cancelacion}</Text>}
     </View>;

@@ -61,7 +61,7 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. La reanudación vigente parte del [checkpoint H04](#checkpoint-h04); conservar el [checkpoint H03](#checkpoint-h03) como antecedente. No volver a probar sobre la base de revisión ni iniciar H05/H06 sin autorización.
+4. La reanudación vigente parte del [checkpoint H05.04](#checkpoint-h0504-api-externa), conservando H05.01/P11 parcial y H05.02/P04, H05.03/P05-P06 como antecedentes. No usar la base de revisión. H05.05/H06 requieren autorización.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
@@ -77,8 +77,83 @@
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
 | H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
 | H04 · Recuperación | Cerrado e integrado en `main` por PR #1 (`17d7f86`); `h04/ci-maestro` respaldada en local/origin | Android cerrado; validación nativa iOS pendiente |
-| H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
+| H05 · Complementos | H05.01/P11 parcial; H05.02/P04, H05.03/P05-P06 y H05.04/F11 implementados | H05.04: Jest 4 suites/45 PASS, TypeScript/ESLint PASS; P13 cliente real 5→1 requests/2120→424 B, equivalente. Runtime móvil y P13 end-to-end pendientes; pgTAP/REST H05.01 sin resultado; H05.05 no iniciado |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
+
+## Checkpoint H05.01 P11 parcial
+
+**25-12-2026.** Rama `h05/complementarias`, creada desde `main`/`origin/main` `fa8eb375996346c12f16a804135d2a4d9e3af8f7`.
+
+- Preferencias de perfil y pantalla protegida de Perfil implementadas; el resumen premium valida permisos en backend y agrupa asistencias por período/categoría.
+- Evidencia previa válida: TypeScript PASS, ESLint PASS y Jest focal PASS (2 suites, 31/31 pruebas). El código no se modificó durante esta reanudación.
+- Tras el traslado a D:, el primer arranque aislado detectó una plantilla ausente en el workspace temporal; se copió `recuperar.html` allí. El segundo falló al iniciar la base con `exec /usr/local/bin/docker-entrypoint.sh: exec format error`; la CLI informó limpieza incompleta. Inventario de solo lectura: sin contenedores, redes ni volúmenes H05. No se ejecutó `stack destroy`.
+- pgTAP y REST no se ejecutaron. No hubo runtime Android ni compilación nativa. H01–H04 no se usaron ni modificaron. Ver [evidencia](evidencias/h05/p11-preferencias-premium.txt).
+- P11 permanece parcial; no se hizo commit ni push porque faltan las pruebas de servicio. H05.02 no iniciado.
+
+## Checkpoint H05.02 F03/P04
+
+**25-12-2026.** Rama `h05/complementarias`; checkpoint H05.01 `01bed7955e643a57188ad1b735e7773d0c9f94e0` publicado en origin con P11 parcial.
+
+- Preferencias de recordatorio y anticipación reutilizan el perfil H05.01. Solo se programan actividades publicadas con inscripción confirmada; el aviso se calcula respecto del inicio.
+- Permiso solicitado al activar; denegación deja la preferencia inactiva. La reconciliación actualiza/cancela cambios, evita duplicados, filtra por UID y elimina los avisos propios al cerrar sesión.
+- 42/42 pruebas focales, TypeScript y ESLint PASS. Son pruebas automatizadas con Expo Notifications simulado; no hubo build ni runtime nativo.
+- `expo-notifications` `~58.1.12` agregado; `app.json` deshabilita notificaciones remotas. No se implementó push.
+- P11 pgTAP/REST sigue pendiente por el bloqueo Docker documentado en el checkpoint H05.01. H05.03 no iniciado; sin merge.
+
+## Checkpoint H05.03 · F04/F05/F06 · P05/P06
+
+**25-12-2026.** Rama `h05/complementarias`, base `acc36ada330e6adf4f9fc62c1f8081b6a90c4ff5`.
+
+- `expo-calendar ~58.0.8` compatible con Expo SDK 58; `app.json` incorpora el config plugin y propósito del permiso. Solo se añadieron eventos por acción explícita; la importación lee el calendario/mes elegido y conserva únicamente la entrada seleccionada en SecureStore por UID.
+- F04 usa el ID nativo guardado por cuenta para actualizar la misma entrada; F05 deduplica por calendario/evento; F06 preserva `allDay` y zonas horarias. Denegar permisos no toca inscripciones.
+- Pruebas focales: 3 suites, 38/38 PASS; TypeScript, ESLint y JSON `app.json` PASS. Todos los tests Calendar usan dobles.
+- Sin compilación ni runtime Android/iOS; no hay prueba real de selección, permisos, actualización o entrada todo-el-día en el dispositivo. Docker no se reparó; P11 pgTAP/REST de H05.01 siguen sin ejecutarse.
+- No se tocó esquema, outbox ni sincronización H04. No merge. H05.04 no iniciado.
+
+## Checkpoint H05.04 · F11/P12/P13
+
+**25-12-2026.** Rama `h05/complementarias`, base `0ec5c853375d8e1a06706a135bb4d2782e9dfee1`.
+
+- Open-Meteo Geocoding, sin clave para uso no comercial, aporta contexto de lugar. Solo se consulta manualmente `sede`; sugerencias similares se generan desde el catálogo local. No se envía contenido personal.
+- P12 automatizado: 4 suites/45 PASS, TypeScript/ESLint y JSON `app.json` PASS. Smoke real HTTP 200 a `Santiago, Chile`: 3 resultados; muestra anonimizada en [evidencia](evidencias/h05/p12-p13-external-api.txt).
+- P13 real a nivel de cliente, mismo query/dispositivo/red: caché apagada 5/5 requests vs caché activa 1 request/4 hits; respuesta equivalente, 2120→424 bytes de payload. Baseline cold 2161 ms/repeat median 1013 ms; optimized cold 239 ms/hit 0 ms según reloj de 1 ms. No implica medición UI nativa.
+- Pruebas API son simuladas salvo los smoke/benchmark HTTP explícitos. Sin build ni runtime móvil. P13 end-to-end parcial.
+- Open-Meteo: uso no comercial, cuota gratuita, logs de IP/URL, sin SLA; el proveedor está aislado, pero no hay proxy/cambio remoto. Nominatim se rechazó por sus restricciones públicas de cambio y cuota.
+- Docker no se reparó; P11 pgTAP/REST pendiente. H05.05 no iniciado; sin merge.
+
+## Checkpoint H05.05 · Compartir eventos
+
+**25-12-2026.** Rama `h05/complementarias`, basada en H05.04 `92dc1b38c21e8eb9a6aba336c56e969c614caec0`.
+
+- **F12:** desde el detalle de una actividad publicada se muestra una vista previa y la hoja nativa de React Native `Share`. El mensaje se construye con título, descripción pública, inicio/fin formateados en `America/Santiago` y ubicación (`lugar`/`sede`). No adjunta enlaces ni lee/serializa ID, organizador, asistentes, inscripción, QR, credenciales u otros datos personales.
+- **P14 automatizado:** `tests/event-share.test.tsx` cubre whitelist, exclusiones sintéticas, estado publicado, previsualización, cancelación antes del selector, respuesta `dismissedAction`, error nativo genérico y ausencia de mutación del evento. `tests/screens.test.tsx` cubre la acción en ficha publicada y su ausencia en borrador.
+- Jest focal: `NODE_ENV=test npm test -- --runInBand tests/event-share.test.tsx tests/screens.test.tsx` · 2 suites/34 pruebas PASS. `NODE_ENV=test npm run typecheck` PASS; `NODE_ENV=test npm run lint` PASS. [Evidencia P14](evidencias/h05/p14-compartir-eventos.txt).
+- La prueba nativa de `Share.share` usa un mock. No se abrió una hoja del sistema, no se eligió un destino ni se verificó entrega, cancelación real o retorno de una app externa. P14 nativo sigue pendiente; no hubo build Android/iOS.
+- Sin dependencias ni cambios de esquema, sincronización o H05.04. P11 pgTAP/REST continúa pendiente por el bloqueo Docker existente. No merge; véase el checkpoint H05.06 siguiente.
+
+## Checkpoint H05.06 · F13/P07/P11/P15 · Seguridad y accesibilidad
+
+**25-12-2026.** Rama `h05/complementarias`, basada en H05.05 `fa0577d99d7d48d56af273953f1abdf04fc524dc`.
+
+- Revisión estática de autenticación, rol organizador, premium/RLS, aislamiento UID, SQLCipher/SecureStore, REST, credenciales, datos externos y Share. No se encontró otro bypass de autorización demostrable. Reutilizadas evidencias H01–H04/H05; no se repitieron servicios no afectados.
+- **SEC-01 · baja:** el título del evento en notificaciones locales podía revelar participación en pantalla bloqueada. P04 ahora usa copy genérico; regresión en `tests/local-reminders.test.ts`.
+- **SEC-02 · media:** falla de limpieza de avisos detenía `signOut`; el cierre ahora se intenta en `finally`. Regresión en `tests/screens.test.tsx`.
+- **A11Y-01 · alta:** fallos de importación/creación quedaban fuera de pickers nativos. Los mensajes se muestran dentro del modal y se conserva la opción de reintento.
+- **A11Y-02 · alta:** los mensajes dinámicos carecían de anuncio VoiceOver. `Message` anuncia errores en iOS; `Status` centraliza estados informativos/polite, y Android conserva live regions.
+- **A11Y-03 · media:** `Request` desmontaba controles premium durante guardado/reconsulta. El guardado usa respuesta confirmada; `useQuery` conserva datos solo para el mismo `userId`, sin filas obsoletas, mientras permanecen los controles.
+- **A11Y-04/05 · media:** éxito/cancelación ya no se presentan como error; resultado geográfico anuncia número de lugares. Pickers, Share, cambios de acceso y confirmaciones mueven y restauran foco; acciones repetidas de asistencia/QR tienen nombres únicos; filtros exponen `expanded`.
+- Jest focal: 7 suites/59 pruebas PASS. TypeScript, ESLint PASS. Contraste, áreas táctiles, escalado y roles se documentan en [evidencia/matriz](evidencias/h05/h05.06-seguridad-accesibilidad.txt).
+- P07 sigue parcial: TalkBack previo H01/H02 es limitado; no se ejecutó VoiceOver/TalkBack actual, prueba de locución/foco, pantalla bloqueada ni permisos/dispositivos. P11 sigue parcial por Docker `exec format error`, sin reparar/reintentar; ubicación inversa queda no verificada, sin investigar proveedor. Sin builds/CI/merge; H05.07 no iniciado.
+
+## Checkpoint H05.07 · Cierre consolidado H05.01–H05.06
+
+**25-12-2026.** Rama `h05/complementarias`, base verificada H05.06 `5a7ae718a66b8590e83fbfa654e1d04e815889da`. `main`/`origin/main` `fa8eb375996346c12f16a804135d2a4d9e3af8f7`.
+
+- Estado inicial limpio; `origin/h05/complementarias` coincidía con HEAD. Diferencial revisado para integración, secretos y artefactos. Se detectó una entrada duplicada del plugin `expo-calendar` en `app.json` y se retiró una; el JSON quedó parseable. No había archivos `.env`, claves privadas, bases o binarios de build en el diferencial ni coincidencias con patrones de secretos de alto riesgo.
+- Paquetes `expo-calendar` y `expo-notifications` ya pertenecen a los hitos H05.02/H05.03; H05.07 no añade ni modifica dependencias ni arquitectura.
+- Jest completo: 15 suites/115 pruebas PASS. TypeScript y ESLint PASS. [Matriz consolidada](evidencias/h05/h05.07-cierre.txt).
+- Se preservan límites: P11 pgTAP/REST sigue pendiente por Docker `exec format error`; P07 no aprueba TalkBack/VoiceOver completos; P13 end-to-end, pruebas nativas H05 e iOS nativo H04 continúan pendientes. No se repitieron builds ni pruebas nativas.
+- H05.07 consolidado; sin merge. H06 no iniciado.
 
 ## Checkpoint H01
 

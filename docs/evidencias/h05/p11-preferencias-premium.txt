@@ -1,0 +1,20 @@
+H05.01 · F10/P11 · actualización 25-12-2026
+
+Alcance revisado
+- Preferencias por cuenta en `public.perfiles.preferencias`: categorías, recordatorios y anticipación; recordatorios solo se guardan, no programan avisos.
+- Resumen de asistencias agrupado por mes y categoría en `public.resumen_premium`; el RPC `SECURITY INVOKER` verifica `public.permisos.premium` y consulta la asistencia propia con RLS.
+- La pantalla Perfil está protegida por sesión. La app no administra permisos premium, pagos ni suscripciones.
+
+Pruebas con evidencia previa válida, sin repetición
+- `NODE_ENV=test npm test -- tests/profile.test.tsx tests/screens.test.tsx` · 2 suites, 31/31 pruebas PASS.
+- `NODE_ENV=test npm run typecheck` · PASS.
+- `NODE_ENV=test npm run lint` · PASS.
+
+Pruebas de servicio bloqueadas
+- Registro previo a la migración del entorno a D: el arranque aislado devolvió `write ... metadata.db: input/output error` y el sondeo posterior de stacks falló con `ENOSPC` en la caché npm. El intento posterior a la migración está detallado abajo.
+- `supabase/tests/database/h05_premium.test.sql` y `npm run test:h05:rest` no se ejecutaron; no hay resultado de persistencia REST, aislamiento, autorización ni revocación en Supabase.
+- Tras migrar el entorno a D:, un primer arranque del stack aislado falló porque la copia temporal no incluía `supabase/templates/recuperar.html`; se copió ese archivo solo al workspace temporal. El segundo arranque falló al iniciar la base: `exec /usr/local/bin/docker-entrypoint.sh: exec format error`. La CLI reportó limpieza incompleta. Un inventario Docker de solo lectura no encontró contenedores, redes ni volúmenes H05; no se ejecutó `stack destroy`.
+- No se ejecutó runtime Android ni compilación nativa. H01–H04 no se usaron ni modificaron; H05.02 no iniciado.
+- No se creó commit ni push porque los gates de servicio siguen sin validarse.
+
+Estado P11: PARCIAL. Jest, TypeScript y ESLint pasan con evidencia previa; pgTAP y REST no tienen resultado. No atribuir F10/P11 completo.

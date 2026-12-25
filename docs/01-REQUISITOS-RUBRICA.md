@@ -58,6 +58,50 @@ Los IDs y máximos son los de la rúbrica original de la tabla anterior; esta ma
 
 En los nueve indicadores y las condiciones preservadas de la matriz no aparece como requisito separado un build/runtime nativo iOS para H04. La prueba nativa de iOS se trata aquí como cobertura complementaria de plataforma, no como una décima condición ni puntaje adicional. La evidencia actual es solo [export JS y prebuild/autolinking](evidencias/h04/ios-export.txt); no hubo `pod install`, build, simulador ni runtime iOS de SQLCipher/Auth/P09/P10. Los PDF originales están fuera del paquete de trabajo; esta conclusión se limita a la matriz y al plan conservados en el repositorio.
 
+### Trazabilidad H05.01 · F10/P11
+
+| Alcance | Evidencia actual | Estado y límite |
+|---|---|---|
+| Perfil y preferencias | `src/app/perfil.tsx`; `tests/profile.test.tsx`; pruebas focales 31/31; TypeScript y ESLint PASS | UI probada con dobles; la persistencia REST y el aislamiento de perfiles no se validaron en Supabase. |
+| Acceso premium y revocación | `supabase/migrations/20261225120000_premium_resumen.sql`; `supabase/tests/database/h05_premium.test.sql`; `scripts/h05-premium.mjs` | RPC y permisos revisados; pgTAP y REST sin resultado porque el stack aislado no inició. No declarar autorización o revocación del servicio como aprobadas. |
+| Alta, roles y sesión | Evidencia P11 previa de H01 en [plan de pruebas](03-PLAN-PRUEBAS.md) | Reutilizada, no repetida; no acredita las funciones nuevas de H05.01. |
+| Cobertura nativa | No se compiló ni ejecutó Android/iOS nativo para H05.01 | Runtime nativo no validado. |
+
+**Estado F10/P11 de H05.01: parcial.** La evidencia de servicio pendiente impide declarar aprobado el control premium de extremo a extremo. Véase [resultado y límites](evidencias/h05/p11-preferencias-premium.txt).
+
+### Trazabilidad H05.02 · F03/P04
+
+| Aspecto | Evidencia | Resultado y límite |
+|---|---|---|
+| Preferencia y permiso | `src/app/perfil.tsx`; `src/data/profile.ts`; `tests/profile.test.tsx` | El permiso se solicita al activar; si se deniega, la preferencia no se activa. Verificado en UI simulada. |
+| Programación y ciclo de vida | `src/data/local-reminders.ts`; `tests/local-reminders.test.ts`; `tests/screens.test.tsx` | 42/42 pruebas focales cubren anticipación, reintento sin duplicados, cambio de hora, cancelación, baja y cuenta. Expo Notifications está limitado a avisos locales. |
+| Aislamiento | Metadatos de notificación por UID y limpieza al cerrar sesión | La regresión automatizada verifica que una cuenta no conserve los avisos de otra. No prueba el estado real del sistema operativo. |
+| Runtime nativo | [Expo Notifications SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/) | No se compiló ni ejecutó Android/iOS; no se acredita entrega real, permisos nativos ni programación del sistema. |
+
+**Estado F03/P04:** lógica automatizada PASS; entrega nativa pendiente. Véase [evidencia y límites](evidencias/h05/p04-recordatorios-locales.txt).
+
+### Trazabilidad H05.03 · F04/F05/F06 · P05/P06
+
+| Requisito | Implementación | Evidencia y límite |
+|---|---|---|
+| F04/P05 · añadir y actualizar | Botón aditivo en la ficha; calendario elegido; vínculo local por UID/evento; al repetir se actualiza el mismo ID nativo. | Jest verifica creación y actualización con doble. No se validó ningún calendario real. |
+| F05/P06 · importar en agenda privada | Selector por calendario/mes; persiste solo la entrada elegida en SecureStore por UID. Reimportar actualiza, no duplica. No copia notas ni asistentes ni envía datos a Supabase. | Jest verifica selección, duplicado, privacidad y aislamiento con dobles. No se probó en un dispositivo. |
+| F06 · fecha, zona y día completo | Conserva fechas, zona horaria y `allDay`; la presentación usa la zona del evento y no desplaza la fecha local. | Casos automatizados PASS; comportamiento EventKit/CalendarProvider real pendiente. |
+| Permisos | Se solicitan solo al iniciar una acción. Denegar deja intactas las inscripciones. | Denegación simulada PASS; diálogo y permisos nativos no ejecutados. |
+
+**Estado:** lógica P05/P06 automatizada; validación nativa pendiente. Véase [evidencia y límites](evidencias/h05/p05-p06-calendario.txt).
+
+### Trazabilidad H05.04 · F11/P12/P13
+
+| Requisito | Estado | Evidencia y límite |
+|---|---|---|
+| F11 · información de lugar | Open-Meteo Geocoding manual por sede pública; sugerencias similares provienen del catálogo local por tipo/sede. | Sin clave. Aporta ciudad/región, coordenadas y zona horaria; no es búsqueda detallada de salas/POI. No se envían título, descripción ni UID. |
+| P12 · contrato y errores | 45/45 pruebas focales; respuesta real HTTP 200 adjunta. | Dobles prueban respuesta válida, inválida, vacía, lenta y errores HTTP. El smoke real es de cliente Node, no runtime móvil. |
+| P13/R9 · optimización | Comparación real cache desactivada/activada: 5→1 solicitudes por cinco consultas idénticas, payload 2120→424 bytes, respuesta equivalente. | Medición de cliente HTTP; no mide tiempo visual ni runtime móvil. P13 integral sigue parcial. |
+| Fuente y privacidad | Open-Meteo/GeoNames CC BY 4.0, gratuito sin clave para uso no comercial. | Cuotas, logs de IP/URL y ausencia de SLA documentados en [evidencia](evidencias/h05/p12-p13-external-api.txt). |
+
+**Estado:** P12 automatizado con un resultado real; P13 medido en el cliente, no aprobado end-to-end.
+
 ### Impacto académico y acciones para sobresaliente
 
 No se calcula una nota estimada. Las brechas documentales/de evidencia con mayor impacto potencial son R3 (comparación final), R6 (usabilidad con participantes) y R9 (medición reproducible de optimización); R7 también requiere separar evidencia de periféricos y rendimiento. Para defender el descriptor sobresaliente: cerrar el informe comparativo, ejecutar y documentar tareas de usabilidad con consentimiento, completar P13 con condiciones idénticas y conservar resultados por plataforma. La falta de runtime iOS H04 se presenta como límite de cobertura, no como incumplimiento demostrado de un indicador explícito.
@@ -79,8 +123,8 @@ Los identificadores siguientes son internos. Las asociaciones con la rúbrica fa
 | F09 | Datos entre dispositivos en tiempo real | Fuera de evaluación por aclaración docente. La actualización mediante consulta REST se comprueba por separado. | Fuera de evaluación | Excluido |
 | F10 | Autenticación, perfil, preferencias y acceso premium | Registrar una cuenta de estudiante, comprobar la habilitación externa de organizadores, iniciar y cerrar sesión, actualizar preferencias y demostrar una función premium con acceso concedido y denegado. El control se valida en un servicio de confianza. | R5, R6, R8 | P11 |
 | F11 | API de información adicional | Mostrar datos útiles de un lugar y recomendaciones de eventos similares. Explicar fuente, autorización, límites y respuesta ante errores. | R8, R9 | P12, P13 |
-| F12 | Compartir en redes sociales | Desde la ficha, elegir un destino social compatible y revisar el contenido. Probar cancelar y verificar que los datos privados se excluyen. | R5, R6, R8 | P14 |
-| F13 | Seguridad automatizada y auditorías de accesibilidad periódicas | Ejecutar pruebas de aislamiento, permisos y acceso premium. Repetir la auditoría de accesibilidad por hito y conservar resultados verificables. | R4–R6, R8 | P07, P11, P15 |
+| F12 | Compartir evento | Desde la ficha de una actividad publicada, revisar y compartir por la hoja nativa solo título, descripción pública, fecha, hora y ubicación. Cancelar sin mutar el evento; excluir IDs privados, credenciales, datos personales, inscripciones y códigos QR. | R5, R6, R8 | P14 |
+| F13 | Seguridad automatizada y auditorías de accesibilidad periódicas | Verificar aislamiento, permisos y acceso premium; auditar roles, estados, foco, contraste y texto ampliado. Separar evidencia estática, automatizada y nativa; no declarar TalkBack/VoiceOver aprobados sin ejecución real. | R4–R6, R8 | P07, P11, P15; cierre H05.07 |
 | F14 | Periféricos | El titular usa la cámara para leer el QR de la inscripción y tiene una lista manual alternativa. Se propone GPS para sugerir la ubicación del campus. | R7 | P16, P22, P23 |
 | F15 | Uso de emuladores y depuración | Reproducir un problema, documentar diagnóstico, corrección y prueba de regresión. Registrar sistema, versión, dispositivo y compilación. | Resultado 1.5, R5–R9 | P17 |
 | F16 | API REST autenticada · recomendación docente | Demostrar la sesión, las cuatro operaciones CRUD, la propiedad del evento y la restricción de publicación. Medir una mejora de las consultas. | R8, R9 | P03, P10, P11, P13, P15 |
