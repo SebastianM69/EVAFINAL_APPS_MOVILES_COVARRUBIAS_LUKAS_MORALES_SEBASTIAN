@@ -1,0 +1,51 @@
+# H06.02 · Matriz consolidada de requisitos y pruebas
+
+Base documental integrada: `main` (`cb3fbbec5a24692014720219e73bcac71a6db3e3`). Matriz de implementación/evidencia/limitación; no asigna notas ni convierte pruebas simuladas en validación nativa.
+
+## Requisitos funcionales F01–F13
+
+| Requisito | Implementación | Plataforma | Prueba/evidencia ejecutada | Resultado actual | Límite pendiente |
+|---|---|---|---|---|---|
+| F01 · Gestión de eventos e inscripciones | CRUD de eventos, inscripción, retiro y cupos | Android/REST local | P01–P03, P18–P25; H01/H02/H03, `docs/evidencias/h01`, `h02`, `h03` | Evidencia previa PASS; suite Jest H05 15/115 PASS | No se repitió integración anterior; inspección final H06.02 de servicios/filas pendiente |
+| F02 · Avisos en tiempo real | Push remoto excluido por aclaración docente; avisos de oferta cubiertos por el flujo local/email H02 | Android + Mailpit local | P24 en `docs/evidencias/h02/rest.txt` y `correo.png` | Aprobado para aviso de oferta local | Push remoto fuera de alcance; no extrapolar a push externo |
+| F03 · Recordatorios locales | Scheduler por usuario, permiso, reconciliación y cancelación; contenido genérico | Android/iOS API común | P04; `p04-recordatorios-locales.txt`; `tests/local-reminders.test.ts` | Jest focal previo PASS; cobertura incluida en Jest 15/115 | Entrega/permisos reales y pantalla bloqueada no verificados |
+| F04 · Añadir calendario | Añade/actualiza una entrada en el calendario elegido | H05.03, UI multiplataforma | P05; `p05-p06-calendario.txt`; 3 suites/38 previas | Automatizado PASS | Calendario y permiso nativos pendientes |
+| F05 · Importar calendario | Importa solo la entrada elegida a la agenda privada por UID | H05.03 | P06; `p05-p06-calendario.txt`; 3 suites/38 previas | Automatizado PASS | Importación nativa por dispositivo pendiente |
+| F06 · Automatización local | Recordatorios P04 y calendario P05/P06, con permisos y alternativas | H05.02/H05.03 | P04–P06; Jest focal y full 15/115 | Lógica automatizada PASS | Operación real del sistema de notificaciones/calendario pendiente |
+| F07 · Accesibilidad/usabilidad | Roles, estado, anuncios, foco, nombres accesibles, contraste/escala y alternativas | Android/iOS, revisión estática H05.06 | P07, `h05.06-seguridad-accesibilidad.txt`; TalkBack H01/H02 acotado | P07 parcial | Sin recorrido completo actual TalkBack/VoiceOver ni estudio de participantes P08 |
+| F08 · Sin red/reconexión | Caché/outbox por UID, idempotencia y conflicto explícito | Android real H04 | P09; `p09-p10.txt`, C02/C03 H04 | Android comprobado previamente | iOS H04 nativo pendiente; no repetido |
+| F09 · Datos entre dispositivos en tiempo real | Excluido por aclaración docente; refresh manual REST disponible | No aplica como requisito puntuable | Contrato/refresh documentados | Excluido de evaluación | No prometer sincronización en tiempo real |
+| F10 · Perfil, preferencias y premium | Preferencias por perfil; RPC comprueba permiso premium y RLS | Supabase local + app | P11/Jest y SQL `h05_premium.test.sql`; `p11-preferencias-premium.txt` | pgTAP focal en H06.01 exit 0; assertions no contadas | REST P11 no ejecutado por guard loopback; F10/P11 sigue parcial |
+| F11 · Información adicional | Geocodificación Open-Meteo solo con sede pública; recomendaciones locales | Cliente Node y UI | P12/P13; `p12-p13-external-api.txt`; 4 suites/45 previas; HTTP 200 | Cliente comprobado; benchmark 5→1 solicitudes y 2120→424 B | P13 no es medición visual/móvil; destino de reverse-geocode GPS no verificado |
+| F12 · Compartir evento | Vista previa y React Native `Share`, whitelist pública | Jest/app React Native | P14; `p14-compartir-eventos.txt`; 2 suites/34 previas | Payload/privacidad automatizados PASS | Hoja nativa, destino y entrega reales pendientes |
+| F13 · Seguridad y accesibilidad | RLS/Auth/premium revisión estática; fixes H05.06 de privacidad/sesión/a11y | SQL, app, Jest | P07/P11/P15; `h05.06-seguridad-accesibilidad.txt`; Jest 7/59 | No se halló bypass demostrable estáticamente | REST de servicio P11, lectores nativos y cobertura P07/P15 completa pendientes |
+
+## Pruebas P01–P15
+
+| Prueba | Tipo/plataforma y evidencia | Resultado acreditado | Pendiente o restricción |
+|---|---|---|---|
+| P01 | Android APK/Jest; `docs/evidencias/h01` | Crear/revisar/publicar/cancelar; PASS previo | No repetida |
+| P02 | REST Supabase local + Android; H02 | Cupo concurrente, retiro y espera; PASS previo | No repetida |
+| P03 | REST CRUD H01 | POST 201, GET/PATCH/DELETE 200; inexistencia final comprobada | No repetida |
+| P04 | Jest local reminders y Mailpit H02 | Preferencias, dedup/cancelación; 42 pruebas focales históricas; copy genérico vuelto a cubrir en H06 | Notificación/permisos del sistema pendientes |
+| P05 | Jest Calendar H05.03 | Añadir y actualizar misma entrada; suites 3/38 | Dispositivo real pendiente |
+| P06 | Jest Calendar/SecureStore H05.03 | Importación elegida, sin duplicados/filtración; suites 3/38 | Dispositivo real pendiente |
+| P07 | Static + Jest; pruebas Android H01/H02 limitadas | Correcciones estáticas y contraste; evidencia TalkBack previa acotada | Sin evaluación completa actual TalkBack/VoiceOver |
+| P08 | No se hizo estudio formal con participantes | No aprobado | Usabilidad moderada/observada por usuarios reales pendiente |
+| P09 | Android real H04, `p09-p10.txt` | Edición offline, reinicio y sincronización única; PASS previo | iOS H04 pendiente; no repetida |
+| P10 | Android real H04, `p09-p10.txt` | Dos sesiones y rebase de conflicto; PASS previo | iOS H04 pendiente; no repetida |
+| P11 | H01–H03 REST/pgTAP previo; H05.01 focal en scratch H06.01 | PgTAP focal `h05_premium.test.sql` exit 0; CLI “All tests successful”, sin conteo exacto | `npm run test:h05:rest` no ejecutado: sus guardas exigen `HostIp=127.0.0.1`; stack Docker publicó 0.0.0.0/[::]. P11 parcial |
+| P12 | Jest y smoke HTTP real Node | 4 suites/45; HTTP 200, 3 resultados | No valida runtime móvil |
+| P13 | Benchmark HTTP real del cliente | 5→1 requests y 2120→424 B, respuesta equivalente | E2E móvil/tiempo visual pendientes |
+| P14 | Jest con mock de Share | 2 suites/34; whitelist, cancel/error y objeto sin cambios | Selector/entrega/retorno nativos pendientes |
+| P15 | REST/pgTAP H01–H03 y revisión H05.06 | Casos anteriores reutilizados; revisión estática sin bypass demostrado | REST H05.01 y lector nativo completo pendientes |
+
+## Resultado de runtime nativo / loopback H06.02
+
+- Revisada la CLI instalada `3.7.0`: `supabase start --help` expone el stack local Docker, no una selección native; no hay ejecutable `postgres` nativo en PATH. El binario CLI indica que el stack Docker/Podman publica en todas las interfaces y el loopback solo está disponible con runtime nativo.
+- No se inició un runtime alternativo ni se repitió la prueba REST P11. La matriz conserva el límite: P11 REST requiere `127.0.0.1`, mientras Docker publica `0.0.0.0/[::]`; H06.01 stack permanece detenido y firewall intacto. Native runtime Windows no quedó acreditado, por tanto no se declara viable.
+- H06.02 parcial; H06.03 no iniciado.
+
+## Validación de cierre disponible
+
+Jest completo previo: 15 suites/115 PASS. TypeScript, ESLint y `git diff --check` PASS. No se repitieron estas pruebas en H06.02. H06.01 recuperó Docker/Supabase pero su stack temporal fue detenido; la restricción loopback y P11 REST permanecen abiertas. No se inició H06.03.

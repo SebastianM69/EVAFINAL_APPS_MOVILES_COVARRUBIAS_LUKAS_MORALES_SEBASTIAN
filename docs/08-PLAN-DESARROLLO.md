@@ -11,13 +11,13 @@
 | H05 · Funciones complementarias | H05.01 preferencias/premium, H05.02 recordatorios F03/P04, H05.03 calendario F04/F05/F06, H05.04 API de lugares/recomendaciones F11, H05.05 compartir eventos F12, H05.06 seguridad y accesibilidad F13, H05.07 cierre consolidado | Jest completo 15 suites/115 PASS; TypeScript/ESLint PASS. P07 parcial; P11 pgTAP focal exit 0, REST loopback pendiente; P13 end-to-end y validaciones nativas H05/iOS H04 pendientes |
 | H06.00 · Sincronización y cierre de H05 | Sincronizar `main`, confirmar la integración H05 y consolidar documentación/pending evidence | `HEAD == origin/main`; siete commits H05 integrados; ramas H04/H05 preservadas; documentación y `git diff --check` PASS |
 | H06.01 · Entorno Supabase y Docker | Recuperación operativa en scratch aislado | Postgres 17.12 y 4 migraciones; Auth/REST health HTTP 200; pgTAP focal exit 0; REST P11 queda pendiente por bind no-loopback. Stack temporal detenido; volúmenes preservados. |
-| H06.02 · Validación funcional consolidada | Ejecutar pruebas de sistema end-to-end aplicables a H01–H05 | Matriz por requisito con datos sintéticos, entorno, resultado y evidencia verificable |
+| H06.02 · Validación funcional consolidada | Consolidar F01–F13/P01–P15, reutilizar evidencia aprobada y ejecutar solo pendientes viables | Matriz con plataforma, método, resultado, evidencia y límite; REST P11 sigue loopback-pendiente y no se repite suite completa |
 | H06.03 · Rendimiento, accesibilidad y usabilidad | Completar mediciones P13 y recorridos por plataforma | Métricas comparables; TalkBack/VoiceOver y permisos probados realmente, sin extrapolar mocks |
 | H06.04 · Evaluación contra la rúbrica | Revisar R1–R9 y asociar cada criterio a evidencia | Matriz con estado, evidencia y límites; sin notas oficiales inventadas |
 | H06.05 · README académico integral | Redactar README como documento académico principal | Secciones académicas definidas en el encargo H06; referencias, diagramas, capturas y ejecución reproducible |
 | H06.06 · Auditoría y entrega definitiva | Revisar artefactos, seguridad y paquete final | Entrega instalable y documental con checksums/evidencias; sin secretos ni archivos accidentales |
 
-**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00 y recuperación H06.01 completadas; aislamiento de red pendiente. No comenzar H06.02 sin nueva autorización.
+**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00/H06.01 cerradas con límites; H06.02 parcialmente consolidada, runtime loopback pendiente. No comenzar H06.03 sin autorización.
 
 ## Decisión documental
 

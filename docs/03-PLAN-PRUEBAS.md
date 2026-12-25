@@ -52,6 +52,13 @@
 - Los resultados detallados y la matriz F10–F13 están en [evidencia de cierre](evidencias/h05/h05.07-cierre.txt). No repite pruebas históricas ni afirma validación nativa.
 - Se conservan limitaciones: H05.01/P11 pgTAP/REST bloqueado por Docker; P07 parcial; P13 end-to-end, Share/calendario/permisos nativos H05 e iOS H04 pendientes. PR #2 integró H05 posteriormente en H06.00; H06.01 no iniciado.
 
+## H06.02 · Consolidación de validación F01–F13/P01–P15
+
+- La matriz [F01–F13/P01–P15](evidencias/h06/matriz-h06.02-f01-f13-p01-p15.txt) consolida implementación, plataforma, ejecución, resultado, evidencia y límites. No suma resultados repetidos.
+- Evidencia reutilizada: Jest 15 suites/115 PASS, TypeScript/ESLint/diff-check H05.07; P09/P10 Android H04; otros runtimes anteriores con su alcance indicado.
+- Runtime nativo Supabase loopback: CLI local 3.7.0 solo expone `supabase start` para stack local Docker; no hay `postgres` nativo en PATH y Docker publica 0.0.0.0/[::]. No se habilitó runtime alternativo, no se cambió firewall ni se repitió REST P11. P11 REST permanece pendiente.
+- H06.02 queda parcialmente consolidado; no iniciar H06.03 hasta autorización.
+
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 
 **24-12-2026 · H04 autorizado (estado previo al merge); C02 7/7 y C03 7/7.** El código publicado en `h04/ci-maestro` hasta `e15e87c615` configura SQLCipher y separa cache/outbox por UID. P09/P10 reales pasaron en Android/REST aislado; G03/G04 locales pasaron. C03 verificó el archivo cifrado y el rechazo de SQLite sin clave; [evidencia raw](evidencias/h04/c03-sqlcipher.txt). La Release aprobada quedó reinstalada. H04 sigue sin fusionarse a `main`; C04–C07 se revisaron y documentaron.

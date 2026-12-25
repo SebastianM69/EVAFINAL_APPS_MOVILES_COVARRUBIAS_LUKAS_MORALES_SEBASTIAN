@@ -176,6 +176,15 @@
 
 Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 
+## Checkpoint H06.02 · Matriz consolidada, runtime loopback bloqueado
+
+**25-12-2026.** `main`; checkpoint H06.01 publicado en `bbe7604560ec94e856c9a55eaad51548fb43f34f`.
+
+- La matriz [F01–F13/P01–P15](evidencias/h06/matriz-h06.02-f01-f13-p01-p15.txt) se consolidó reutilizando resultados existentes; no se repitió Jest completo ni validaciones nativas.
+- La CLI Supabase 3.7.0 instalada no ofrece modo native en `supabase start --help`; `postgres` nativo no está en PATH. La CLI indica Docker/Podman bind all interfaces; el stack H06.01 sigue parado y el REST test exige loopback. No se repitió P11 REST ni se tocó firewall.
+- P11 pgTAP focal previo en H06.01 exit 0 con cantidad de assertions no capturada; REST sigue pendiente. P07, P13 móvil, validaciones nativas H05 e iOS H04 siguen limitadas.
+- H06.02 parcial; H06.03 no iniciado.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.
