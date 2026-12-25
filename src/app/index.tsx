@@ -17,6 +17,7 @@ import { useClock, useQuery, useSubmit } from '@/hooks/useRequest';
 
 export default function Agenda() {
   const id = useUserId();
+  const router = useRouter();
   const [section, setSection] = useState('Explorar');
   const [filters, setFilters] = useState<'closed' | 'editing' | 'submitted'>('closed');
   const expanded = filters !== 'closed';
@@ -77,7 +78,10 @@ export default function Agenda() {
           <Text style={[s.label, styles.name]}>{account?.nombre}</Text>
         </View>
       </View>
-      <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(signOut)} busy={out.pending} />
+      <View style={s.inline}>
+        <Button label="Perfil" tone="secondary" onPress={() => router.push('/perfil')} />
+        <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(signOut)} busy={out.pending} />
+      </View>
     </View>
     {!!out.error && <Message>{explain(out.error)}</Message>}
     <Request {...profile}>

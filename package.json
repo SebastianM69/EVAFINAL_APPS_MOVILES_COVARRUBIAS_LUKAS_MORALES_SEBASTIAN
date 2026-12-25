@@ -17,6 +17,7 @@
     "test:rest": "node scripts/rest.mjs",
     "test:reservas": "node scripts/reservas.mjs",
     "test:asistencia": "node scripts/asistencia.mjs",
+    "test:h05:rest": "node scripts/h05-premium.mjs",
     "correo": "node scripts/correo.mjs",
     "db:start": "supabase start --network-id agenda-h01-local -x realtime,storage-api,imgproxy,postgres-meta,studio,edge-runtime,logflare,vector,supavisor",
     "config:local": "node scripts/config-local.mjs",

@@ -61,7 +61,7 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. La reanudación vigente parte del [checkpoint H04](#checkpoint-h04); conservar el [checkpoint H03](#checkpoint-h03) como antecedente. No volver a probar sobre la base de revisión ni iniciar H05/H06 sin autorización.
+4. La reanudación vigente parte del [checkpoint H05.01](#checkpoint-h0501-p11-parcial); conservar el [checkpoint H04](#checkpoint-h04) y el [checkpoint H03](#checkpoint-h03) como antecedentes. No volver a probar sobre la base de revisión. H05.01 está autorizado solo en `h05/complementarias`; no iniciar H05.02/H06 sin autorización.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
@@ -77,8 +77,18 @@
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
 | H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
 | H04 · Recuperación | Cerrado e integrado en `main` por PR #1 (`17d7f86`); `h04/ci-maestro` respaldada en local/origin | Android cerrado; validación nativa iOS pendiente |
-| H05 · Complementos | Planificado | Elegir proveedor externo y función premium antes de implementarlos |
+| H05 · Complementos | H05.01 implementado localmente; P11 parcial | pgTAP y REST aislados bloqueados por `exec format error` al iniciar la base; P11 Android no validado; H05.02 no iniciado |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
+
+## Checkpoint H05.01 P11 parcial
+
+**25-12-2026.** Rama `h05/complementarias`, creada desde `main`/`origin/main` `fa8eb375996346c12f16a804135d2a4d9e3af8f7`.
+
+- Preferencias de perfil y pantalla protegida de Perfil implementadas; el resumen premium valida permisos en backend y agrupa asistencias por período/categoría.
+- Evidencia previa válida: TypeScript PASS, ESLint PASS y Jest focal PASS (2 suites, 31/31 pruebas). El código no se modificó durante esta reanudación.
+- Tras el traslado a D:, el primer arranque aislado detectó una plantilla ausente en el workspace temporal; se copió `recuperar.html` allí. El segundo falló al iniciar la base con `exec /usr/local/bin/docker-entrypoint.sh: exec format error`; la CLI informó limpieza incompleta. Inventario de solo lectura: sin contenedores, redes ni volúmenes H05. No se ejecutó `stack destroy`.
+- pgTAP y REST no se ejecutaron. No hubo runtime Android ni compilación nativa. H01–H04 no se usaron ni modificaron. Ver [evidencia](evidencias/h05/p11-preferencias-premium.txt).
+- P11 permanece parcial; no se hizo commit ni push porque faltan las pruebas de servicio. H05.02 no iniciado.
 
 ## Checkpoint H01
 

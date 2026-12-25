@@ -65,6 +65,7 @@ export default function Layout() {
     <Stack key={id ?? 'acceso'} screenOptions={{ headerShown: false, contentStyle: { backgroundColor: colors.paper } }}>
       <Stack.Protected guard={!!id}>
         <Stack.Screen name="index" />
+        <Stack.Screen name="perfil" />
         <Stack.Screen name="eventos/[id]" />
         <Stack.Screen name="qr/[id]" />
         <Stack.Screen name="asistencia/[id]" />

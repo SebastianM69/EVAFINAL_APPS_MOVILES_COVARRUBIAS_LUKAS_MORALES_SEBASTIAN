@@ -58,6 +58,17 @@ Los IDs y máximos son los de la rúbrica original de la tabla anterior; esta ma
 
 En los nueve indicadores y las condiciones preservadas de la matriz no aparece como requisito separado un build/runtime nativo iOS para H04. La prueba nativa de iOS se trata aquí como cobertura complementaria de plataforma, no como una décima condición ni puntaje adicional. La evidencia actual es solo [export JS y prebuild/autolinking](evidencias/h04/ios-export.txt); no hubo `pod install`, build, simulador ni runtime iOS de SQLCipher/Auth/P09/P10. Los PDF originales están fuera del paquete de trabajo; esta conclusión se limita a la matriz y al plan conservados en el repositorio.
 
+### Trazabilidad H05.01 · F10/P11
+
+| Alcance | Evidencia actual | Estado y límite |
+|---|---|---|
+| Perfil y preferencias | `src/app/perfil.tsx`; `tests/profile.test.tsx`; pruebas focales 31/31; TypeScript y ESLint PASS | UI probada con dobles; la persistencia REST y el aislamiento de perfiles no se validaron en Supabase. |
+| Acceso premium y revocación | `supabase/migrations/20261225120000_premium_resumen.sql`; `supabase/tests/database/h05_premium.test.sql`; `scripts/h05-premium.mjs` | RPC y permisos revisados; pgTAP y REST sin resultado porque el stack aislado no inició. No declarar autorización o revocación del servicio como aprobadas. |
+| Alta, roles y sesión | Evidencia P11 previa de H01 en [plan de pruebas](03-PLAN-PRUEBAS.md) | Reutilizada, no repetida; no acredita las funciones nuevas de H05.01. |
+| Cobertura nativa | No se compiló ni ejecutó Android/iOS nativo para H05.01 | Runtime nativo no validado. |
+
+**Estado F10/P11 de H05.01: parcial.** La evidencia de servicio pendiente impide declarar aprobado el control premium de extremo a extremo. Véase [resultado y límites](evidencias/h05/p11-preferencias-premium.txt).
+
 ### Impacto académico y acciones para sobresaliente
 
 No se calcula una nota estimada. Las brechas documentales/de evidencia con mayor impacto potencial son R3 (comparación final), R6 (usabilidad con participantes) y R9 (medición reproducible de optimización); R7 también requiere separar evidencia de periféricos y rendimiento. Para defender el descriptor sobresaliente: cerrar el informe comparativo, ejecutar y documentar tareas de usabilidad con consentimiento, completar P13 con condiciones idénticas y conservar resultados por plataforma. La falta de runtime iOS H04 se presenta como límite de cobertura, no como incumplimiento demostrado de un indicador explícito.

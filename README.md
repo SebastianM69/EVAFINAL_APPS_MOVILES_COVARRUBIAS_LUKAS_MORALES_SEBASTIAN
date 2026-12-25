@@ -2,7 +2,7 @@
 
 **Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
 
-**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. H04 Android quedó cerrado e integrado en `main` mediante [PR #1](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/pull/1), commit `17d7f86`. `main` local coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`; `h04/ci-maestro` sigue respaldada en `69e28ff2`. C02/C03 7/7; F01–F06 y hallazgos P1 corregidos; 47/47 pruebas focales, TypeScript, ESLint y F04 pasaron. iOS nativo H04 sigue pendiente; H05/H06 no iniciados.
+**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. H04 Android quedó cerrado e integrado en `main` mediante [PR #1](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/pull/1), commit `17d7f86`. `main` local coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`; `h04/ci-maestro` sigue respaldada en `69e28ff2`. C02/C03 7/7; F01–F06 y hallazgos P1 corregidos; 47/47 pruebas focales, TypeScript, ESLint y F04 pasaron. iOS nativo H04 sigue pendiente; H05.01 está implementado localmente en `h05/complementarias` pero P11 sigue parcial por pgTAP/REST no ejecutados; H05.02/H06 no iniciados.
 
 [Retomar H04](docs/04-BITACORA.md#checkpoint-h04) · [Pruebas H04 y límites](docs/03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación) · [C03 SQLCipher raw 7/7](docs/evidencias/h04/c03-sqlcipher.txt) · [Correcciones F01–F04](docs/evidencias/h04/f01-f04-corrections.txt) · [Hallazgos P1 del diferencial](docs/evidencias/h04/review-p1-followups.txt) · [Evidencia P09/P10](docs/evidencias/h04/p09-p10.txt) · [Export estático iOS y límite nativo](docs/evidencias/h04/ios-export.txt) · [Incidencia y evaluación de runners G01](docs/evidencias/h04/ci-runners.txt) · [Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
 
@@ -31,6 +31,14 @@ En Android, Tab mantiene el teclado entre campos de escritura y lo cierra al pas
 ## Qué problema resuelve
 
 La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades, inscribirse, retirarse y consultar sus turnos y ofertas. Solo los organizadores habilitados pueden crear, editar, publicar o cancelar sus actividades y eliminar sus borradores. Pueden participar en actividades ajenas, nunca en las propias. H03 registra asistencia por QR o lista manual para inscripciones confirmadas.
+
+## Perfil · H05.01 (F10/P11)
+
+**Preferencias:** categorías, activación de recordatorios y anticipación se guardan en el perfil de la cuenta. El ajuste de recordatorios no programa notificaciones en este hito.
+
+**Premium:** el resumen de asistencias se agrupa por mes y categoría en el backend. `public.permisos.premium` controla el acceso; habilitar y revocar requiere un entorno autorizado de Supabase. No hay administración móvil, pagos ni suscripciones.
+
+**P11 parcial.** TypeScript, ESLint y Jest focal (2 suites, 31/31) tienen evidencia válida previa. pgTAP y REST aislado no se ejecutaron: el contenedor DB de prueba falló al iniciar con `exec format error`. No se compiló ni ejecutó Android nativo. [Resultados y límites](docs/evidencias/h05/p11-preferencias-premium.txt).
 
 ## Ejecutar la aplicación en local
 
