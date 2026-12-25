@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
 import { Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, Message, Request, s } from '@/components/ui';
+import { Button, Message, Request, Status, s } from '@/components/ui';
 import type { LocalDetail } from '@/data/events';
 import { createPlaceQuery, PlaceApiError, placeClient, type PlaceInfo } from '@/data/places';
 import { getSimilarEvents } from '@/data/recommendations';
@@ -58,9 +58,12 @@ export function PlaceInsights({ userId, item }: { userId: string; item: LocalDet
         disabled={currentPlace?.status === 'loading' || query.length < 2}
         onPress={() => void lookupPlace()}
       />
-      {query.length < 2 && <Message>La ficha no contiene una sede o lugar para buscar.</Message>}
+      {query.length < 2 && <Status>La ficha no contiene una sede o lugar para buscar.</Status>}
       {currentPlace?.status === 'error' && <Message>{currentPlace.error}</Message>}
-      {currentPlace?.status === 'empty' && <Message>No se encontraron lugares para esta sede.</Message>}
+      {currentPlace?.status === 'empty' && <Status>No se encontraron lugares para esta sede.</Status>}
+      {currentPlace?.status === 'found' && <Status>
+        {(currentPlace.places?.length ?? 0) === 1 ? '1 lugar encontrado.' : `${currentPlace.places?.length ?? 0} lugares encontrados.`}
+      </Status>}
       {currentPlace?.status === 'found' && currentPlace.places?.map(place => <View key={place.id} style={{ gap: 2 }}>
         <Text style={s.label}>{place.name}</Text>
         {!!(place.admin1 || place.country) && <Text style={s.muted}>{[place.admin1, place.country].filter(Boolean).join(', ')}</Text>}

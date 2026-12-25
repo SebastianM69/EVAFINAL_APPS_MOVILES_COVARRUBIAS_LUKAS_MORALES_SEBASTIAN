@@ -1,7 +1,7 @@
 import { useCallback, useState } from 'react';
-import { StyleSheet, Text, View } from 'react-native';
+import { ActivityIndicator, StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
-import { Button, colors, Heading, Message, Page, Request, s } from '@/components/ui';
+import { Button, colors, Heading, Message, Page, Request, s, Status } from '@/components/ui';
 import { explain } from '@/data/client';
 import { reconcileLocalReminders, requestLocalReminderPermission } from '@/data/local-reminders';
 import {
@@ -16,20 +16,24 @@ import { useQuery, useSubmit } from '@/hooks/useRequest';
 const month = new Intl.DateTimeFormat('es-CL', { month: 'long', year: 'numeric', timeZone: 'UTC' });
 
 type PreferenceDraft = { userId: string; baseline: UserPreferences; value: UserPreferences };
+type ConfirmedPreferences = { userId: string; value: UserPreferences };
 
 export default function Profile() {
   const userId = useUserId();
   const router = useRouter();
   const [period, setPeriod] = useState<PremiumPeriod>(90);
   const profile = useQuery(useCallback(() => readProfile(userId), [userId]));
-  const summary = useQuery(useCallback(() => readPremiumSummary(userId, period), [period, userId]));
+  const summary = useQuery(useCallback(() => readPremiumSummary(userId, period), [period, userId]), userId);
+  const premiumEnabled = summary.data?.enabled;
   const [draft, setDraft] = useState<PreferenceDraft>();
+  const [confirmedPreferences, setConfirmedPreferences] = useState<ConfirmedPreferences>();
   const [saved, setSaved] = useState(false);
   const [reminderPermissionDenied, setReminderPermissionDenied] = useState(false);
   const [reminderSyncError, setReminderSyncError] = useState(false);
   const submission = useSubmit();
   const reminderPermission = useSubmit();
-  const remotePreferences = profile.data?.preferencias;
+  const remotePreferences = confirmedPreferences?.userId === userId
+    ? confirmedPreferences.value : profile.data?.preferencias;
   const activeDraft = draft?.userId === userId && remotePreferences
     && JSON.stringify(draft.baseline) === JSON.stringify(remotePreferences)
     ? draft : undefined;
@@ -66,7 +70,7 @@ export default function Profile() {
     });
   }
 
-  const dirty = !!profile.data && JSON.stringify(preferences) !== JSON.stringify(profile.data.preferencias);
+  const dirty = !!remotePreferences && JSON.stringify(preferences) !== JSON.stringify(remotePreferences);
 
   return <Page>
     <Button label="Volver a la agenda" tone="plain" onPress={() => router.dismissTo('/')} />
@@ -105,15 +109,15 @@ export default function Profile() {
                 onPress={() => change({ anticipacion_minutos: minutes })} />)}
             </View>
           </View>
-          {saved && <Text accessibilityRole="status" accessibilityLiveRegion="polite" style={s.muted}>Preferencias guardadas.</Text>}
+          {saved && <Status style={s.muted}>Preferencias guardadas.</Status>}
           <Button label="Guardar preferencias" busy={submission.pending} disabled={!dirty || profile.pending}
             onPress={() => void submission.submit(async () => {
-              const previous = profile.data?.preferencias;
+              const previous = remotePreferences;
               const persisted = await savePreferences(userId, preferences);
-              setDraft({ userId, baseline: persisted, value: persisted });
+              setConfirmedPreferences({ userId, value: persisted });
+              setDraft(undefined);
               setSaved(true);
               setReminderSyncError(false);
-              profile.reload();
               if (persisted.recordatorios_activos || previous?.recordatorios_activos) {
                 setReminderSyncError(false);
                 try {
@@ -130,20 +134,27 @@ export default function Profile() {
     </Request>
     <View style={s.panel}>
       <Text accessibilityRole="header" style={s.heading}>Acceso premium</Text>
-      <Request {...summary}>
-        {summary.data?.enabled ? <>
-          <Text style={s.muted}>Participaciones registradas por mes y categoría.</Text>
-          <View style={s.inline}>
-            {premiumPeriods.map(option => <Button key={option.days} label={option.label}
-              tone={period === option.days ? 'primary' : 'secondary'} selected={period === option.days}
-              onPress={() => setPeriod(option.days)} />)}
-          </View>
-          {summary.data.rows.length ? summary.data.rows.map(row => <View key={`${row.periodo}-${row.categoria}`} style={styles.summaryRow}>
-            <Text style={s.label}>{month.format(new Date(`${row.periodo}T00:00:00.000Z`))} · {types[row.categoria]}</Text>
-            <Text style={s.muted}>{row.participaciones} {row.participaciones === 1 ? 'participación' : 'participaciones'}</Text>
-          </View>) : <Text style={s.muted}>Aún no hay asistencias registradas en este período.</Text>}
-        </> : <Text style={s.muted}>El acceso no está habilitado. La habilitación y revocación se administran en el backend.</Text>}
-      </Request>
+      {premiumEnabled === undefined ? <Request {...summary}>{null}</Request> : premiumEnabled ? <>
+        <Text style={s.muted}>Participaciones registradas por mes y categoría.</Text>
+        <View style={s.inline}>
+          {premiumPeriods.map(option => <Button key={option.days} label={option.label}
+            tone={period === option.days ? 'primary' : 'secondary'} selected={period === option.days}
+            onPress={() => setPeriod(option.days)} />)}
+        </View>
+        {summary.pending && <View style={s.inline}>
+          <ActivityIndicator accessibilityLabel="Actualizando el resumen premium" color={colors.blue} />
+          <Status>Actualizando el resumen premium…</Status>
+        </View>}
+        {summary.error && <View style={s.group}>
+          <Message>{explain(summary.error)}</Message>
+          <Button label="Reintentar resumen" tone="secondary" onPress={summary.reload} />
+        </View>}
+        {summary.data?.enabled && !summary.pending && !summary.error && (summary.data.rows.length ? summary.data.rows.map(row => <View key={`${row.periodo}-${row.categoria}`} style={styles.summaryRow}>
+          <Text style={s.label}>{month.format(new Date(`${row.periodo}T00:00:00.000Z`))} · {types[row.categoria]}</Text>
+          <Text style={s.muted}>{row.participaciones} {row.participaciones === 1 ? 'participación' : 'participaciones'}</Text>
+        </View>) : !summary.pending && !summary.error
+          ? <Text style={s.muted}>Aún no hay asistencias registradas en este período.</Text> : null)}
+      </> : <Text style={s.muted}>El acceso no está habilitado. La habilitación y revocación se administran en el backend.</Text>}
     </View>
   </Page>;
 }

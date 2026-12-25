@@ -6,7 +6,7 @@ import { explain } from '@/data/client';
 import { availability, participate, type Action, type Reservation } from '@/data/reservations';
 import { formatTime } from '@/events/model';
 import { useQuery, useSubmit } from '@/hooks/useRequest';
-import { Button, colors, Message, Request, s } from './ui';
+import { Button, colors, focusAccessibility, Message, Request, s, Status, type FocusTarget } from './ui';
 
 const labels = {
   sin_inscripcion: '', confirmada: 'Inscripción confirmada', espera: 'En lista de espera', oferta: 'Tienes un cupo disponible',
@@ -63,16 +63,30 @@ function Countdown({ end, server }: { end: string; server: string }) {
 export function Participation({ reservation: r, changed }: { reservation: Reservation; changed: (next: Reservation) => void }) {
   const request = useSubmit();
   const [confirm, setConfirm] = useState<'retirar' | 'rechazar'>();
+  const confirmationRef = useRef<FocusTarget>(null);
+  const triggerRef = useRef<FocusTarget>(null);
+  const retryRef = useRef<FocusTarget>(null);
+  const pendingFocus = useRef<'confirmation' | 'trigger' | 'retry' | undefined>(undefined);
   const retry = useRef<{ action: Action; id: string } | null>(null);
+  useEffect(() => {
+    const target = pendingFocus.current === 'confirmation' ? confirmationRef.current
+      : pendingFocus.current === 'trigger' ? triggerRef.current
+        : pendingFocus.current === 'retry' && request.error ? retryRef.current : undefined;
+    if (!target) return;
+    pendingFocus.current = undefined;
+    focusAccessibility(target);
+  }, [confirm, request.error]);
   function retryLast() {
     if (retry.current) act(retry.current.action);
   }
   function act(action: Action) {
+    pendingFocus.current = 'retry';
     void request.submit(async () => {
       const id = retry.current?.action === action ? retry.current.id : randomUUID();
       retry.current = { action, id };
       const next = await participate(r, action, id);
       retry.current = null;
+      pendingFocus.current = undefined;
       setConfirm(undefined);
       changed(next);
     });
@@ -83,22 +97,28 @@ export function Participation({ reservation: r, changed }: { reservation: Reserv
   const offer = r.estado === 'oferta';
   const label = personalStatus(r);
   return <View style={s.group}>
-    {!!label && <Text style={s.heading} accessibilityRole="header" accessibilityLiveRegion="polite">{label}</Text>}
-    {r.resultado === 'sin_cupos' && r.estado === 'sin_inscripcion' && <Message>Se ocupó el último cupo. Puedes unirte a la lista de espera.</Message>}
+    {!!label && <Status style={s.heading}>{label}</Status>}
+    {r.resultado === 'sin_cupos' && r.estado === 'sin_inscripcion' && <Status>Se ocupó el último cupo. Puedes unirte a la lista de espera.</Status>}
     {r.resultado === 'oferta_invalida' && offer && <Message>La oferta anterior ya no está disponible. Revisa el nuevo plazo.</Message>}
     {offer && r.vence && <Countdown key={r.ahora} end={r.vence} server={r.ahora} />}
     {!offer && !closed && <Text style={s.muted}>Inscripciones hasta el {formatTime(r.cierre)} · Santiago</Text>}
     {closed && r.estado !== 'cancelada' && r.estado !== 'cerrada' && <Text style={s.muted}>Inscripciones cerradas</Text>}
     {!!request.error && <Message>{explain(request.error)}</Message>}
-    {!closed && (request.error ? <Button label="Reintentar" onPress={retryLast} />
+    {!closed && (request.error ? <Button ref={retryRef} label="Reintentar" onPress={retryLast} />
       : confirm ? <>
-        <Text style={s.label}>{confirm === 'rechazar' ? '¿Rechazar el cupo?' : waiting ? '¿Dejar tu lugar en la fila?' : '¿Liberar tu cupo?'}</Text>
+        <Text ref={confirmationRef} style={s.label} accessibilityRole="header">{confirm === 'rechazar' ? '¿Rechazar el cupo?' : waiting ? '¿Dejar tu lugar en la fila?' : '¿Liberar tu cupo?'}</Text>
         <Button label={confirm === 'rechazar' ? 'Confirmar rechazo' : 'Confirmar retiro'} tone="danger" busy={request.pending} onPress={() => act(confirm)} />
-        <Button label="Volver sin cambios" tone="secondary" disabled={request.pending} onPress={() => setConfirm(undefined)} />
+        <Button label="Volver sin cambios" tone="secondary" disabled={request.pending} onPress={() => {
+          pendingFocus.current = 'trigger'; setConfirm(undefined);
+        }} />
       </> : offer ? <>
         <Button label="Aceptar cupo" busy={request.pending} onPress={() => act('aceptar')} />
-        <Button label="Rechazar oferta" tone="plain" disabled={request.pending} onPress={() => setConfirm('rechazar')} />
-      </> : waiting || r.estado === 'confirmada' ? <Button label={leave} tone="secondary" onPress={() => setConfirm('retirar')} />
+        <Button ref={triggerRef} label="Rechazar oferta" tone="plain" disabled={request.pending} onPress={() => {
+          pendingFocus.current = 'confirmation'; setConfirm('rechazar');
+        }} />
+      </> : waiting || r.estado === 'confirmada' ? <Button ref={triggerRef} label={leave} tone="secondary" onPress={() => {
+        pendingFocus.current = 'confirmation'; setConfirm('retirar');
+      }} />
         : <Button label={r.libres ? 'Inscribirme' : 'Unirme a la lista de espera'} busy={request.pending}
           onPress={() => act(r.libres ? 'inscribir' : 'esperar')} />)}
   </View>;

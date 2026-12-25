@@ -77,7 +77,7 @@ test('F12/P14: cancelar la hoja nativa informa y conserva la vista previa', asyn
   await render(<EventShareButton item={item} />);
   await openPreview();
   await sharePreview();
-  expect(await screen.findByText(/Compartir cancelado/)).toBeVisible();
+  expect(await screen.findByRole('status', { name: /Compartir cancelado/ })).toBeVisible();
   expect(screen.getByText(message)).toBeVisible();
   expect(JSON.stringify(item)).toBe(snapshot);
 });

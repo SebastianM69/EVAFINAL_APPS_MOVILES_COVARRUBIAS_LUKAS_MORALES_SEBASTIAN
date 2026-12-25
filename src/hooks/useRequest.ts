@@ -4,23 +4,31 @@ import { AppState } from 'react-native';
 import { closeMargin, type Activity } from '@/events/model';
 
 // Descarta una respuesta de otra ruta, consulta o sesión aunque llegue más tarde.
-export function useQuery<T>(load: () => Promise<T>) {
+export function useQuery<T>(load: () => Promise<T>, retainPreviousDataKey?: unknown) {
   const focused = useIsFocused();
   const [revision, reload] = useReducer((n: number) => n + 1, 0);
-  const request = useMemo(() => ({ load, focused, revision }), [load, focused, revision]);
-  const [result, setResult] = useState<{ request: typeof request; data?: T; error?: unknown }>();
+  const request = useMemo(() => ({ load, focused, revision, retainPreviousDataKey }),
+    [load, focused, revision, retainPreviousDataKey]);
+  const [result, setResult] = useState<{
+    request: typeof request; data?: T; error?: unknown; previousData?: T;
+  }>();
   useEffect(() => {
     if (!request.focused) return;
     let active = true;
+    const retainedData = (previous: typeof result) => request.retainPreviousDataKey !== undefined &&
+      previous?.request.retainPreviousDataKey === request.retainPreviousDataKey
+      ? previous.data ?? previous.previousData : undefined;
     request.load().then(
-      data => { if (active) setResult({ request, data }); },
-      error => { if (active) setResult({ request, error }); },
+      data => { if (active) setResult(previous => ({ request, data, previousData: retainedData(previous) })); },
+      error => { if (active) setResult(previous => ({ request, error, previousData: retainedData(previous) })); },
     );
     return () => { active = false; };
   }, [request]);
   // El nuevo intento ya está pendiente al renderizar, incluso si la respuesta es inmediata.
   const current = result?.request === request ? result : undefined;
-  return { pending: !current, data: current?.data, error: current?.error, reload };
+  const retained = retainPreviousDataKey !== undefined && result?.request.retainPreviousDataKey === retainPreviousDataKey
+    ? result.data ?? result.previousData : undefined;
+  return { pending: !current, data: current?.data ?? current?.previousData ?? retained, error: current?.error, reload };
 }
 
 export function useSubmit() {

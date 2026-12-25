@@ -454,7 +454,9 @@ test('P10: una consulta tardía no reemplaza los resultados del filtro actual', 
   jest.mocked(readAccount).mockResolvedValue(organizer);
   jest.mocked(listEvents).mockReturnValueOnce(previous.promise).mockResolvedValueOnce({ items: [], more: false });
   await render(<SessionId.Provider value={organizer.id}><Agenda /></SessionId.Provider>);
+  expect(screen.getByRole('button', { name: 'Buscar y filtrar' }).props.accessibilityState).toMatchObject({ expanded: false });
   await press('Buscar y filtrar');
+  expect(screen.getByRole('button', { name: 'Ocultar filtros' }).props.accessibilityState).toMatchObject({ expanded: true });
   await press('Charla');
   expect(screen.getByText('Sin resultados')).toBeVisible();
   await act(async () => previous.resolve({ items: [listing], more: false }));
@@ -475,6 +477,17 @@ test('P04: al cerrar sesión se cancelan los recordatorios de la cuenta actual',
   await waitFor(() => expect(actions).toEqual(['cancel', 'signOut']));
 });
 
+test('P11: el fallo al retirar recordatorios no bloquea cerrar sesión', async () => {
+  const signOut = jest.fn().mockResolvedValue({ error: null });
+  jest.mocked(cancelLocalRemindersForUser).mockRejectedValueOnce(new Error('cleanup failed'));
+  jest.mocked(client).mockReturnValue({ auth: { signOut } } as unknown as SupabaseClient);
+  jest.mocked(readAccount).mockResolvedValue(student);
+  jest.mocked(listEvents).mockResolvedValue({ items: [], more: false });
+  await render(<SessionId.Provider value={student.id}><Agenda /></SessionId.Provider>);
+
+  await press('Cerrar sesión');
+  await waitFor(() => expect(signOut).toHaveBeenCalledTimes(1));
+});
 
 test('P04: Agenda reconcilia eventos confirmados con preferencias de perfil', async () => {
   const preferences: UserPreferences = { categorias_interes: [], recordatorios_activos: true, anticipacion_minutos: 60 };

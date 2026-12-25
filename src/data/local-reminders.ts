@@ -68,8 +68,8 @@ function desiredReminders(userId: string, items: readonly AgendaItem[], preferen
       userId,
       eventId: evento.id,
       triggerAt,
-      title: 'Recordatorio de actividad',
-      body: `${evento.titulo} comienza en ${preferences.anticipacion_minutos} minutos.`,
+      title: 'Agenda universitaria',
+      body: 'Tienes un recordatorio.',
     });
   }
   return reminders;

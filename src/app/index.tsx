@@ -105,8 +105,11 @@ export default function Agenda() {
       <View style={s.inline}>
         <Button label="Perfil" tone="secondary" onPress={() => router.push('/perfil')} />
         <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(async () => {
-          await cancelLocalRemindersForUser(id);
-          await signOut();
+          try {
+            await cancelLocalRemindersForUser(id);
+          } finally {
+            await signOut();
+          }
         })} busy={out.pending} />
       </View>
     </View>
@@ -131,7 +134,7 @@ export default function Agenda() {
           <Heading>{personal ? 'Mi agenda' : own ? currentSection : 'Agenda del campus'}</Heading>
           <View style={s.between}>
             {!personal && <Button icon="buscar" label={expanded ? 'Ocultar filtros' : 'Buscar y filtrar'} tone="plain"
-              takeFocus={!expanded && !offers} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />}
+              expanded={expanded} takeFocus={!expanded && !offers} onPress={() => setFilters(expanded ? 'closed' : 'editing')} />}
             <Button icon="actualizar" label="Actualizar" takeFocus={personal} onPress={refresh} tone="plain" />
           </View>
         </View>

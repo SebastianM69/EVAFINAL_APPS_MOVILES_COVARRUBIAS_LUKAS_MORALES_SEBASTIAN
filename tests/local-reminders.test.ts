@@ -121,7 +121,9 @@ test('P04: programa una sola notificación con la anticipación por cuenta', asy
   expect(scheduled[0]?.content.data).toMatchObject({
     feature: 'agenda-local-event-reminder', userId: userA, eventId: item.evento.id, triggerAt,
   });
-  expect(scheduled[0]?.content.body).toBe(`Actividad ${item.evento.id} comienza en 60 minutos.`);
+  expect(scheduled[0]?.content.title).toBe('Agenda universitaria');
+  expect(scheduled[0]?.content.body).toBe('Tienes un recordatorio.');
+  expect(scheduled[0]?.content.body).not.toContain(item.evento.titulo);
 
   await Promise.all([
     reconcileLocalReminders(userA, [item], reminders60),

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Modal, ScrollView, Text, View } from 'react-native';
 import type { ExpoCalendar } from 'expo-calendar';
 import {
   CalendarPermissionDenied, getEventCalendars, getUniversityCalendarLink, requestCalendarAccess,
   upsertUniversityCalendarEvent, type UniversityCalendarEvent, type UniversityCalendarLink,
 } from '@/data/calendar';
-import { Button, colors, Message, s } from './ui';
+import { Button, colors, focusAccessibility, Message, Status, s, type FocusTarget } from './ui';
 
 type CalendarItem = UniversityCalendarEvent & { syncStatus?: string };
 type LinkState = { key: string; link: UniversityCalendarLink | null; error?: string };
@@ -18,8 +18,21 @@ export function UniversityCalendarButton({ userId, item }: { userId: string; ite
   const [busy, setBusy] = useState(false);
   const [message, setMessage] = useState<string>();
   const [error, setError] = useState<string>();
+  const triggerRef = useRef<FocusTarget>(null);
+  const headingRef = useRef<FocusTarget>(null);
+  const wasPickerVisible = useRef(false);
   const state = linkState?.key === key ? linkState : undefined;
   const linked = state?.link;
+
+  useEffect(() => {
+    if (pickerVisible) {
+      wasPickerVisible.current = true;
+      focusAccessibility(headingRef.current);
+    } else if (wasPickerVisible.current) {
+      wasPickerVisible.current = false;
+      focusAccessibility(triggerRef.current);
+    }
+  }, [pickerVisible]);
 
   useEffect(() => {
     let active = true;
@@ -79,18 +92,20 @@ export function UniversityCalendarButton({ userId, item }: { userId: string; ite
 
   return <View style={s.group}>
     <Button
+      ref={triggerRef}
       label={linked ? 'Actualizar entrada del calendario' : 'Añadir al calendario'}
       tone="secondary"
       busy={!state || busy}
       disabled={!state || !!state.error || busy}
       onPress={() => void addOrUpdate()}
     />
-    {message && <Message>{message}</Message>}
-    {(error || state?.error) && <Message>{error ?? state?.error}</Message>}
+    {message && <Status>{message}</Status>}
+    {!pickerVisible && (error || state?.error) && <Message>{error ?? state?.error}</Message>}
     <Modal visible={pickerVisible} animationType="slide" onRequestClose={() => setPickerVisible(false)}>
-      <View style={{ flex: 1, backgroundColor: colors.paper, padding: 20, paddingTop: 48, gap: 16 }}>
-        <Text accessibilityRole="header" style={s.heading}>Elige el calendario</Text>
+      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: colors.paper, padding: 20, paddingTop: 48, gap: 16 }}>
+        <Text ref={headingRef} accessibilityRole="header" style={s.heading}>Elige el calendario</Text>
         <Text style={s.muted}>Se añadirá solo esta actividad al calendario que selecciones.</Text>
+        {error && <Message>{error}</Message>}
         <ScrollView contentContainerStyle={{ gap: 10 }}>
           {calendars.map(calendar => <Button key={calendar.id} label={calendar.title}
             disabled={busy} onPress={() => void addToCalendar(calendar)} />)}

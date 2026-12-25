@@ -1,6 +1,6 @@
-import { useRef, useState, type ComponentRef } from 'react';
+import { useLayoutEffect, useRef, useState, type ComponentRef } from 'react';
 import { Image, Keyboard, type ScrollView, StyleSheet, Text, type TextInput, View } from 'react-native';
-import { Button, colors, Field, Message, Page, s } from '@/components/ui';
+import { Button, colors, Field, focusAccessibility, Message, Page, s, Status, type FocusTarget } from '@/components/ui';
 import { client, explain } from '@/data/client';
 import { changePassword } from '@/data/session';
 import { useSubmit } from '@/hooks/useRequest';
@@ -22,6 +22,13 @@ export default function Access() {
   const reset = mode === 'reset';
   const scroll = useRef<ComponentRef<typeof ScrollView>>(null);
   const lastField = useRef<ComponentRef<typeof TextInput>>(null);
+  const headingRef = useRef<FocusTarget>(null);
+  const pendingModeFocus = useRef(false);
+  useLayoutEffect(() => {
+    if (!pendingModeFocus.current) return;
+    pendingModeFocus.current = false;
+    focusAccessibility(headingRef.current);
+  }, [mode]);
   // El teclado puede cambiar de altura después de que el último campo recibe el foco.
   function revealSubmit() {
     if (lastField.current?.isFocused()) scroll.current?.scrollToEnd({ animated: false });
@@ -29,6 +36,7 @@ export default function Access() {
   function switchMode(next: Mode, message = '') {
     Keyboard.dismiss();
     request.clear();
+    pendingModeFocus.current = true;
     setMode(next);
     setErrors({});
     setPassword('');
@@ -68,7 +76,7 @@ export default function Access() {
     <View style={[styles.form, reset && styles.resetForm]}>
       {login ? <View style={styles.cover}>
         <Image accessible={false} source={require('../assets/campus.png')} style={styles.campus} />
-        <Text accessibilityRole="header" style={[s.title, styles.wordmark]}>Agenda universitaria</Text>
+        <Text ref={headingRef} accessibilityRole="header" style={[s.title, styles.wordmark]}>Agenda universitaria</Text>
         <Text style={[s.body, styles.subtitle]}>Talleres y charlas de tu campus</Text>
       </View> : <>
         <View style={styles.brand}>
@@ -78,7 +86,7 @@ export default function Access() {
         {mode === 'recover' && <Image accessible={false} source={require('../assets/correo.png')} style={styles.envelope} />}
         <View style={styles.intro}>
           {!register && <Text style={s.tag}>Paso {reset ? 2 : 1} de 2</Text>}
-          <Text accessibilityRole="header" style={[s.title, styles.heading]}>
+          <Text ref={headingRef} accessibilityRole="header" style={[s.title, styles.heading]}>
             {register ? 'Registro de estudiante' : reset ? 'Cambia tu contraseña' : 'Recupera tu acceso'}
           </Text>
           {mode === 'recover' && <Text style={s.muted}>Escribe el correo de tu cuenta. Te enviaremos un código de seis dígitos.</Text>}
@@ -89,7 +97,7 @@ export default function Access() {
           </View>}
         </View>
       </>}
-      {!!notice && <Text accessibilityLiveRegion="polite" style={[s.label, styles.notice]}>{notice}</Text>}
+      {!!notice && <Status style={[s.label, styles.notice]}>{notice}</Status>}
       {register && <Field label="Nombre visible" value={name} onChangeText={setName} error={errors.name}
         editable={!request.pending} autoComplete="name" />}
       {reset ? <Field label="Código del correo" inputMode="numeric" maxLength={6} value={code} style={styles.code}

@@ -1,7 +1,7 @@
 import { useEffect, useRef, useState } from 'react';
 import { StyleSheet, Text, View } from 'react-native';
 import * as Location from 'expo-location';
-import { Button, Field, Message, s } from '@/components/ui';
+import { Button, Field, Message, s, Status } from '@/components/ui';
 
 type Suggestion = { sede: string | null; lugar: string | null };
 type Props = { disabled?: boolean; onSuggestion: (suggestion: Suggestion) => void };
@@ -148,11 +148,11 @@ export function CampusLocation({ disabled = false, onSuggestion }: Props) {
       accessibilityHint="Al tocar, solicita permiso mientras usas la app y propone una dirección editable."
       onPress={() => { void suggestLocation(); }} />
 
-    {pending && <Text style={s.muted} accessibilityLiveRegion="polite">Buscando una localidad aproximada…</Text>}
+    {pending && <Status>Buscando una localidad aproximada…</Status>}
     {error && <Message>{error}</Message>}
 
     {hasSuggestion && <View style={s.group}>
-      <Text accessibilityLiveRegion="polite" style={s.label}>Dirección sugerida (editable)</Text>
+      <Status style={s.label}>Dirección sugerida (editable)</Status>
       <Field label="Sede" accessibilityLabel="Sede sugerida" hint="Ciudad, distrito o región" value={draft.sede} editable={!disabled && !pending}
         onChangeText={value => setDraft(current => ({ ...current, sede: value }))} placeholder="Ciudad o distrito" />
       <Field label="Sala o lugar" accessibilityLabel="Lugar sugerido" hint="Lugar dentro de la sede" value={draft.lugar} editable={!disabled && !pending}

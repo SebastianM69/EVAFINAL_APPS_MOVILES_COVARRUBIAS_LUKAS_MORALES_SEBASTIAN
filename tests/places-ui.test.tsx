@@ -44,6 +44,7 @@ test('P12: muestra carga, error HTTP y reintento con resultado válido', async (
     .toMatchObject({ busy: true, disabled: true });
   await act(async () => { pending.resolve(result); });
   expect(await screen.findByText('Santiago')).toBeVisible();
+  expect(screen.getByRole('status', { name: '1 lugar encontrado.' })).toBeVisible();
   expect(screen.getByText(/Open-Meteo \/ GeoNames/)).toBeVisible();
   expect(placeClient.lookup).toHaveBeenCalledWith('Campus Central');
 });
@@ -52,7 +53,7 @@ test('P12: respuesta vacía ofrece estado y reintento explícitos', async () => 
   jest.spyOn(placeClient, 'lookup').mockResolvedValue({ places: [], source: 'network', elapsedMs: 45 });
   await render(<PlaceInsights userId="user-a" item={event} />);
   await act(async () => { await fireEvent.press(screen.getByRole('button', { name: 'Consultar lugar' })); });
-  expect(await screen.findByText(/No se encontraron lugares/)).toBeVisible();
+  expect(await screen.findByRole('status', { name: 'No se encontraron lugares para esta sede.' })).toBeVisible();
   expect(screen.getByRole('button', { name: 'Reintentar búsqueda' })).toBeVisible();
 });
 

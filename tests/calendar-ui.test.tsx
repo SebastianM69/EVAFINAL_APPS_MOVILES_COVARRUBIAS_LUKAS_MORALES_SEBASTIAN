@@ -115,11 +115,36 @@ test('P05: un segundo envío actualiza la entrada vinculada sin duplicarla', asy
   await waitFor(() => expect(SecureStore.getItemAsync).toHaveBeenCalled());
   await press('Añadir al calendario');
   await press('Calendario personal');
-  expect(await screen.findByText('La actividad se añadió al calendario elegido.')).toBeVisible();
+  expect(await screen.findByRole('status', { name: 'La actividad se añadió al calendario elegido.' })).toBeVisible();
 
   await press('Actualizar entrada del calendario');
-  expect(await screen.findByText('La entrada existente se actualizó.')).toBeVisible();
+  expect(await screen.findByRole('status', { name: 'La entrada existente se actualizó.' })).toBeVisible();
   expect(personalCalendar.createEvent).toHaveBeenCalledTimes(1);
   expect(nativeUniversityEvent.update).toHaveBeenCalledTimes(1);
   expect(personalCalendar.listEvents).not.toHaveBeenCalled();
+});
+
+test('P06: presenta un error de importación dentro del picker y conserva la opción de reintentar', async () => {
+  jest.mocked(SecureStore.setItemAsync).mockRejectedValueOnce(new Error('native storage failure'));
+  await render(<PersonalCalendarImport userId={userId} />);
+  await press('Importar evento personal');
+  await press('Calendario personal');
+  await waitFor(() => expect(personalCalendar.listEvents).toHaveBeenCalledTimes(1));
+  await press(/Evento seleccionado/);
+
+  expect(await screen.findByText('No se pudo guardar la entrada personal en este dispositivo.')).toBeVisible();
+  expect(screen.getByText('Calendario personal')).toBeVisible();
+  expect(screen.getByRole('button', { name: /Evento seleccionado/ })).toBeEnabled();
+});
+
+test('P05: presenta un error de calendario en el picker después de seleccionar destino', async () => {
+  personalCalendar.createEvent.mockRejectedValueOnce(new Error('native calendar failure'));
+  await render(<UniversityCalendarButton userId={userId} item={universityEvent} />);
+  await waitFor(() => expect(SecureStore.getItemAsync).toHaveBeenCalled());
+  await press('Añadir al calendario');
+  await press('Calendario personal');
+
+  expect(await screen.findByText(/No se pudo guardar la actividad en ese calendario/)).toBeVisible();
+  expect(screen.getByText('Elige el calendario')).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Calendario personal' })).toBeEnabled();
 });

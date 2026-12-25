@@ -1,9 +1,9 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useIsFocused } from 'expo-router';
 import Profile from '@/app/perfil';
 import { requestLocalReminderPermission, reconcileLocalReminders } from '@/data/local-reminders';
 import {
-  emptyPreferences, readPremiumSummary, readProfile, savePreferences, type PremiumSummaryRow,
+  emptyPreferences, readPremiumSummary, readProfile, savePreferences, type PremiumSummaryRow, type UserPreferences,
 } from '@/data/profile';
 import { myAgenda } from '@/data/reservations';
 import { SessionId } from '@/data/session';
@@ -88,4 +88,36 @@ test('P11: al cambiar de cuenta se reemplazan perfil y preferencias', async () =
   expect(await screen.findByText('Sofía')).toBeVisible();
   expect(readProfile).toHaveBeenLastCalledWith(secondUser);
   expect(screen.getByRole('button', { name: 'Charla' }).props.accessibilityState).toMatchObject({ selected: true });
+});
+
+test('P07: conserva el control Guardar mientras persisten las preferencias', async () => {
+  const pending = Promise.withResolvers<UserPreferences>();
+  const persisted: UserPreferences = { ...emptyPreferences(), categorias_interes: ['taller'] };
+  jest.mocked(savePreferences).mockReturnValueOnce(pending.promise);
+  await render(tree(firstUser));
+  expect(await screen.findByText('Camila')).toBeVisible();
+  await press('Taller');
+  await press('Guardar preferencias');
+
+  await waitFor(() => expect(screen.getByRole('button', { name: 'Guardar preferencias' }).props.accessibilityState)
+    .toMatchObject({ busy: true, disabled: true }));
+  expect(screen.getByText('Preferencias')).toBeVisible();
+  await act(async () => { pending.resolve(persisted); });
+  expect(await screen.findByText('Preferencias guardadas.')).toBeVisible();
+});
+
+test('P07: conserva el selector de período durante la consulta del resumen', async () => {
+  const first: PremiumSummaryRow = { periodo: '2026-12-01', categoria: 'taller', participaciones: 2 };
+  const pending = Promise.withResolvers<{ enabled: true; rows: PremiumSummaryRow[] }>();
+  jest.mocked(readPremiumSummary).mockReturnValueOnce(Promise.resolve({ enabled: true, rows: [first] }))
+    .mockReturnValueOnce(pending.promise);
+  await render(tree(firstUser));
+  expect(await screen.findByText(/2 participaciones/)).toBeVisible();
+
+  await press('12 meses');
+  expect(await screen.findByText('Actualizando el resumen premium…')).toBeVisible();
+  expect(screen.getByRole('button', { name: '12 meses' })).toBeVisible();
+  expect(screen.getByRole('button', { name: '30 días' })).toBeVisible();
+  await act(async () => { pending.resolve({ enabled: true, rows: [] }); });
+  expect(await screen.findByText('Aún no hay asistencias registradas en este período.')).toBeVisible();
 });

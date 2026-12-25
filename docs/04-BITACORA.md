@@ -129,7 +129,21 @@
 - **P14 automatizado:** `tests/event-share.test.tsx` cubre whitelist, exclusiones sintéticas, estado publicado, previsualización, cancelación antes del selector, respuesta `dismissedAction`, error nativo genérico y ausencia de mutación del evento. `tests/screens.test.tsx` cubre la acción en ficha publicada y su ausencia en borrador.
 - Jest focal: `NODE_ENV=test npm test -- --runInBand tests/event-share.test.tsx tests/screens.test.tsx` · 2 suites/34 pruebas PASS. `NODE_ENV=test npm run typecheck` PASS; `NODE_ENV=test npm run lint` PASS. [Evidencia P14](evidencias/h05/p14-compartir-eventos.txt).
 - La prueba nativa de `Share.share` usa un mock. No se abrió una hoja del sistema, no se eligió un destino ni se verificó entrega, cancelación real o retorno de una app externa. P14 nativo sigue pendiente; no hubo build Android/iOS.
-- Sin dependencias ni cambios de esquema, sincronización o H05.04. P11 pgTAP/REST continúa pendiente por el bloqueo Docker existente. No merge; H05.06 no iniciado.
+- Sin dependencias ni cambios de esquema, sincronización o H05.04. P11 pgTAP/REST continúa pendiente por el bloqueo Docker existente. No merge; véase el checkpoint H05.06 siguiente.
+
+## Checkpoint H05.06 · F13/P07/P11/P15 · Seguridad y accesibilidad
+
+**25-12-2026.** Rama `h05/complementarias`, basada en H05.05 `fa0577d99d7d48d56af273953f1abdf04fc524dc`.
+
+- Revisión estática de autenticación, rol organizador, premium/RLS, aislamiento UID, SQLCipher/SecureStore, REST, credenciales, datos externos y Share. No se encontró otro bypass de autorización demostrable. Reutilizadas evidencias H01–H04/H05; no se repitieron servicios no afectados.
+- **SEC-01 · baja:** el título del evento en notificaciones locales podía revelar participación en pantalla bloqueada. P04 ahora usa copy genérico; regresión en `tests/local-reminders.test.ts`.
+- **SEC-02 · media:** falla de limpieza de avisos detenía `signOut`; el cierre ahora se intenta en `finally`. Regresión en `tests/screens.test.tsx`.
+- **A11Y-01 · alta:** fallos de importación/creación quedaban fuera de pickers nativos. Los mensajes se muestran dentro del modal y se conserva la opción de reintento.
+- **A11Y-02 · alta:** los mensajes dinámicos carecían de anuncio VoiceOver. `Message` anuncia errores en iOS; `Status` centraliza estados informativos/polite, y Android conserva live regions.
+- **A11Y-03 · media:** `Request` desmontaba controles premium durante guardado/reconsulta. El guardado usa respuesta confirmada; `useQuery` conserva datos solo para el mismo `userId`, sin filas obsoletas, mientras permanecen los controles.
+- **A11Y-04/05 · media:** éxito/cancelación ya no se presentan como error; resultado geográfico anuncia número de lugares. Pickers, Share, cambios de acceso y confirmaciones mueven y restauran foco; acciones repetidas de asistencia/QR tienen nombres únicos; filtros exponen `expanded`.
+- Jest focal: 7 suites/59 pruebas PASS. TypeScript, ESLint PASS. Contraste, áreas táctiles, escalado y roles se documentan en [evidencia/matriz](evidencias/h05/h05.06-seguridad-accesibilidad.txt).
+- P07 sigue parcial: TalkBack previo H01/H02 es limitado; no se ejecutó VoiceOver/TalkBack actual, prueba de locución/foco, pantalla bloqueada ni permisos/dispositivos. P11 sigue parcial por Docker `exec format error`, sin reparar/reintentar; ubicación inversa queda no verificada, sin investigar proveedor. Sin builds/CI/merge; H05.07 no iniciado.
 
 ## Checkpoint H01
 

@@ -1,11 +1,11 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { ActivityIndicator, Modal, ScrollView, Text, View } from 'react-native';
 import type { ExpoCalendar, ExpoCalendarEvent } from 'expo-calendar';
 import {
   formatCalendarEventDate, getEventCalendars, getPrivateCalendarEvents, importPersonalCalendarEvent,
   listEventsInCalendarMonth, requestCalendarAccess, type PrivateCalendarEntry,
 } from '@/data/calendar';
-import { Button, colors, Message, s } from './ui';
+import { Button, colors, focusAccessibility, Message, Status, s, type FocusTarget } from './ui';
 
 type PrivateAgendaState = { userId: string; entries: PrivateCalendarEntry[]; error?: string };
 type MonthEventsState = { key: string; events: ExpoCalendarEvent[]; error?: string };
@@ -21,6 +21,10 @@ export function PersonalCalendarImport({ userId }: { userId: string }) {
   const [monthEvents, setMonthEvents] = useState<MonthEventsState>();
   const [pickerVisible, setPickerVisible] = useState(false);
   const [busy, setBusy] = useState(false);
+  const importButtonRef = useRef<FocusTarget>(null);
+  const pickerHeadingRef = useRef<FocusTarget>(null);
+  const calendarHeadingRef = useRef<FocusTarget>(null);
+  const wasPickerVisible = useRef(false);
   const [error, setError] = useState<string>();
   const [message, setMessage] = useState<string>();
   const agendaForUser = agenda?.userId === userId ? agenda : undefined;
@@ -30,6 +34,16 @@ export function PersonalCalendarImport({ userId }: { userId: string }) {
   const monthTitle = new Intl.DateTimeFormat('es-CL', {
     month: 'long', year: 'numeric', timeZone: Intl.DateTimeFormat().resolvedOptions().timeZone,
   }).format(month);
+
+  useEffect(() => {
+    if (pickerVisible) {
+      wasPickerVisible.current = true;
+      focusAccessibility(selectedCalendar ? calendarHeadingRef.current : pickerHeadingRef.current);
+    } else if (wasPickerVisible.current) {
+      wasPickerVisible.current = false;
+      focusAccessibility(importButtonRef.current);
+    }
+  }, [pickerVisible, selectedCalendar]);
 
   useEffect(() => {
     let active = true;
@@ -104,17 +118,18 @@ export function PersonalCalendarImport({ userId }: { userId: string }) {
         <Text style={s.muted}>{formatCalendarEventDate(entry)}{entry.location ? ` · ${entry.location}` : ''}</Text>
       </View>)}
       {agendaForUser && !agendaForUser.entries.length && <Text style={s.muted}>Aún no has importado eventos personales.</Text>}
-      {message && <Message>{message}</Message>}
-      {error && <Message>{error}</Message>}
-      <Button label="Importar evento personal" tone="secondary" busy={busy} disabled={busy} onPress={() => void beginImport()} />
+      {message && <Status>{message}</Status>}
+      {error && !pickerVisible && <Message>{error}</Message>}
+      <Button ref={importButtonRef} label="Importar evento personal" tone="secondary" busy={busy} disabled={busy} onPress={() => void beginImport()} />
     </View>
 
     <Modal visible={pickerVisible} animationType="slide" onRequestClose={() => {
       if (!busy) { setPickerVisible(false); setSelectedCalendar(null); }
     }}>
-      <View style={{ flex: 1, backgroundColor: colors.paper, padding: 20, paddingTop: 48, gap: 14 }}>
+      <View accessibilityViewIsModal style={{ flex: 1, backgroundColor: colors.paper, padding: 20, paddingTop: 48, gap: 14 }}>
+        {error && <Message>{error}</Message>}
         {!selectedCalendar ? <>
-          <Text accessibilityRole="header" style={s.heading}>Elige el calendario personal</Text>
+          <Text ref={pickerHeadingRef} accessibilityRole="header" style={s.heading}>Elige el calendario personal</Text>
           <Text style={s.muted}>Solo se consultará el mes que selecciones. Importaremos únicamente la entrada que elijas.</Text>
           <ScrollView contentContainerStyle={{ gap: 10 }}>
             {calendarChoices.map(calendar => <Button key={calendar.id} label={calendar.title}
@@ -124,7 +139,7 @@ export function PersonalCalendarImport({ userId }: { userId: string }) {
           <View style={s.between}>
             <Button label="Cambiar calendario" tone="plain" disabled={busy}
               onPress={() => setSelectedCalendar(null)} />
-            <Text style={s.label}>{selectedCalendar.title}</Text>
+            <Text ref={calendarHeadingRef} accessibilityRole="header" style={s.label}>{selectedCalendar.title}</Text>
           </View>
           <View style={s.between}>
             <Button label="Mes anterior" tone="secondary" disabled={busy}
