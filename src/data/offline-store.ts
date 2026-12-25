@@ -40,6 +40,7 @@ type SavePendingInput = {
   eventId: string;
   server: OfflineActivity | null;
   local: OfflineActivity;
+  baseVersion: number | null;
   change: EventChange;
   operationId: string;
 };
@@ -203,6 +204,7 @@ function incoming(item: OfflineActivity, cached?: OfflineActivity) {
 
 async function cacheRemoteEvent(db: Database, userId: string, item: OfflineActivity) {
   const existing = await readEvent(db, userId, item.id);
+  if (existing?.server && item.version < existing.server.version) return false;
   const server = incoming(item, existing?.local);
   const serverJson = json(server)!;
   if (!existing || existing.status === 'synced') {
@@ -352,33 +354,38 @@ export async function savePendingEvent(input: SavePendingInput) {
       const pending = existing?.pending ?? null;
       const server = existing ? existing.server : input.server;
       const kind = pending?.kind ?? (server ? 'update' : 'create');
-      const baseVersion = pending ? pending.baseVersion : server?.version ?? null;
+      const baseVersion = pending ? pending.baseVersion
+        : kind === 'update' ? input.baseVersion ?? server?.version ?? null : null;
+      const staleBase = !pending && kind === 'update' && server !== null &&
+        baseVersion !== null && server.version > baseVersion;
+      const status: PendingEventChange['status'] = staleBase ? 'conflict' : 'pending';
+      const reason: ConflictReason | null = staleBase ? 'version' : null;
       const operationId = pending?.operationId ?? input.operationId;
       const now = new Date().toISOString();
       const serverJson = json(server);
       await db.runAsync(`
         INSERT INTO event_cache (user_id, event_id, server_json, local_json, sync_status, conflict_reason)
-        VALUES (?, ?, ?, ?, 'pending', NULL)
+        VALUES (?, ?, ?, ?, ?, ?)
         ON CONFLICT (user_id, event_id) DO UPDATE SET
           server_json = excluded.server_json, local_json = excluded.local_json,
-          sync_status = 'pending', conflict_reason = NULL
-      `, input.userId, input.eventId, serverJson, json(input.local));
+          sync_status = excluded.sync_status, conflict_reason = excluded.conflict_reason
+      `, input.userId, input.eventId, serverJson, json(input.local), status, reason);
       await db.runAsync(`
         INSERT INTO event_outbox (
           user_id, event_id, operation_id, kind, base_version, change_json,
           status, conflict_reason, created_at, updated_at
-        ) VALUES (?, ?, ?, ?, ?, ?, 'pending', NULL, ?, ?)
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
         ON CONFLICT (user_id, event_id) DO UPDATE SET
-          change_json = excluded.change_json, status = 'pending',
-          conflict_reason = NULL, updated_at = excluded.updated_at
+          change_json = excluded.change_json, status = excluded.status,
+          conflict_reason = excluded.conflict_reason, updated_at = excluded.updated_at
       `, input.userId, input.eventId, operationId, kind, baseVersion,
-      JSON.stringify(input.change), now, now);
+      JSON.stringify(input.change), status, reason, now, now);
       saved.value = await readEvent(db, input.userId, input.eventId) ?? undefined;
     });
     return saved.value;
   });
   if (!result) throw new Error('No se pudo guardar el cambio local.');
-  if (result.status === 'pending') notify(input.userId);
+  if (result.status !== 'synced') notify(input.userId);
   return result;
 }
 
@@ -532,17 +539,23 @@ export async function rebaseEventConflict(input: {
     await db.withTransactionAsync(async () => {
       const current = await readEvent(db, input.userId, input.eventId);
       if (!current) return;
-      if (current.status !== 'conflict' || !current.pending || !current.server) {
+      if (current.status !== 'conflict' || !current.pending) {
+        saved.value = current;
+        return;
+      }
+      if (current.server && current.server.organizador_id !== input.userId) {
         saved.value = current;
         return;
       }
       const local = { ...current.local, ...input.change, estado: current.local.estado };
+      const kind = current.server && current.pending.kind === 'create' ? 'update' : current.pending.kind;
+      const baseVersion = current.server?.version ?? current.pending.baseVersion;
       const now = new Date().toISOString();
       await db.runAsync(`
-        UPDATE event_outbox SET operation_id = ?, base_version = ?, change_json = ?,
+        UPDATE event_outbox SET operation_id = ?, kind = ?, base_version = ?, change_json = ?,
           status = 'pending', conflict_reason = NULL, updated_at = ?
         WHERE user_id = ? AND event_id = ?
-      `, input.operationId, current.server.version, JSON.stringify(input.change), now, input.userId, input.eventId);
+      `, input.operationId, kind, baseVersion, JSON.stringify(input.change), now, input.userId, input.eventId);
       await db.runAsync(`
         UPDATE event_cache SET local_json = ?, sync_status = 'pending', conflict_reason = NULL
         WHERE user_id = ? AND event_id = ?
@@ -562,8 +575,14 @@ export async function discardEventConflict(userId: string, eventId: string) {
     await db.withTransactionAsync(async () => {
       const current = await readEvent(db, userId, eventId);
       if (!current) return;
-      if (current.status !== 'conflict' || !current.server) {
+      if (current.status !== 'conflict') {
         saved.value = current;
+        return;
+      }
+      if (!current.server) {
+        await db.runAsync('DELETE FROM event_outbox WHERE user_id = ? AND event_id = ?', userId, eventId);
+        await db.runAsync('DELETE FROM event_cache WHERE user_id = ? AND event_id = ?', userId, eventId);
+        saved.value = { ...current, status: 'synced', conflictReason: null, pending: null };
         return;
       }
       await db.runAsync('DELETE FROM event_outbox WHERE user_id = ? AND event_id = ?', userId, eventId);

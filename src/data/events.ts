@@ -48,13 +48,21 @@ const eventSync = createEventSyncService({
   newOperationId: randomUUID,
 });
 
+function unpackPostgrest<T>(response: { data: T; error: object | null; status: number }): T {
+  if (response.error) throw Object.assign(response.error, { status: response.status });
+  return response.data;
+}
+
 async function readAccountRemote(id: string): Promise<Account> {
   const api = await clientForUser(id);
-  const [profile, access] = await Promise.all([
-    api.from('perfiles').select('nombre').eq('id', id).single().throwOnError(),
-    api.from('permisos').select('organizador').eq('id', id).single().throwOnError(),
+  const [profileResponse, accessResponse] = await Promise.all([
+    api.from('perfiles').select('nombre').eq('id', id).single(),
+    api.from('permisos').select('organizador').eq('id', id).single(),
   ]);
-  return { id, nombre: z.string().parse(profile.data.nombre), organizador: z.boolean().parse(access.data.organizador) };
+  const profile = unpackPostgrest(profileResponse);
+  const access = unpackPostgrest(accessResponse);
+  if (!profile || !access) throw new Notice('No se pudo leer el perfil y los permisos de esta cuenta.');
+  return { id, nombre: z.string().parse(profile.nombre), organizador: z.boolean().parse(access.organizador) };
 }
 
 async function listEventsRemote(userId: string, owner: string | null, title: string, type: Fields['tipo'], page: number) {
@@ -64,15 +72,16 @@ async function listEventsRemote(userId: string, owner: string | null, title: str
   if (title) query = query.ilike('titulo', '%' + title.replace(/[\\%_]/g, '\\$&') + '%');
   if (type) query = query.eq('tipo', type);
   const offset = page * pageSize;
-  const { data, count } = await query.order('inicio', { nullsFirst: true }).order('id')
-    .range(offset, offset + pageSize - 1).throwOnError();
-  return { items: z.array(listing).parse(data), more: (count ?? 0) > offset + pageSize };
+  const response = await query.order('inicio', { nullsFirst: true }).order('id')
+    .range(offset, offset + pageSize - 1);
+  const data = unpackPostgrest(response);
+  return { items: z.array(listing).parse(data), more: (response.count ?? 0) > offset + pageSize };
 }
 
 async function getEventRemote(userId: string, id: string): Promise<Detail> {
   const api = await clientForUser(userId);
-  const { data } = await api.from('eventos').select('*,nombre_organizador')
-    .eq('id', id).maybeSingle().throwOnError();
+  const data = unpackPostgrest(await api.from('eventos').select('*,nombre_organizador')
+    .eq('id', id).maybeSingle());
   if (!data) throw new Notice('Esta actividad ya no está disponible para tu cuenta.');
   const item = detail.parse(data);
   if (item.id !== id) throw new Notice('La ficha recibida no corresponde a la actividad.');
@@ -90,18 +99,18 @@ export function confirmed(data: unknown, id: string, version: number, state: Act
 
 async function createDraftRemote(userId: string, id: string, fields: Fields) {
   const api = await clientForUser(userId);
-  const { data, error } = await api.from('eventos').insert({ id, ...fields }).select();
+  const response = await api.from('eventos').insert({ id, ...fields }).select();
   // El UUID estable evita duplicar el alta si se pierde el acuse del servidor.
-  if (error?.code === '23505') throw new Changed();
-  if (error) throw error;
+  if (response.error?.code === '23505') throw new Changed();
+  const data = unpackPostgrest(response);
   return confirmed(data, id, 1, 'borrador');
 }
 
 type EventUpdate = EventChange | { estado: 'cancelado'; motivo_cancelacion: string };
 async function updateEventRemote(userId: string, item: Activity, change: EventUpdate) {
   const api = await clientForUser(userId);
-  const { data } = await api.from('eventos').update(change)
-    .eq('id', item.id).eq('version', item.version).select().throwOnError();
+  const data = unpackPostgrest(await api.from('eventos').update(change)
+    .eq('id', item.id).eq('version', item.version).select());
   return confirmed(data, item.id, item.version + 1, change.estado);
 }
 
@@ -178,8 +187,8 @@ export async function listEvents(userId: string, owner: string | null, title: st
     const byId = new Map(records.map(item => [item.eventId, item]));
     const items: LocalListing[] = response.items.map(item => {
       const cached = byId.get(item.id);
-      return cached && cached.status !== 'synced' ? localListing(cached) : item;
-    });
+      return cached ? localListing(cached) : item;
+    }).filter(item => matchesList(item, owner, title, type));
     const seen = new Set(items.map(item => item.id));
     if (owner === userId && page === 0) {
       for (const cached of records) {

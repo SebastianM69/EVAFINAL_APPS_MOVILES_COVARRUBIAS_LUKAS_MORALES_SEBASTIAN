@@ -157,17 +157,25 @@ export function EventForm({ userId, original, back, done }: Props) {
     });
   }
   function discardConflict() {
-    Alert.alert('¿Descartar tu edición guardada?', 'Se usará la última versión disponible del servidor.', [
-      { text: 'Seguir editando', style: 'cancel' },
-      { text: 'Usar versión del servidor', style: 'destructive', onPress: () => {
-        void request.submit(async () => {
-          const saved = await discardLocalConflict(userId, id);
-          if (saved.syncStatus === 'conflict') return;
-          setLeaving(true);
-          showDetail();
-        });
-      } },
-    ]);
+    const hasServerSnapshot = !!base?.serverSnapshot;
+    Alert.alert(
+      hasServerSnapshot ? '¿Descartar tu edición guardada?' : '¿Eliminar borrador local?',
+      hasServerSnapshot
+        ? 'Se usará la última versión disponible del servidor.'
+        : 'No se pudo leer la versión del servidor. Si continúas, se eliminará permanentemente esta copia local y su operación pendiente.',
+      [
+        { text: 'Seguir editando', style: 'cancel' },
+        { text: hasServerSnapshot ? 'Usar versión del servidor' : 'Eliminar borrador local', style: 'destructive', onPress: () => {
+          void request.submit(async () => {
+            const saved = await discardLocalConflict(userId, id);
+            if (saved.syncStatus === 'conflict') return;
+            setLeaving(true);
+            if (!saved.serverSnapshot) { release(); back(); return; }
+            showDetail();
+          });
+        } },
+      ],
+    );
   }
   const footer = <View style={styles.bar}>
     <View style={styles.actions}>
@@ -201,15 +209,19 @@ export function EventForm({ userId, original, back, done }: Props) {
       <Text style={s.heading}>Hay un conflicto</Text>
       <Message>{base.conflictReason === 'permission'
         ? 'El servidor rechazó la operación por permisos o sesión. Tu edición sigue protegida en este dispositivo.'
-        : 'La actividad cambió en el servidor. Tu edición sigue protegida en este dispositivo.'}</Message>
+        : base.conflictReason === 'rejected'
+          ? 'El servidor rechazó los datos. Tu borrador permanece en este dispositivo; revisa los campos antes de reintentar.'
+          : !base.serverSnapshot
+            ? 'No se pudo leer la versión del servidor. Tu borrador sigue protegido en este dispositivo.'
+            : 'La actividad cambió en el servidor. Tu edición sigue protegida en este dispositivo.'}</Message>
       {base.serverSnapshot && <>
         <Text style={s.label}>Versión actual del servidor</Text>
         <Summary item={base.serverSnapshot} />
       </>}
       <Button label="Conservar mi edición y volver a intentar" busy={request.pending}
         disabled={request.pending} onPress={keepConflict} />
-      {base.serverSnapshot && <Button label="Descartar mi edición y usar versión del servidor"
-        tone="secondary" busy={request.pending} disabled={request.pending} onPress={discardConflict} />}
+      <Button label={base.serverSnapshot ? 'Descartar mi edición y usar versión del servidor' : 'Descartar borrador local'}
+        tone="secondary" busy={request.pending} disabled={request.pending} onPress={discardConflict} />
     </View>}
     {review ? <Summary item={review} /> : <>
       <Section title="Información general">

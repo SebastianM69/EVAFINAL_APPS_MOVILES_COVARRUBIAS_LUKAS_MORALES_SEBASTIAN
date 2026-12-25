@@ -40,28 +40,35 @@ class MemoryStore implements EventSyncStore {
 
   async savePending(input: {
     userId: string; eventId: string; server: OfflineActivity | null; local: OfflineActivity;
-    change: EventChange; operationId: string;
+    baseVersion: number | null; change: EventChange; operationId: string;
   }) {
     const key = `${input.userId}:${input.eventId}`;
     const current = this.records.get(key);
     if (current?.status === 'conflict') return structuredClone(current);
     const previous = current?.pending;
     const server = current ? current.server : input.server;
+    const kind = previous?.kind ?? (server ? 'update' : 'create');
+    const baseVersion = previous ? previous.baseVersion
+      : kind === 'update' ? input.baseVersion ?? server?.version ?? null : null;
+    const staleBase = !previous && kind === 'update' && server !== null &&
+      baseVersion !== null && server.version > baseVersion;
+    const status: PendingEventChange['status'] = staleBase ? 'conflict' : 'pending';
+    const reason: ConflictReason | null = staleBase ? 'version' : null;
     const pending: PendingEventChange = {
       userId: input.userId,
       eventId: input.eventId,
       operationId: previous?.operationId ?? input.operationId,
-      kind: previous?.kind ?? (server ? 'update' : 'create'),
-      baseVersion: previous ? previous.baseVersion : server?.version ?? null,
+      kind,
+      baseVersion,
       change: structuredClone(input.change),
-      status: 'pending',
-      conflictReason: null,
+      status,
+      conflictReason: reason,
       createdAt: previous?.createdAt ?? '2030-01-01T00:00:00.000Z',
     };
     const saved: CachedEventRecord = {
       userId: input.userId, eventId: input.eventId,
       local: structuredClone(input.local), server: server ? structuredClone(server) : null,
-      status: 'pending', conflictReason: null, pending,
+      status, conflictReason: reason, pending,
     };
     this.records.set(key, saved);
     return structuredClone(saved);
@@ -148,13 +155,16 @@ class MemoryStore implements EventSyncStore {
     const key = `${input.userId}:${input.eventId}`;
     const current = this.records.get(key);
     if (!current) throw new Error('Missing local event');
-    if (current.status !== 'conflict' || !current.pending || !current.server) return structuredClone(current);
+    if (current.status !== 'conflict' || !current.pending) return structuredClone(current);
+    if (current.server && current.server.organizador_id !== input.userId) return structuredClone(current);
     const saved: CachedEventRecord = {
       ...current,
       local: { ...current.local, ...input.change, estado: current.local.estado },
       status: 'pending', conflictReason: null,
       pending: {
-        ...current.pending, operationId: input.operationId, baseVersion: current.server.version,
+        ...current.pending, operationId: input.operationId,
+        kind: current.server && current.pending.kind === 'create' ? 'update' : current.pending.kind,
+        baseVersion: current.server?.version ?? current.pending.baseVersion,
         change: structuredClone(input.change), status: 'pending', conflictReason: null,
       },
     };
@@ -166,7 +176,11 @@ class MemoryStore implements EventSyncStore {
     const key = `${userId}:${eventId}`;
     const current = this.records.get(key);
     if (!current) throw new Error('Missing local event');
-    if (current.status !== 'conflict' || !current.server) return structuredClone(current);
+    if (current.status !== 'conflict') return structuredClone(current);
+    if (!current.server) {
+      this.records.delete(key);
+      return { ...structuredClone(current), status: 'synced' as const, conflictReason: null, pending: null };
+    }
     const saved: CachedEventRecord = {
       ...current, local: structuredClone(current.server), status: 'synced',
       conflictReason: null, pending: null,
@@ -181,9 +195,12 @@ function remote() {
   const writes = { create: 0, update: 0 };
   let loseCreateAck = false;
   let loseUpdateAck = false;
+  let createError: unknown;
+  let readError: unknown;
   let updateError: unknown;
   let organizerEnabled = true;
   const createDraft = jest.fn(async (userId: string, id: string, value: Fields) => {
+      if (createError) throw createError;
       if (rows.has(id)) throw new Changed();
       const created: OfflineActivity = {
         ...value, id, organizador_id: userId, version: 1, estado: 'borrador',
@@ -196,6 +213,7 @@ function remote() {
       return structuredClone(created);
     });
   const getEvent = jest.fn(async (userId: string, id: string) => {
+      if (readError) throw readError;
       const item = rows.get(id);
       if (!item || (item.estado === 'borrador' && item.organizador_id !== userId)) throw new Notice('Not found');
     return structuredClone(item);
@@ -219,10 +237,14 @@ function remote() {
     });
   const api: EventSyncApi = { createDraft, getEvent, readAccount, updateEvent };
   return {
-    api, rows, writes, createDraft, readAccount,
+    api, rows, writes, createDraft, updateEvent, readAccount,
     seed: (item: OfflineActivity) => rows.set(item.id, structuredClone(item)),
     loseCreateAck: () => { loseCreateAck = true; },
     loseUpdateAck: () => { loseUpdateAck = true; },
+    failCreateWith: (error: unknown) => { createError = error; },
+    failReadsWith: (error: unknown) => { readError = error; },
+    failUpdatesWith: (error: unknown) => { updateError = error; },
+    restorePermissions: () => { createError = undefined; readError = undefined; updateError = undefined; organizerEnabled = true; },
     denyUpdates: () => { updateError = new Changed(); organizerEnabled = false; },
   };
 }
@@ -332,6 +354,183 @@ test('P10: conservar la edición requiere rebase explícito y usa la última ver
   expect(saved.version).toBe(4);
   expect(saved.lugar).toBe('B-303');
   expect(server.writes.update).toBe(1);
+});
+
+test('P10: guardar desde editor v1 detecta caché v3 y conserva el conflicto', async () => {
+  const store = new MemoryStore();
+  const server = remote();
+  const base = { ...event, version: 1, lugar: 'B-204' };
+  const latest = { ...event, version: 3, lugar: 'B-304' };
+  server.seed(latest);
+  store.seed(organizer.id, latest);
+  const app = service(store, server.api, () => true, operationIds());
+
+  const saved = await app.save(organizer.id, event.id, base, { ...fields, lugar: 'B-303' }, 'publicado', organizer.nombre);
+  const pending = await store.getPending(organizer.id, event.id);
+
+  expect(saved.syncStatus).toBe('conflict');
+  expect(saved.lugar).toBe('B-303');
+  expect(saved.serverSnapshot?.version).toBe(3);
+  expect(saved.serverSnapshot?.lugar).toBe('B-304');
+  expect(pending?.baseVersion).toBe(1);
+  expect(pending?.status).toBe('conflict');
+  expect(server.writes.update).toBe(0);
+  expect(server.rows.get(event.id)?.version).toBe(3);
+});
+
+test('F01: restaurar permisos recupera el borrador cuando el servidor no dio snapshot', async () => {
+  const store = new MemoryStore();
+  const server = remote();
+  let connected = false;
+  const nextId = operationIds();
+  const app = service(store, server.api, () => connected, nextId);
+  const draft = await app.save(organizer.id, newEventId, undefined, fields, 'borrador', organizer.nombre);
+  expect(draft.syncStatus).toBe('pending');
+
+  connected = true;
+  const denied = Object.assign(new Error('RLS denied'), { status: 403, code: '42501' });
+  server.failCreateWith(denied);
+  server.failReadsWith(denied);
+  const blocked = await app.sync(organizer.id);
+  const conflict = await store.getEvent(organizer.id, newEventId);
+  expect(blocked.conflicts).toBe(1);
+  expect(conflict?.status).toBe('conflict');
+  expect(conflict?.server).toBeNull();
+  expect(conflict?.local.titulo).toBe(fields.titulo);
+  expect(conflict?.pending?.kind).toBe('create');
+
+  server.restorePermissions();
+  const recovered = await app.retryConflict(organizer.id, newEventId, fields, 'borrador');
+  expect(recovered.syncStatus).toBeUndefined();
+  expect(server.writes.create).toBe(1);
+  expect((await store.getEvent(organizer.id, newEventId))?.local.titulo).toBe(fields.titulo);
+  expect(await store.getPending(organizer.id, newEventId)).toBeNull();
+});
+
+test('F01: descartar conflicto sin snapshot borra solo tras la acción explícita', async () => {
+  const store = new MemoryStore();
+  const server = remote();
+  let connected = false;
+  const nextId = operationIds();
+  const app = service(store, server.api, () => connected, nextId);
+  await app.save(organizer.id, newEventId, undefined, fields, 'borrador', organizer.nombre);
+
+  connected = true;
+  const denied = Object.assign(new Error('RLS denied'), { status: 403, code: '42501' });
+  server.failCreateWith(denied);
+  server.failReadsWith(denied);
+  await app.sync(organizer.id);
+  const beforeDiscard = await store.getEvent(organizer.id, newEventId);
+  expect(beforeDiscard?.status).toBe('conflict');
+  expect(beforeDiscard?.server).toBeNull();
+  expect(beforeDiscard?.local.titulo).toBe(fields.titulo);
+
+  await app.discardConflict(organizer.id, newEventId);
+  expect(await store.getEvent(organizer.id, newEventId)).toBeNull();
+  expect(await store.getPending(organizer.id, newEventId)).toBeNull();
+  expect(server.writes.create).toBe(0);
+});
+
+test('F02: rebase de create existente se convierte en update con base versionada', async () => {
+  const store = new MemoryStore();
+  const server = remote();
+  let connected = false;
+  const nextId = operationIds();
+  const app = service(store, server.api, () => connected, nextId);
+  const localFields = { ...fields, lugar: 'B-306' };
+  server.seed({ ...event, id: newEventId, organizador_id: organizer.id, version: 3, estado: 'borrador', lugar: 'B-304' });
+  await app.save(organizer.id, newEventId, undefined, localFields, 'borrador', organizer.nombre);
+
+  connected = true;
+  const conflicted = await app.sync(organizer.id);
+  expect(conflicted.conflicts).toBe(1);
+  expect((await store.getPending(organizer.id, newEventId))?.kind).toBe('create');
+  expect((await store.getEvent(organizer.id, newEventId))?.server?.version).toBe(3);
+
+  const resolved = await app.retryConflict(organizer.id, newEventId, localFields, 'borrador');
+  expect(resolved.syncStatus).toBeUndefined();
+  expect(server.createDraft).toHaveBeenCalledTimes(1);
+  expect(server.writes.create).toBe(0);
+  expect(server.writes.update).toBe(1);
+  expect(server.rows.get(newEventId)?.version).toBe(4);
+  expect(server.rows.get(newEventId)?.lugar).toBe('B-306');
+  expect(await store.getPending(organizer.id, newEventId)).toBeNull();
+  await app.sync(organizer.id);
+  expect(server.writes.update).toBe(1);
+});
+
+test('F02: un snapshot ajeno nunca se rebase ni sobreescribe', async () => {
+  const store = new MemoryStore();
+  const server = remote();
+  let connected = false;
+  const nextId = operationIds();
+  const app = service(store, server.api, () => connected, nextId);
+  await app.save(organizer.id, newEventId, undefined, fields, 'borrador', organizer.nombre);
+  const pending = await store.getPending(organizer.id, newEventId);
+  const foreignOwner = '40000000-0000-4000-8000-000000000099';
+  const foreign = { ...event, id: newEventId, organizador_id: foreignOwner, version: 3, estado: 'borrador' as const };
+  server.seed(foreign);
+  await store.markConflict({ userId: organizer.id, eventId: newEventId, operationId: pending!.operationId, reason: 'version', server: foreign });
+
+  connected = true;
+  const resolved = await app.retryConflict(organizer.id, newEventId, fields, 'borrador');
+  const after = await store.getPending(organizer.id, newEventId);
+  expect(resolved.syncStatus).toBe('conflict');
+  expect(after?.kind).toBe('create');
+  expect(after?.baseVersion).toBeNull();
+  expect(after?.operationId).toBe(pending?.operationId);
+  expect(server.writes.update).toBe(0);
+  expect(server.rows.get(newEventId)?.organizador_id).toBe(foreignOwner);
+});
+
+test.each([500, 503])('F03: HTTP %i conserva la cola y reintenta después', async status => {
+  const store = new MemoryStore();
+  const server = remote();
+  let connected = false;
+  const nextId = operationIds();
+  const app = service(store, server.api, () => connected, nextId);
+  server.seed(event);
+  const localFields = { ...fields, lugar: 'B-306' };
+  await app.save(organizer.id, event.id, event, localFields, 'borrador', organizer.nombre);
+  connected = true;
+  server.failUpdatesWith(Object.assign(new Error(`HTTP ${status}`), { status, code: 'PGRST000' }));
+
+  const failed = await app.sync(organizer.id);
+  expect(failed.pending).toBe(1);
+  expect(failed.conflicts).toBe(0);
+  expect((await store.getPending(organizer.id, event.id))?.status).toBe('pending');
+  expect((await store.getEvent(organizer.id, event.id))?.local.lugar).toBe('B-306');
+  expect(server.writes.update).toBe(0);
+
+  server.failUpdatesWith(undefined);
+  const retried = await app.sync(organizer.id);
+  expect(retried.pending).toBe(0);
+  expect(retried.conflicts).toBe(0);
+  expect(server.writes.update).toBe(1);
+  expect(server.rows.get(event.id)?.lugar).toBe('B-306');
+  await app.sync(organizer.id);
+  expect(server.writes.update).toBe(1);
+});
+
+test('F03: HTTP 422 se distingue de 5xx transitorio y conserva el borrador rechazado', async () => {
+  const store = new MemoryStore();
+  const server = remote();
+  let connected = false;
+  const nextId = operationIds();
+  const app = service(store, server.api, () => connected, nextId);
+  server.seed(event);
+  const localFields = { ...fields, lugar: 'B-307' };
+  await app.save(organizer.id, event.id, event, localFields, 'borrador', organizer.nombre);
+  connected = true;
+  server.failUpdatesWith(Object.assign(new Error('Validation failed'), { status: 422, code: '23514' }));
+
+  const rejected = await app.sync(organizer.id);
+  const conflict = await store.getEvent(organizer.id, event.id);
+  expect(rejected.conflicts).toBe(1);
+  expect(conflict?.conflictReason).toBe('rejected');
+  expect(conflict?.local.lugar).toBe('B-307');
+  expect(server.rows.get(event.id)?.lugar).not.toBe('B-307');
+  expect(server.writes.update).toBe(0);
 });
 
 test('H04: sincronizar otra cuenta no consulta ni consume su cola', async () => {

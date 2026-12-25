@@ -245,7 +245,7 @@ test('P01/P07: error de fecha junto al campo, revisión editable, guardado bloqu
     ...draft, lugar: 'B-305', syncStatus: 'conflict', conflictReason: 'version',
     pendingState: 'borrador', serverSnapshot: latest,
   });
-  jest.mocked(discardLocalConflict).mockResolvedValue(latest);
+  jest.mocked(discardLocalConflict).mockResolvedValue({ ...latest, serverSnapshot: latest });
   const done = jest.fn();
   await render(<EventForm userId={organizer.id} original={draft} done={done} back={jest.fn()} />);
   await fill('Sala o lugar', 'B-305');
@@ -279,7 +279,45 @@ test('P10: conservar la sala propuesta vuelve a intentar contra la versión vige
   expect(done).toHaveBeenCalledWith(draft.id);
 });
 
- test('P09: el detalle identifica cambios que aún no confirmó el servidor', async () => {
+ test('F01: conflicto sin snapshot conserva el borrador hasta confirmar descarte', async () => {
+  jest.mocked(saveLocalEvent).mockResolvedValue({
+    ...draft, lugar: 'B-305', syncStatus: 'conflict', conflictReason: 'permission', pendingState: 'borrador',
+  });
+  jest.mocked(discardLocalConflict).mockResolvedValue({ ...draft, syncStatus: undefined });
+  const done = jest.fn();
+  const back = jest.fn();
+  await render(<EventForm userId={organizer.id} original={draft} done={done} back={back} />);
+  await fill('Sala o lugar', 'B-305');
+  await press('Guardar borrador');
+  expect(screen.getByText('Hay un conflicto')).toBeVisible();
+
+  const ask = jest.spyOn(Alert, 'alert');
+  await press('Descartar borrador local');
+  expect(ask).toHaveBeenCalledWith('¿Eliminar borrador local?', expect.stringContaining('No se pudo leer'), expect.any(Array));
+  expect(ask.mock.calls[0]![2]!.some(option => option.style === 'cancel')).toBe(true);
+  expect(discardLocalConflict).not.toHaveBeenCalled();
+  expect(screen.getByText('Hay un conflicto')).toBeVisible();
+
+  await press('Descartar borrador local');
+  await act(async () => { ask.mock.calls[1]![2]!.find(option => option.style === 'destructive')!.onPress!(); });
+  expect(discardLocalConflict).toHaveBeenCalledWith(organizer.id, draft.id);
+  expect(back).toHaveBeenCalled();
+  expect(done).not.toHaveBeenCalled();
+});
+
+test('F03: rechazo de validación no se presenta como conflicto de versión', async () => {
+  const rejection = 'El servidor rechazó los datos. Tu borrador permanece en este dispositivo; revisa los campos antes de reintentar.';
+  jest.mocked(saveLocalEvent).mockResolvedValue({
+    ...draft, syncStatus: 'conflict', conflictReason: 'rejected', pendingState: 'borrador', serverSnapshot: event,
+  });
+  await render(<EventForm userId={organizer.id} original={draft} done={jest.fn()} back={jest.fn()} />);
+  await fill('Sala o lugar', 'B-306');
+  await press('Guardar borrador');
+  expect(screen.getByText(rejection)).toBeVisible();
+  expect(screen.queryByText('La actividad cambió en el servidor. Tu edición sigue protegida en este dispositivo.')).toBeNull();
+});
+
+test('P09: el detalle identifica cambios que aún no confirmó el servidor', async () => {
   await render(<EventDetail item={{ ...event, lugar: 'B-305', syncStatus: 'pending' }} account={organizer} reload={jest.fn()} />);
   expect(screen.getByText(/guardada en este dispositivo/)).toBeVisible();
   expect(screen.getByText('B-305')).toBeVisible();

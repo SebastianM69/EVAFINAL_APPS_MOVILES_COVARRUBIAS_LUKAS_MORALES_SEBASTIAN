@@ -11,7 +11,7 @@ export type EventSyncStore = {
   listPending(userId: string): Promise<PendingEventChange[]>;
   savePending(input: {
     userId: string; eventId: string; server: OfflineActivity | null; local: OfflineActivity;
-    change: EventChange; operationId: string;
+    baseVersion: number | null; change: EventChange; operationId: string;
   }): Promise<CachedEventRecord>;
   acknowledgeCreate(input: {
     userId: string; eventId: string; operationId: string; sentChange: EventChange;
@@ -89,7 +89,8 @@ export function isNetworkFailure(error: unknown) {
   if (!error || typeof error !== 'object') return false;
   if ('name' in error && (error.name === 'AbortError' || error.name === 'AuthRetryableFetchError')) return true;
   if ('message' in error && typeof error.message === 'string' && /network|fetch/i.test(error.message)) return true;
-  if ('status' in error && typeof error.status === 'number' && error.status >= 500) return true;
+  if ('status' in error && typeof error.status === 'number'
+    && (error.status === 408 || error.status === 429 || error.status >= 500)) return true;
   return false;
 }
 
@@ -144,8 +145,9 @@ export function createEventSyncService({ store, api, isOnline, newOperationId }:
       nombre_organizador: organizerName,
       cupos_libres: null,
     };
+    const baseVersion = base?.serverSnapshot?.version ?? base?.version ?? server?.version ?? null;
     await store.savePending({
-      userId, eventId, server, local,
+      userId, eventId, server, local, baseVersion,
       change: { ...fields, estado: targetState },
       operationId: newOperationId(),
     });
@@ -160,7 +162,15 @@ export function createEventSyncService({ store, api, isOnline, newOperationId }:
   ) {
     const current = await store.getEvent(userId, eventId);
     if (!current) throw new Notice('No se encontró la edición guardada en este dispositivo.');
-    if (current.status !== 'conflict' || !current.server) return expose(current);
+    if (current.status !== 'conflict' || !current.pending) return expose(current);
+    if (current.server && current.server.organizador_id !== userId) return expose(current);
+    if (!current.server && current.pending.kind === 'update') {
+      const server = await latest(userId, eventId);
+      if (!server || server.organizador_id !== userId) return expose(current);
+      await store.markConflict({
+        userId, eventId, operationId: current.pending.operationId, reason: 'version', server,
+      });
+    }
     await store.rebaseConflict({
       userId, eventId, change: { ...fields, estado: targetState }, operationId: newOperationId(),
     });
@@ -314,5 +324,3 @@ export function createEventSyncService({ store, api, isOnline, newOperationId }:
 
   return { save, sync, retryConflict, discardConflict };
 }
-
-
