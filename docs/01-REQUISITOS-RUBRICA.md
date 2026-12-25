@@ -80,6 +80,17 @@ En los nueve indicadores y las condiciones preservadas de la matriz no aparece c
 
 **Estado F03/P04:** lógica automatizada PASS; entrega nativa pendiente. Véase [evidencia y límites](evidencias/h05/p04-recordatorios-locales.txt).
 
+### Trazabilidad H05.03 · F04/F05/F06 · P05/P06
+
+| Requisito | Implementación | Evidencia y límite |
+|---|---|---|
+| F04/P05 · añadir y actualizar | Botón aditivo en la ficha; calendario elegido; vínculo local por UID/evento; al repetir se actualiza el mismo ID nativo. | Jest verifica creación y actualización con doble. No se validó ningún calendario real. |
+| F05/P06 · importar en agenda privada | Selector por calendario/mes; persiste solo la entrada elegida en SecureStore por UID. Reimportar actualiza, no duplica. No copia notas ni asistentes ni envía datos a Supabase. | Jest verifica selección, duplicado, privacidad y aislamiento con dobles. No se probó en un dispositivo. |
+| F06 · fecha, zona y día completo | Conserva fechas, zona horaria y `allDay`; la presentación usa la zona del evento y no desplaza la fecha local. | Casos automatizados PASS; comportamiento EventKit/CalendarProvider real pendiente. |
+| Permisos | Se solicitan solo al iniciar una acción. Denegar deja intactas las inscripciones. | Denegación simulada PASS; diálogo y permisos nativos no ejecutados. |
+
+**Estado:** lógica P05/P06 automatizada; validación nativa pendiente. Véase [evidencia y límites](evidencias/h05/p05-p06-calendario.txt).
+
 ### Impacto académico y acciones para sobresaliente
 
 No se calcula una nota estimada. Las brechas documentales/de evidencia con mayor impacto potencial son R3 (comparación final), R6 (usabilidad con participantes) y R9 (medición reproducible de optimización); R7 también requiere separar evidencia de periféricos y rendimiento. Para defender el descriptor sobresaliente: cerrar el informe comparativo, ejecutar y documentar tareas de usabilidad con consentimiento, completar P13 con condiciones idénticas y conservar resultados por plataforma. La falta de runtime iOS H04 se presenta como límite de cobertura, no como incumplimiento demostrado de un indicador explícito.

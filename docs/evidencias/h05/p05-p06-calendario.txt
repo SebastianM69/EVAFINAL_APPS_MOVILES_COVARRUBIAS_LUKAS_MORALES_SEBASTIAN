@@ -1,0 +1,22 @@
+H05.03 · F04/F05/F06 · P05/P06 · 25-12-2026
+
+Implementación
+- Dependencia oficial `expo-calendar ~58.0.8`, seleccionada por `expo install` para Expo SDK 58. Config plugin con propósito explícito; no se incluyeron APIs Calendar `*Async` legacy.
+- F04: acción explícita en la ficha, selección de calendario modificable y vínculo SecureStore por UID/actividad. Las acciones posteriores recuperan el ID nativo y actualizan la misma entrada; si falta el vínculo no se buscan eventos en calendarios personales.
+- F05: al iniciar importación, la persona elige calendario y mes; el cliente consulta solo ese calendario/rango. Guarda únicamente el evento seleccionado en SecureStore por UID. Reimportar el mismo calendarId/eventId actualiza el registro, sin publicar ni enviar datos a Supabase.
+- Datos importados limitados a título, lugar, fechas, zonas horarias, indicador `allDay` e identificadores de origen; no se copian notas, asistentes ni organizador.
+- F06: preserva marcas de tiempo, `timeZone`, `endTimeZone` y `allDay`; las fechas se presentan en la zona del evento y el cierre de día completo respeta la frontera local.
+- La denegación de permisos muestra estado y no invoca ni modifica las inscripciones.
+
+Pruebas automatizadas ejecutadas
+- `NODE_ENV=test npm test -- --runInBand tests/calendar.test.ts tests/calendar-ui.test.tsx tests/screens.test.tsx` · 3 suites, 38/38 PASS.
+- `NODE_ENV=test npm run typecheck` · PASS.
+- `NODE_ENV=test npm run lint` · PASS.
+- Parseo JSON de `app.json` · PASS.
+- Jest usa dobles de Expo Calendar y SecureStore. Cubre creación/actualización por ID, selección de calendario/mes/evento, denegación, duplicados, aislamiento UID, privacidad de datos, zona horaria y día completo.
+
+Limitaciones
+- No hubo build ni runtime Android/iOS; no se ejecutaron los diálogos de permisos ni se comprobó CalendarProvider/EventKit real. P05/P06 no cuentan con prueba física.
+- La selección/importación requiere permiso completo de calendario porque la API SDK 58 necesita leer la lista de calendarios y el mes elegido. Solo se consultan calendarios/meses solicitados por la persona; la información seleccionada permanece local.
+- H05.01 P11 sigue parcial: pgTAP y REST no se ejecutaron por el `exec format error` Docker anterior. No se reparó ni tocó Docker.
+- H05.04 no iniciado; sin merge con `main`.

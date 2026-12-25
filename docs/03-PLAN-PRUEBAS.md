@@ -7,7 +7,7 @@
 - Preferencias y resumen premium están implementados en `public.perfiles.preferencias` y `public.resumen_premium`; la función comprueba `public.permisos.premium` y RLS de asistencia.
 - Evidencia previa válida: `NODE_ENV=test npm run typecheck` PASS, `NODE_ENV=test npm run lint` PASS y Jest focal (`tests/profile.test.tsx`, `tests/screens.test.tsx`) PASS, 2 suites y 31/31 pruebas. No se repitieron porque el código no cambió.
 - pgTAP `h05_premium.test.sql` y REST (`npm run test:h05:rest`) no se ejecutaron. Tras corregir una plantilla ausente en la copia temporal, el arranque del contenedor DB aislado falló con `exec format error`; no hubo recursos H05 activos. No se hicieron más intentos.
-- No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02 F03/P04 se registra aparte; H05.03 no iniciado.
+- No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02 F03/P04 se registra aparte; H05.03 se registra abajo; H05.04 no iniciado.
 
 ## H05.02 · F03/P04 · recordatorios locales
 
@@ -16,6 +16,15 @@
 - Solo notificaciones locales. `expo-notifications` `~58.1.12`; el plugin de `app.json` deshabilita notificaciones remotas.
 - `NODE_ENV=test npm test -- --runInBand tests/local-reminders.test.ts tests/profile.test.tsx tests/screens.test.tsx`: 3 suites, 42/42 pruebas PASS. `NODE_ENV=test npm run typecheck`, `NODE_ENV=test npm run lint` y parseo JSON de `app.json`: PASS.
 - Las pruebas simulan Expo Notifications. No hubo build ni runtime Android/iOS; la entrega y los permisos del sistema operativo siguen sin validar. Véase [evidencia](evidencias/h05/p04-recordatorios-locales.txt).
+
+## H05.03 · F04/F05/F06 · calendario nativo y agenda privada
+
+- F04/P05: añade actividades publicadas al calendario elegido. El vínculo local por UID y actividad hace que la acción siguiente actualice la misma entrada, sin buscar otros datos personales del calendario.
+- F05/P06: al importar, solicita acceso, permite elegir calendario y mes, consulta solo ese calendario/rango y guarda únicamente la entrada seleccionada en la agenda privada de SecureStore. El registro queda separado por UID y no se envía al backend.
+- F06: conserva fechas, `timeZone`, `endTimeZone` y `allDay`; la presentación convierte por zona y respeta el día local. La prueba cubre fecha, zona y día completo.
+- `expo-calendar` `~58.0.8`, instalado por `expo install` para SDK 58. Se usan las APIs Calendar Next; las APIs `*Async` legacy se consideran no funcionales en SDK 58.
+- `NODE_ENV=test npm test -- --runInBand tests/calendar.test.ts tests/calendar-ui.test.tsx tests/screens.test.tsx`: 3 suites, 38/38 PASS. `NODE_ENV=test npm run typecheck`, `NODE_ENV=test npm run lint` y parseo JSON de `app.json`: PASS.
+- Pruebas simuladas de Calendar/SecureStore; no se ejecutó runtime nativo ni se probaron permisos o eventos reales. [Evidencia](evidencias/h05/p05-p06-calendario.txt).
 
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 

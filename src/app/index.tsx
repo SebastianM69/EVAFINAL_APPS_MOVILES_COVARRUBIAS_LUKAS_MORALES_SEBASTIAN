@@ -4,6 +4,7 @@ import { useRouter } from 'expo-router';
 import { ActivityCard } from '@/components/ActivityCard';
 import { MyAgenda } from '@/components/MyAgenda';
 import { freePlaces, useDeadline, useReturnToApp } from '@/components/Participation';
+import { PersonalCalendarImport } from '@/components/PersonalCalendarImport';
 import { Types } from '@/components/Types';
 import { Button, colors, Field, Heading, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
@@ -134,9 +135,12 @@ export default function Agenda() {
             <Button icon="actualizar" label="Actualizar" takeFocus={personal} onPress={refresh} tone="plain" />
           </View>
         </View>
-        {personal ? <Request {...agenda}>
-          {agenda.data && <MyAgenda items={agenda.data} reload={agenda.reload} />}
-        </Request> : <>
+        {personal ? <>
+          <PersonalCalendarImport userId={id} />
+          <Request {...agenda}>
+            {agenda.data && <MyAgenda items={agenda.data} reload={agenda.reload} />}
+          </Request>
+        </> : <>
         {expanded && <View style={s.group}>
           <Field label="Buscar por título" value={text} onChangeText={setText} returnKeyType="search"
             onFocus={() => setFilters('editing')} onSubmitEditing={search} />

@@ -61,7 +61,7 @@
 1. Abrir la raíz que contiene `AGENTS.md`, `package.json`, `src/`, `supabase/` y `docs/`. El [encargo inicial](../00-PLAN-DE-IMPLEMENTACION-INICIAL.md) sirve para contrastar H01, no para volver a generarlo.
 2. Antes del [arranque local](../README.md#ejecutar-la-aplicación-en-local), comprobar si ya están abiertos Metro, el emulador o Supabase. Nunca montar dos instancias sobre el mismo volumen. Conservar `.env.local` y las cuentas. La base de revisión de H01 no se migró en el ensayo: H02 se probó con almacenamiento temporal.
 3. Para demostrar H02, aplicar la migración pendiente a la instancia local elegida, iniciar `npm run correo` y seguir [la prueba con tres cuentas](../README.md#probar-el-último-cupo). No trasladar los talleres temporales ni reutilizar sesiones de pruebas.
-4. La reanudación vigente parte del [checkpoint H05.01](#checkpoint-h0501-p11-parcial); conservar el [checkpoint H04](#checkpoint-h04) y el [checkpoint H03](#checkpoint-h03) como antecedentes. No volver a probar sobre la base de revisión. H05.01 está autorizado solo en `h05/complementarias`; no iniciar H05.02/H06 sin autorización.
+4. La reanudación vigente parte del [checkpoint H05.03](#checkpoint-h0503-calendario), conservando H05.01/P11 parcial y H05.02/P04 como antecedentes. No usar la base de revisión. H05.03 solo en `h05/complementarias`; no iniciar H05.04/H06 sin autorización.
 
 **H01 · Cuentas de demostración actualizadas.** [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) conserva `organizador@agendauniversitaria.com`. [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) usa `organizador2@agendauniversitaria.com`. La cuenta de estudiante no cambió. Para la demostración, usar las [direcciones actuales](../README.md#preparar-y-probar-los-roles) con las contraseñas existentes.
 
@@ -77,7 +77,7 @@
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
 | H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
 | H04 · Recuperación | Cerrado e integrado en `main` por PR #1 (`17d7f86`); `h04/ci-maestro` respaldada en local/origin | Android cerrado; validación nativa iOS pendiente |
-| H05 · Complementos | H05.01 publicado con P11 parcial; H05.02 F03/P04 implementado | 42/42 pruebas focales; TypeScript y ESLint PASS; runtime nativo pendiente; pgTAP/REST de H05.01 siguen sin resultado; H05.03 no iniciado |
+| H05 · Complementos | H05.01/P11 parcial; H05.02/P04 y H05.03/P05-P06 implementados | Jest H05.03 3 suites/38 PASS; TypeScript y ESLint PASS; runtime nativo pendiente. PgTAP/REST de H05.01 sin resultado; H05.04 no iniciado |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
 
 ## Checkpoint H05.01 P11 parcial
@@ -99,6 +99,16 @@
 - 42/42 pruebas focales, TypeScript y ESLint PASS. Son pruebas automatizadas con Expo Notifications simulado; no hubo build ni runtime nativo.
 - `expo-notifications` `~58.1.12` agregado; `app.json` deshabilita notificaciones remotas. No se implementó push.
 - P11 pgTAP/REST sigue pendiente por el bloqueo Docker documentado en el checkpoint H05.01. H05.03 no iniciado; sin merge.
+
+## Checkpoint H05.03 · F04/F05/F06 · P05/P06
+
+**25-12-2026.** Rama `h05/complementarias`, base `acc36ada330e6adf4f9fc62c1f8081b6a90c4ff5`.
+
+- `expo-calendar ~58.0.8` compatible con Expo SDK 58; `app.json` incorpora el config plugin y propósito del permiso. Solo se añadieron eventos por acción explícita; la importación lee el calendario/mes elegido y conserva únicamente la entrada seleccionada en SecureStore por UID.
+- F04 usa el ID nativo guardado por cuenta para actualizar la misma entrada; F05 deduplica por calendario/evento; F06 preserva `allDay` y zonas horarias. Denegar permisos no toca inscripciones.
+- Pruebas focales: 3 suites, 38/38 PASS; TypeScript, ESLint y JSON `app.json` PASS. Todos los tests Calendar usan dobles.
+- Sin compilación ni runtime Android/iOS; no hay prueba real de selección, permisos, actualización o entrada todo-el-día en el dispositivo. Docker no se reparó; P11 pgTAP/REST de H05.01 siguen sin ejecutarse.
+- No se tocó esquema, outbox ni sincronización H04. No merge. H05.04 no iniciado.
 
 ## Checkpoint H01
 

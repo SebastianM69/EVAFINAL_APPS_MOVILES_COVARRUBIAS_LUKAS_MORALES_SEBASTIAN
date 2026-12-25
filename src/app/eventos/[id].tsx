@@ -3,6 +3,7 @@ import { Text, View } from 'react-native';
 import { useLocalSearchParams, useRouter } from 'expo-router';
 import { Summary } from '@/components/ActivityCard';
 import { EventPlaces, useReturnToApp } from '@/components/Participation';
+import { UniversityCalendarButton } from '@/components/UniversityCalendarButton';
 import { Button, colors, Field, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
 import {
@@ -73,6 +74,7 @@ export function EventDetail({ item, account, reload }: { item: LocalDetail; acco
     <Summary item={item}>
       {item.estado === 'publicado' ? <EventPlaces id={item.id} owner={titular} refresh={reload} /> : null}
     </Summary>
+    {item.inicio && item.fin && <UniversityCalendarButton userId={account.id} item={item} />}
     {item.motivo_cancelacion && <View style={s.panel}>
       <Text style={s.label}>Motivo de cancelación</Text><Text style={s.body}>{item.motivo_cancelacion}</Text>
     </View>}

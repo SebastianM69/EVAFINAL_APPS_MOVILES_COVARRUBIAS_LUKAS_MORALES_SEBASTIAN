@@ -35,6 +35,8 @@ jest.mock('@/data/events', () => ({
 jest.mock('@/data/reservations');
 jest.mock('@/data/offline-store', () => ({ authStorage: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 jest.mock('@/data/client', () => ({ ...jest.requireActual('@/data/client'), client: jest.fn() }));
+jest.mock('@/components/UniversityCalendarButton', () => ({ UniversityCalendarButton: () => null }));
+jest.mock('@/components/PersonalCalendarImport', () => ({ PersonalCalendarImport: () => null }));
 jest.mock('@/data/local-reminders', () => ({
   cancelLocalRemindersForUser: jest.fn(), reconcileLocalReminders: jest.fn().mockResolvedValue('disabled'),
 }));
