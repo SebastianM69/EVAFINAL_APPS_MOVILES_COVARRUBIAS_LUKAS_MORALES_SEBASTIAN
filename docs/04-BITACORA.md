@@ -203,6 +203,19 @@ Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 - La matriz cubre F01–F16 y P01–P25, con F02/F09 marcados como excluidos por aclaración docente. Se preservan P11 REST, P07/P08, P13 móvil, validaciones nativas H05 e iOS H04 como pendientes.
 - README académico final aún no redactado; H06.05 requiere autorización. La posible obligación de informe Word/PDF separado queda como riesgo formal sin autorización docente para omitirlo.
 
+## Checkpoint H06.05 · README académico definitivo
+
+**25-12-2026.** Rama `main`; actualización exclusivamente documental para la entrega académica.
+
+- Se reemplazó el README operativo/histórico por un documento académico en español de 23 secciones, con índice, comparación tecnológica cualitativa, arquitectura, patrones enlazados al código, modelo de datos, comandos de instalación/ejecución y referencias oficiales.
+- Se agregaron cuatro diagramas Mermaid (arquitectura, alta de evento, ER y sincronización) y capturas reales H01–H04, identificadas como históricas; no se presentaron como validación H05/final.
+- README cubre R1–R9 con niveles de autoevaluación, F01–F16 y P01–P25; mantiene F02/F09 como excluidos y P07/P08/P11/P13, validaciones nativas H05 e iOS H04 como limitaciones. No se asignaron notas ni se inventaron participantes o benchmarks.
+- Versiones y comandos se contrastaron con `package.json`, lockfile, `app.json`, migraciones y scripts. Se documentó que `npm run build` exporta JS, no APK, y que Expo Go no valida SQLCipher.
+- README declara que es el documento principal por decisión del equipo. `docs/01` mantiene la referencia a informe separado; no hay autorización docente archivada para omitirlo.
+- Actualizados AGENTS, plan H06 y cabecera de `docs/05` para evitar instrucciones/estados contradictorios; los documentos y evidencias anteriores se conservaron.
+- No se ejecutaron tests, builds ni GitHub Actions. La verificación de enlaces, imágenes y anchors fue estática; no se ejecutó renderer local de Mermaid.
+- H06.06 no iniciado; requiere autorización adicional.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.

@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. H05 se integró en `main` mediante PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; H04 sigue integrado por PR #1 (`17d7f86`), con iOS nativo pendiente. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H06.00 sincronizó el cierre; H06.01 recuperó Docker/Supabase operativamente, con aislamiento de red pendiente, y dejó el stack temporal detenido. P11 pgTAP focal exit 0; P11 REST pendiente por el guard loopback; P07/P13 y validaciones nativas H05/iOS H04 siguen limitadas. No iniciar H06.02 sin autorización. No reparar Docker, compilar Android/iOS ni ejecutar GitHub Actions. No leer `.env.local` ni datos secretos. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
+**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. H05 está integrado en `main` mediante PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; H04 sigue integrado por PR #1 (`17d7f86`), con iOS nativo pendiente. H06.00–H06.05 están cerrados dentro de sus alcances y límites; H06.05 publicó el README académico. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). P11 REST, P07/P08, P13 móvil, validaciones nativas H05 e iOS H04 siguen limitadas. No iniciar H06.06 sin autorización expresa. No reparar Docker, compilar Android/iOS ni ejecutar GitHub Actions durante H06.05. No leer `.env.local` ni datos secretos. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
 
 ## Al iniciar una tarea
 
@@ -30,6 +30,6 @@
 
 ## Al cerrar un paso
 
-Actualizar el estado del hito en la bitácora. Registrar el cambio y los archivos afectados, requisitos cubiertos, prueba realizada, resultado, límite y siguiente decisión. Actualizar la bitácora y los enlaces del README cuando haya evidencia. Mantener el informe de seis páginas como entrega separada.
+Actualizar el estado del hito en la bitácora. Registrar el cambio y los archivos afectados, requisitos cubiertos, prueba realizada, resultado, límite y siguiente decisión. Actualizar la bitácora y los enlaces del README cuando haya evidencia. El equipo definió el README como documento académico principal; `docs/01` conserva la referencia al informe de seis páginas. No atribuir al docente autorización para omitirlo.
 
 Si la tarea actual es exclusivamente documental, informar las decisiones confirmadas y trabajar solo en los documentos de esa etapa.

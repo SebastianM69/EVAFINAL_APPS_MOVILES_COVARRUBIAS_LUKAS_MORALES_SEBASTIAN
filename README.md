@@ -1,277 +1,675 @@
-# Agenda de actividades universitarias
+# Agenda universitaria
 
-**Examen transversal · Desarrollo de Aplicaciones Móviles · IP San Sebastián**
+## 01. Presentación académica
 
-**H03 · Asistencia y periféricos. Cerrado con límites y publicado en `main` (`879a42e`); revisión del equipo aprobada.** El usuario principal acepta el funcionamiento al 100% y confirmó GPS y lectura óptica QR en Android/iOS, además de revocación/restauración de Cámara en iOS. H04 Android quedó integrado mediante PR #1 (`17d7f86`); iOS nativo H04 sigue pendiente. H05 se integró en `main` mediante [PR #2](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/pull/2), merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; `main` y `origin/main` coinciden en ese commit. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H05.01–H05.06 están integrados; suite Jest completa 15 suites/115 PASS, TypeScript, ESLint y `git diff --check` PASS. P11 pgTAP focal reportó exit 0 en H06.01, pero P11 REST sigue pendiente por el guard loopback. P07 es parcial; P13 end-to-end móvil, Share/calendario/permisos nativos H05 e iOS nativo H04 pendientes. H06.00 cerrado; H06.01 recuperación operativa, aislamiento de red pendiente y stack temporal detenido; H06.02 no iniciado. El README será el documento académico principal en H06.05; si la pauta original exige además un informe independiente, verificar ese requisito formal con el docente. [Matriz de cierre H05](docs/evidencias/h05/h05.07-cierre.txt) · [Estado H06.01](docs/evidencias/h06/h06.01-supabase-recovery.txt).
+- **Asignatura:** Desarrollo de Aplicaciones Móviles
+- **Institución:** IP San Sebastián
+- **Integrantes:** Lukas Covarrubias · Sebastián Morales
+- **Repositorio:** [EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN)
 
-[Retomar H04](docs/04-BITACORA.md#checkpoint-h04) · [Pruebas H04 y límites](docs/03-PLAN-PRUEBAS.md#h04-persistencia-y-recuperación) · [C03 SQLCipher raw 7/7](docs/evidencias/h04/c03-sqlcipher.txt) · [Correcciones F01–F04](docs/evidencias/h04/f01-f04-corrections.txt) · [Hallazgos P1 del diferencial](docs/evidencias/h04/review-p1-followups.txt) · [Evidencia P09/P10](docs/evidencias/h04/p09-p10.txt) · [Export estático iOS y límite nativo](docs/evidencias/h04/ios-export.txt) · [Incidencia y evaluación de runners G01](docs/evidencias/h04/ci-runners.txt) · [Retomar H03](docs/04-BITACORA.md#checkpoint-h03) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos) · [Informe de revisión](docs/evidencias/h03/informe-revision-h03-20261224.md) · [pgTAP (81/81)](docs/evidencias/h03/pgtap.txt) · [REST](docs/evidencias/h03/rest.txt)
+Agenda universitaria es una aplicación móvil para publicar actividades del campus, gestionar inscripciones y registrar asistencia. Este README presenta el problema, el diseño técnico, las decisiones tecnológicas, la implementación y la evidencia disponible. Los resultados se distinguen por plataforma y método; las limitaciones siguen explícitas.
 
-### H02 · Inscripción y lista de espera
+## 02. Índice navegable
 
-La agenda muestra los cupos disponibles. Si se libera uno, quien encabeza la fila recibe una oferta en **Mi agenda** y por correo local. La reserva se confirma al aceptar, no al leer el mensaje.
+1. [Presentación académica](#01-presentación-académica)
+2. [Índice navegable](#02-índice-navegable)
+3. [Introducción](#03-introducción)
+4. [Objetivos](#04-objetivos)
+5. [Alcance del proyecto](#05-alcance-del-proyecto)
+6. [Repositorio y organización](#06-repositorio-y-organización)
+7. [Stack tecnológico](#07-stack-tecnológico)
+8. [Comparación y justificación tecnológica](#08-comparación-y-justificación-tecnológica)
+9. [Arquitectura del sistema](#09-arquitectura-del-sistema)
+10. [Patrones de desarrollo](#10-patrones-de-desarrollo)
+11. [Modelo de datos](#11-modelo-de-datos)
+12. [Instalación y configuración](#12-instalación-y-configuración)
+13. [Ejecución del proyecto](#13-ejecución-del-proyecto)
+14. [Funcionalidades implementadas](#14-funcionalidades-implementadas)
+15. [Diseño visual e interacción](#15-diseño-visual-e-interacción)
+16. [Periféricos y capacidades nativas](#16-periféricos-y-capacidades-nativas)
+17. [Persistencia offline y sincronización](#17-persistencia-offline-y-sincronización)
+18. [Servicios web y API REST](#18-servicios-web-y-api-rest)
+19. [Seguridad y privacidad](#19-seguridad-y-privacidad)
+20. [Accesibilidad y usabilidad](#20-accesibilidad-y-usabilidad)
+21. [Pruebas y rendimiento](#21-pruebas-y-rendimiento)
+22. [Cumplimiento de la rúbrica y limitaciones](#22-cumplimiento-de-la-rúbrica-y-limitaciones)
+23. [Conclusiones y referencias](#23-conclusiones-y-referencias)
 
-[Retomar H02](docs/04-BITACORA.md#checkpoint-h02) · [Pruebas y límites](docs/03-PLAN-PRUEBAS.md#h02-reservas-y-espera) · [Carrera por el último cupo](docs/evidencias/h02/rest.txt) · [Correo recibido](docs/evidencias/h02/correo.png) · [Encargo original](00-PLAN-DE-IMPLEMENTACION-INICIAL.md)
+## 03. Introducción
 
-| Explorar | Mi agenda | Oferta |
+La gestión de talleres, charlas y actividades universitarias suele repartir información entre avisos, formularios y calendarios personales. A una persona le puede resultar difícil encontrar una actividad vigente, saber si alcanzó un cupo o recibir un cambio de sala. Para quien organiza, controlar inscripciones, retiros y asistencia exige mantener estados coherentes y restringir quién puede modificarlos.
+
+Agenda universitaria concentra esos recorridos en una aplicación móvil. Una cuenta comienza como estudiante. Los organizadores habilitados publican actividades; las demás personas consultan el catálogo, se inscriben y revisan su agenda. El backend controla permisos, cupos y horarios. SQLite/SQLCipher conserva una copia local de la agenda y de las ediciones pendientes para recuperarlas al volver la conexión.
+
+La aplicación no promete propagación en tiempo real entre dispositivos ni notificaciones push: ambas funciones se excluyeron de la evaluación por aclaración docente. La sincronización offline se realiza mediante operaciones REST cuando la app vuelve a estar activa, detecta conexión o la persona solicita actualizar.
+
+## 04. Objetivos
+
+### Objetivo general
+
+Diseñar e implementar una aplicación móvil que permita descubrir actividades universitarias, administrar su publicación y gestionar participación y asistencia con controles de acceso verificables.
+
+### Objetivos específicos
+
+- Implementar autenticación y separar las capacidades de estudiantes y organizadores habilitados.
+- Crear, consultar, modificar, publicar, cancelar y eliminar borradores de actividades mediante Supabase REST y PostgreSQL.
+- Aplicar cupos limitados, inscripción única por evento y una lista de espera con ofertas temporales.
+- Registrar asistencia del organizador mediante QR o selección manual de una inscripción confirmada.
+- Conservar localmente agenda, sesión y operaciones de edición cifradas, mostrando pendientes y conflictos sin declarar publicado un cambio aún no confirmado por el servidor.
+- Incorporar recordatorios locales, calendario del dispositivo, consulta geográfica por sede y compartir información pública, diferenciando su implementación de la validación nativa disponible.
+
+## 05. Alcance del proyecto
+
+### Perfiles
+
+| Perfil | Capacidades implementadas |
+|---|---|
+| Estudiante | Explorar y filtrar actividades, inscribirse, entrar a una lista de espera con consentimiento, responder una oferta, retirarse antes del cierre, consultar su QR y su agenda. |
+| Organizador habilitado | Gestionar sus borradores y actividades, revisar inscripciones, consultar la lista de asistencia y registrar presencia por QR o manualmente. También puede participar en actividades ajenas. |
+| Cuenta sin habilitación | Comienza como estudiante. La aplicación no tiene selector de rol ni panel administrativo; la habilitación de organizador o acceso premium se controla en Supabase. |
+
+### Reglas principales
+
+- Una actividad publicada tiene aforo limitado. PostgreSQL serializa cambios de cupo e inscripciones; una restricción evita dos inscripciones para la misma persona y actividad.
+- Una vacante puede ofrecerse al primer turno de la fila. La oferta vence en una hora como máximo o al cierre, lo que ocurra primero. Leer el correo no confirma el cupo: se requiere una respuesta autenticada desde la app.
+- Inscripciones, retiros y respuestas a ofertas cierran 30 minutos antes del inicio. El control de asistencia se abre en esa frontera y termina al finalizar la actividad.
+- La persona organizadora puede cancelar una publicación con motivo. Se conserva el historial y no se permiten nuevas inscripciones ni marcas de asistencia.
+
+### Incluido, excluido y pendiente
+
+| Estado | Alcance |
+|---|---|
+| Implementado con evidencia de servicio y/o Android | Auth, CRUD de eventos, autorización/RLS, reservas, fila/ofertas, correo local Mailpit, asistencia QR/manual y actualización offline con resolución de conflictos. El detalle por hito está en [docs/evidencias](docs/evidencias/). |
+| Implementado con pruebas automatizadas; runtime nativo pendiente | Recordatorios locales, operaciones de calendario, importación privada y hoja de compartir. Jest usa dobles para los módulos nativos; no demuestra diálogos, entrega ni selector del sistema. |
+| Fuente externa acotada | Open-Meteo Geocoding busca una sede cuando la persona lo solicita. Las recomendaciones de eventos similares se calculan con el catálogo interno. No es un buscador de salas o puntos de interés. |
+| Excluido por aclaración docente | **F02:** push/notificaciones remotas en tiempo real. **F09:** sincronización de datos entre dispositivos en tiempo real. No se contabilizan como requisitos incumplidos. |
+| Fuera de la app | Panel administrativo para habilitar organizadores, pagos, suscripciones y backend de producción. |
+| Validación pendiente | P08 no tuvo estudio formal con participantes; P11 REST de H05 sigue pendiente; P13 no mide la interfaz móvil end-to-end; faltan recorridos completos TalkBack/VoiceOver y runtime nativo H05/iOS H04. |
+
+F02 no elimina el correo local de la oferta ni F03, que es un recordatorio local independiente. La diferencia se detalla en [requisitos y rúbrica](docs/01-REQUISITOS-RUBRICA.md).
+
+## 06. Repositorio y organización
+
+El [repositorio Git](https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN) contiene la app, migraciones, pruebas y documentación. El trabajo se organizó en hitos incrementales: cada grupo de cambios se asoció a requisitos funcionales, casos de prueba, revisión y evidencia; las integraciones aprobadas se conservaron en `main`. Este resumen explica el método sin reproducir el historial de commits.
+
+```text
+.
+├── src/
+│   ├── app/                 # Rutas Expo Router y pantallas
+│   ├── components/          # Formularios, tarjetas y controles reutilizables
+│   ├── data/                # Cliente REST, repositorios, SQLite y sincronización
+│   ├── events/              # Modelo y reglas del dominio
+│   └── hooks/               # Consultas, envío y reloj de interfaz
+├── supabase/
+│   ├── migrations/          # Esquema, RLS, RPC y restricciones PostgreSQL
+│   └── tests/database/      # Pruebas SQL con pgTAP
+├── scripts/                 # REST, reservas, asistencia, correo y configuración local
+├── tests/                   # Jest y React Native Testing Library
+├── assets/                  # Marca, tipografía e iconos de interfaz
+└── docs/
+    ├── 01–08                 # Requisitos, decisiones, pruebas, contrato y flujo
+    └── evidencias/h01–h06/  # Capturas y resultados saneados por hito
+```
+
+La documentación complementaria incluye [decisiones de arquitectura](docs/02-DECISIONES-ARQUITECTURA.md), [plan de pruebas](docs/03-PLAN-PRUEBAS.md), [bitácora](docs/04-BITACORA.md), [contrato REST](docs/06-CONTRATO-REST.md), [flujo de eventos](docs/07-FLUJO-EVENTOS.md) y [plan de desarrollo](docs/08-PLAN-DESARROLLO.md).
+
+## 07. Stack tecnológico
+
+Las versiones de cliente provienen de `package.json` y `package-lock.json`; las de servicios locales, de la configuración y evidencia de ejecución H01–H06. `~` y `^` representan rangos declarados, no versiones mayores verificadas en todos los entornos.
+
+| Capa | Tecnología y versión registrada | Responsabilidad en el proyecto |
 |---|---|---|
-| ![Taller con un cupo libre](docs/evidencias/h02/interfaz/explorar.png) | ![Reserva confirmada](docs/evidencias/h02/interfaz/mi-agenda.png) | ![Cupo reservado con plazo y respuesta](docs/evidencias/h02/interfaz/oferta.png) |
+| Runtime JS | Node.js `>=22.13.0`; H01–H05 registraron Node `24.19.0` | Ejecutar Expo, scripts locales y herramientas de desarrollo. |
+| Lenguaje | TypeScript `~6.0.3` | Tipos para rutas, modelos, servicios y respuestas; comprobación `tsc --noEmit`. |
+| Interfaz móvil | React `19.3.0`, React Native `0.88.2`, Expo `~58.1.4` | Componentes React y vistas nativas Android/iOS; los módulos Expo agregan capacidades del dispositivo. |
+| Navegación | Expo Router `~58.1.1` | Rutas bajo `src/app`, grupos protegidos por estado de sesión y enlaces a detalle/asistencia. |
+| Validación de datos | Zod `4.6.7`; Temporal Polyfill `0.5.1` | Validar respuestas HTTP y datos del formulario; manejar fechas y zona horaria en reglas del dominio. |
+| Backend cliente | `@supabase/supabase-js 2.121.0` | Auth, consultas PostgREST y llamadas RPC con sesión del usuario. |
+| Backend local | Supabase CLI `3.7.0`; PostgreSQL major `17` (stack local observado `17.12`); PostgREST `16.8` en H02 | Migraciones, Auth, REST, RLS, RPC, Cron y correo de prueba. No se acredita despliegue de producción. |
+| Base local | `expo-sqlite ~58.0.20` con `useSQLCipher: true`; `expo-secure-store ~58.0.4` | Cache/outbox y persistencia de sesión dentro de SQLite cifrado; SecureStore custodia la clave. |
+| Periféricos | Camera `~58.0.15`; Location `~58.0.24`; Calendar `~58.0.8`; Notifications `~58.1.12`; Network `~58.0.6` | QR, sugerencia GPS en primer plano, calendarios del dispositivo, avisos locales y detección de conectividad. El plugin desactiva push remoto. |
+| Herramientas locales | Docker Desktop `29.10.1` observado en H02/H06; npm lockfile v3 | Ejecutar la pila Supabase local y fijar las resoluciones npm. |
+| Automatización de desarrollo | Jest `^30.5.2` (lock `30.5.2`), `jest-expo ~58.0.17`, React Native Testing Library `14.1.1`, ESLint `^9.39.5` | Pruebas de lógica/interfaz con dobles, lint y comprobación de tipos. |
+| Pruebas de servicios/UI | pgTAP `1.3.3`; Maestro CLI `2.13.0` observado en H04 | Aserciones SQL/RLS y flujos Android reales. Son herramientas locales, no dependencias de producción del cliente. |
 
-### Recorrido anterior de H01
+`expo-sqlite` está en dependencias de la app; SQLCipher se activa mediante su plugin de configuración, no mediante una dependencia SQLCipher adicional. La compilación que se instala debe incorporar el código nativo correcto. Expo Go no valida el almacenamiento cifrado de esta aplicación.
 
-| Acceso | Explorar | Mis eventos |
+## 08. Comparación y justificación tecnológica
+
+React, Angular y Vue son alternativas de desarrollo de interfaces web. React Native e Ionic con Capacitor son estrategias móviles diferentes. No se comparan tiempos ni consumo porque el proyecto no implementó el mismo flujo en todas esas plataformas ni ejecutó benchmarks equivalentes.
+
+### React, Angular y Vue: una misma pantalla web de inscripción
+
+| Criterio | React (con React DOM en web) | Angular | Vue |
+|---|---|---|---|
+| Modelo de interfaz | Biblioteca de componentes; JSX, propiedades y estado; el proyecto web decide su router y demás herramientas. | Framework web con componentes, plantillas, inyección de dependencias, router y formularios integrados. | Framework progresivo con componentes, plantillas y reactividad; Vue Router y Pinia son bibliotecas oficiales separadas. |
+| Actualización de la pantalla | El componente calcula la vista a partir del estado y responde a eventos. | La plantilla refleja estado y señales; los eventos llaman métodos o servicios. | La plantilla refleja valores reactivos; eventos modifican el estado/composable. |
+| Integración nativa | React en navegador no genera vistas nativas; requiere una estrategia móvil adicional. | Angular web tampoco genera por sí solo vistas nativas móviles. | Vue web tampoco genera por sí solo vistas nativas móviles. |
+| Mantenibilidad y pruebas | Flexible, con más decisiones sobre arquitectura y dependencias web. | Convenciones y servicios integrados reducen decisiones, a cambio de adoptar su estructura completa. | Admite incorporación incremental; el equipo decide el ecosistema y la organización. |
+| Adecuación al examen | El equipo domina componentes React, pero React web no equivale a React Native. | Alternativa sólida para una app web; requeriría trasladar las pantallas y patrones. | Alternativa sólida para una app web; requeriría reimplementar las vistas actuales. |
+
+### React Native con Expo e Ionic React con Capacitor
+
+| Criterio | React Native con Expo | Ionic React con Capacitor |
 |---|---|---|
-| ![Acceso a Agenda universitaria con la ilustración del campus](docs/evidencias/h01/interfaz/acceso.png) | ![Lukas Covarrubias en la agenda del campus](docs/evidencias/h01/interfaz/explorar-lukas.png) | ![Sebastian Morales en Mis eventos](docs/evidencias/h01/interfaz/mis-eventos-sebastian.png) |
+| Renderizado | React Native compone componentes respaldados por vistas nativas de Android/iOS. No utiliza HTML/CSS para las vistas de la app. | Ionic React construye la interfaz con componentes web. Capacitor provee el runtime/contenedor nativo y una API de plugins para capacidades del dispositivo. |
+| Cámara, ubicación y calendario | Módulos Expo usados por este proyecto; los cambios de configuración nativa requieren compilar un binario propio. | APIs web y plugins Capacitor/Ionic disponibles; cada plugin requiere comprobar permisos, plataforma, versión y flujo real. |
+| Accesibilidad | La interfaz usa semántica y controles de React Native; la conducta efectiva se verifica con TalkBack/VoiceOver. | HTML y componentes web tienen semántica propia; foco, lector y puente con plugins también se deben probar en dispositivos. Ningún framework certifica por sí solo la aplicación. |
+| Pruebas | Jest/React Native Testing Library para UI con dobles y Maestro para recorridos en dispositivo. | Se pueden usar pruebas de componentes web y pruebas de integración nativa para el contenedor/plugins. No se ejecutó esa alternativa en este proyecto. |
+| Mantenibilidad | Continuidad con la base móvil previa del equipo y módulos Expo; costo: mantener builds nativos cuando cambian módulos/configuración. | React y herramientas web son reutilizables en un proyecto web; costo: adaptar vistas existentes y validar la capa WebView/plugins en Android e iOS. |
+| Adecuación al proyecto | Elegido con autorización docente para React Native, TypeScript y Expo. Reutiliza prácticas móviles existentes; SQLCipher exige binario nativo. | Alternativa autorizada a considerar por la pauta, pero no seleccionada. No hay benchmark ni prototipo paralelo que pruebe que sea más rápido o lento. |
 
-[Recuperación en dos pasos, correo y teclado](docs/03-PLAN-PRUEBAS.md#interfaz-de-h01) · [Crear una actividad](docs/03-PLAN-PRUEBAS.md#editor-de-actividades) · [Revisión antes de publicar](docs/evidencias/h01/interfaz/tab-resumen-100.png) · [Ficha de estudiante](docs/evidencias/h01/ficha-estudiante.png)
+La decisión no afirma superioridad universal. Se priorizó el stack móvil que el equipo ya manejaba y la integración con Expo Camera, Location, Calendar, Notifications y SQLite. El costo técnico comprobable es compilar el binario nativo para SQLCipher y probar por separado cada plataforma. Las comparaciones se basan en las arquitecturas descritas por la documentación oficial enlazada en la sección 23, no en resultados de ejecución fabricados.
 
-Para guardar un borrador basta el título. Al revisar una publicación, el editor lleva al primer campo incorrecto. Si falta el aforo, muestra la indicación encima del campo y solicita el teclado numérico. [Validación de cupos y TalkBack en Android](docs/03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android).
+## 09. Arquitectura del sistema
 
-En Android, Tab mantiene el teclado entre campos de escritura y lo cierra al pasar a un botón. Si el encabezado no cabe junto a **Volver a editar**, el nombre de la app pasa a la línea siguiente. [Navegación con Tab y texto al 135 %](docs/03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado).
+La app separa navegación y presentación (`src/app`, `src/components`), reglas de dominio (`src/events`) y acceso a datos (`src/data`). Expo Router protege las rutas según la sesión. Los componentes notifican acciones; los servicios validan la respuesta REST con Zod y actualizan cache/outbox. PostgreSQL conserva la fuente autoritativa para perfiles, permisos, eventos, reservas y asistencias.
 
-## Qué problema resuelve
+```mermaid
+flowchart LR
+    U[Persona usuaria] --> R[Expo Router y sesión]
+    R --> V[Pantallas src/app]
+    V --> C[Componentes reutilizables]
+    V --> H[Hooks de consulta y envío]
+    H --> D[Servicios src/data y modelo de dominio]
+    D <--> L[SQLite con SQLCipher<br/>cache, sesión y outbox por UID]
+    D -->|Sesión y bearer del usuario| API[Supabase Data API / PostgREST]
+    API --> DB[(PostgreSQL<br/>RLS, restricciones y RPC)]
+    V -->|Acción manual de búsqueda| GEO[Open-Meteo Geocoding]
+    C --> NAT[Expo Camera, Location,<br/>Calendar y Notifications locales]
+```
 
-La aplicación reúne talleres, charlas y otras actividades universitarias. Toda cuenta empieza como estudiante. Puede buscar y filtrar actividades, inscribirse, retirarse y consultar sus turnos y ofertas. Solo los organizadores habilitados pueden crear, editar, publicar o cancelar sus actividades y eliminar sus borradores. Pueden participar en actividades ajenas, nunca en las propias. H03 registra asistencia por QR o lista manual para inscripciones confirmadas.
+### Recorrido: publicar un evento
 
-## Complementos · H05.01–H05.06
+1. El organizador completa `EventForm`. `src/events/model.ts` valida campos, aforo, orden temporal y zona `America/Santiago`.
+2. `saveLocalEvent` guarda la edición en SQLite y el outbox en una transacción. Cada operación conserva un UUID y la versión base.
+3. En línea, `clientForUser` comprueba que la sesión activa corresponda al UID de la operación y fija su bearer para la llamada. Un borrador se crea en `/rest/v1/eventos`; la publicación o edición se envía mediante `PATCH` con la versión esperada.
+4. Las políticas y triggers PostgreSQL verifican identidad, permiso, propietario, estado, fechas y versión. La app valida la representación recibida y la actualización de versión antes de declarar confirmación.
+5. El servicio actualiza la copia local y notifica cambios. La pantalla reconsulta y presenta el estado confirmado. Si no hay respuesta de red, muestra el borrador local como pendiente; no lo presenta como publicación confirmada.
 
-**Preferencias y recordatorios:** categorías, activación y anticipación se guardan en el perfil. H05.02 programa avisos locales para eventos publicados con inscripción confirmada, usando la anticipación configurada. Solicita permiso al activar; si se deniega, no se activa la preferencia. Actualiza o cancela avisos al cambiar el evento, retirar la inscripción, desactivar preferencias o cerrar sesión. No usa push ni servicios externos.
+```mermaid
+sequenceDiagram
+    actor O as Organizador habilitado
+    participant F as EventForm
+    participant M as Modelo y validación
+    participant E as Servicio de eventos
+    participant S as SQLite/SQLCipher
+    participant A as Supabase Auth
+    participant P as PostgREST
+    participant DB as PostgreSQL
+    O->>F: Completa y confirma
+    F->>M: validate(datos, publicar, ahora)
+    M-->>F: Campos válidos o errores
+    F->>E: saveLocalEvent(uid, id, campos, estado)
+    E->>S: Transacción: cache local + operación outbox
+    alt Con conexión
+        E->>A: Verificar sesión del mismo UID
+        E->>P: POST borrador / PATCH versión esperada
+        P->>DB: RLS, trigger, constraints
+        DB-->>P: Representación y versión nueva
+        P-->>E: Respuesta HTTP
+        E->>E: Validar Zod, ID, versión y estado
+        E->>S: Confirmar cache y retirar operación enviada
+        E-->>F: Estado confirmado
+    else Sin conexión
+        S-->>F: Estado pendiente de envío
+    end
+    F-->>O: Mostrar resultado, error o conflicto
+```
 
-**Premium:** el resumen de asistencias se agrupa por mes y categoría en el backend. `public.permisos.premium` controla el acceso; habilitar y revocar requiere un entorno autorizado de Supabase. No hay administración móvil, pagos ni suscripciones.
+Las funciones específicas de reserva, oferta y asistencia se ejecutan como RPC transaccionales del Data API. El flujo detallado de cupos está en [docs/06-CONTRATO-REST.md](docs/06-CONTRATO-REST.md) y [docs/07-FLUJO-EVENTOS.md](docs/07-FLUJO-EVENTOS.md).
 
-**P04 automatizado.** `expo-notifications` `~58.1.12`; 3 suites, 42/42 pruebas focales, TypeScript y ESLint PASS. Las pruebas usan dobles; no demuestran entrega nativa. No se recompiló ni ejecutó Android/iOS.
+## 10. Patrones de desarrollo
 
-**P11 parcial.** Jest 31/31, TypeScript y ESLint tienen evidencia previa. pgTAP y REST aislado siguen sin ejecutar: el contenedor DB falló con `exec format error`. [Resultados P11](docs/evidencias/h05/p11-preferencias-premium.txt) · [P04 y límites nativos](docs/evidencias/h05/p04-recordatorios-locales.txt).
+### Composición y flujo unidireccional
 
-**P05/P06 automatizados.** `expo-calendar ~58.0.8`; 3 suites, 38/38 pruebas focales, TypeScript y ESLint PASS. Se prueba selección explícita, actualización de la misma entrada, deduplicación, aislamiento UID, zona horaria y día completo con dobles. No se ejecutó calendario nativo ni se acreditan permisos/eventos reales. [Evidencia](docs/evidencias/h05/p05-p06-calendario.txt).
+`ActivityCard` recibe un evento y `onPress` como propiedades, calcula etiquetas de presentación y emite la interacción al componente que la contiene. La tarjeta no realiza por sí misma una petición ni decide permisos; el padre navega al detalle. El formulario controla sus campos y envía la operación mediante el servicio de datos.
 
-**P12/P13 · API externa.** Open-Meteo Geocoding se consulta al pedir información del lugar; solo transmite `sede`. Las sugerencias similares vienen del catálogo local. 4 suites/45 PASS, TypeScript/ESLint PASS. Benchmark HTTP real: 5→1 solicitudes, 2120→424 B con respuesta equivalente; P13 end-to-end móvil pendiente. [Fuente, términos, muestra real y medición](docs/evidencias/h05/p12-p13-external-api.txt).
+```tsx
+const syncNote = item.syncStatus === 'pending' ? 'Pendiente de envío'
+  : item.syncStatus === 'conflict' ? 'Conflicto · edición conservada' : undefined;
+```
 
-**Compartir eventos (H05.05/F12).** Desde la ficha publicada se revisa el contenido público antes de abrir la hoja nativa `Share`. La prueba automatizada valida el filtro de datos; hoja, destino y entrega reales siguen pendientes. [P14](docs/evidencias/h05/p14-compartir-eventos.txt).
+Este fragmento real de [`ActivityCard.tsx`](src/components/ActivityCard.tsx) transforma el estado recibido en una explicación visible. No sustituye una confirmación del servidor.
 
-**Seguridad y accesibilidad (H05.06/F13).** Roles, permisos, RLS, privacidad y componentes accesibles se revisaron estáticamente; las correcciones y límites están en [la matriz de H05.06](docs/evidencias/h05/h05.06-seguridad-accesibilidad.txt). P07 no aprueba TalkBack/VoiceOver completo; P11 está bloqueado por Docker.
+### Hooks propios y protección de interacción
 
-**Cierre H05.07.** Los siete cambios de hito están integrados por PR #2. Jest completo 15/115, TypeScript y ESLint PASS. P11, P07, P13 y las pruebas nativas pendientes se conservan en [la matriz consolidada](docs/evidencias/h05/h05.07-cierre.txt).
+[`useQuery`](src/hooks/useRequest.ts) carga cuando la ruta está enfocada, permite reintentar y descarta resultados tardíos de una pantalla o cuenta anterior. `useSubmit` centraliza estados pendientes/errores y evita dos envíos simultáneos:
 
+```ts
+if (active.current) return;
+active.current = true;
+setPending(true);
+```
 
-## Ejecutar la aplicación en local
+La vista recibe datos y estados del hook; la capa `src/data` realiza Auth/REST/SQLite. Los hooks son lógica React de consulta/interacción, no reglas de PostgreSQL.
 
-Entorno comprobado: Windows, Node.js 24.19.0, npm 11.17.0, Docker Desktop con motor 29.10.1, Supabase CLI 3.7.0 incluida en el proyecto y un emulador Android 16 (36.1, x86_64). Usar Bash desde la raíz y abrir Docker Desktop antes de comenzar. En una copia nueva:
+### Persistencia como decisión de la aplicación
+
+`src/data/offline-store.ts` reúne operaciones sobre SQLite. `src/data/event-sync.ts` procesa el outbox, reutiliza identificadores idempotentes, detecta rechazos y conserva conflictos. No se atribuye la cola al framework React ni se afirma sincronización en tiempo real.
+
+## 11. Modelo de datos
+
+El esquema se define en las cuatro migraciones de [`supabase/migrations`](supabase/migrations/). `auth.users` pertenece a Supabase Auth; el resto se organiza en esquemas público y privado.
+
+```mermaid
+erDiagram
+    AUTH_USERS ||--|| PERFILES : crea
+    AUTH_USERS ||--|| PERMISOS : recibe
+    PERFILES ||--o{ EVENTOS : organiza
+    PERFILES ||--o{ INSCRIPCIONES : participa
+    EVENTOS ||--o{ INSCRIPCIONES : recibe
+    INSCRIPCIONES ||--o{ OFERTAS : historial
+    OFERTAS ||--o| AVISOS : genera
+    INSCRIPCIONES ||--o{ CREDENCIALES : emite
+    INSCRIPCIONES ||--o| ASISTENCIAS : registra
+    PERFILES ||--o{ ASISTENCIAS : marca
+    PERFILES ||--o{ OPERACIONES : solicita
+    EVENTOS ||--o{ OPERACIONES : identifica
+```
+
+| Entidad | Esquema y datos relevantes | Restricciones/uso |
+|---|---|---|
+| `auth.users` | Supabase Auth: identidad y sesión | Al alta se crean perfil y permisos; metadatos de registro no conceden roles. |
+| `perfiles` | Público: nombre y preferencias JSONB | RLS permite leer/editar el perfil propio; las preferencias no modifican privilegios. |
+| `permisos` | Público: `organizador`, `premium` | Se consulta desde el cliente; su escritura no está concedida a usuarios autenticados. |
+| `eventos` | Público: titular, contenido, inicio/fin, zona, sede/lugar, aforo, estado y versión | Estados `borrador`, `publicado`, `cancelado`; aforo positivo; zona fija `America/Santiago`; publicar exige ficha completa y horario válido. El titular no se cambia desde el formulario. |
+| `inscripciones` | Público: evento, estudiante, estado, turno y tiempos | Una fila por `(evento_id, estudiante_id)`; estados controlados por operaciones del servidor; la app solo lee sus propias filas. |
+| `private.ofertas` / `private.avisos` | Oferta con emisión, vencimiento y estado; aviso de correo asociado | Acceso privado no expuesto por REST. Un índice parcial permite una oferta pendiente por inscripción. |
+| `private.operaciones` | Actor, UUID idempotente, evento, acción, oferta y resultado | Reintentar la misma acción no duplica el efecto; reutilizar el UUID para otra acción se rechaza. |
+| `private.credenciales_asistencia` | Token opaco AGU1 por inscripción y fecha de revocación | No se expone por REST; una inscripción puede tener historial, pero como máximo una credencial activa. |
+| `asistencias` | Público con RLS: inscripción, titular que marcó, nombre registrado, hora y método | `inscripcion_id` es clave primaria: una sola marca QR/manual por inscripción. El primer método/instante se conserva. |
+| `resumen_premium` | RPC, no tabla | Devuelve asistencia propia agrupada por mes/categoría; exige permiso premium y período admitido. |
+
+Las políticas RLS aplican junto con privilegios SQL. Las tablas `private` se revocan a los roles cliente; las funciones públicas controlan operaciones que necesitan atomicidad. Los tests SQL están en [`supabase/tests/database`](supabase/tests/database/).
+
+La persistencia del dispositivo no es parte del ER del servidor: SQLite crea `auth_storage`, `account_cache`, `event_cache` y `event_outbox`; sus claves de cuenta y evento incluyen el UID. Véase [persistencia offline](#17-persistencia-offline-y-sincronización).
+
+## 12. Instalación y configuración
+
+### Requisitos previos
+
+- Node.js `22.13.0` o posterior y npm; el repositorio fija resoluciones en `package-lock.json` (lockfile v3).
+- Docker Desktop u otro runtime compatible con Docker API para Supabase local.
+- Para ejecutar en Android: Android Studio/SDK, `adb`, JDK y herramientas nativas compatibles con Expo SDK 58. La compilación comprobada de H04 usó JDK 21, Android Build Tools 37, NDK `27.1.12297006` y CMake `3.22.1` en un AVD x86_64.
+- Para ejecutar/compilar iOS nativo: macOS y Xcode. Windows no genera un runtime iOS local.
+
+### Clonar e instalar
 
 ```bash
+git clone https://github.com/SebastianM69/EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN.git
+cd EVAFINAL_APPS_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN
 npm ci
-docker network inspect agenda-h01-local >/dev/null 2>&1 || docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 agenda-h01-local
+```
+
+`npm ci` utiliza el lockfile y no actualiza rangos. No instales dependencias con `npm install` durante una verificación reproducible.
+
+### Iniciar el backend local
+
+Con Docker Desktop en ejecución y en un entorno local dedicado:
+
+```bash
+docker network inspect agenda-h01-local >/dev/null 2>&1 || \
+  docker network create -o com.docker.network.bridge.host_binding_ipv4=127.0.0.1 agenda-h01-local
 npm run db:start
-if [ ! -f .env.local ]; then npm run config:local; fi
+npx supabase migration up --network-id agenda-h01-local
+npm run config:local
 ```
 
-Supabase utiliza la [configuración local](supabase/config.jsonc) y las [migraciones](supabase/migrations/). La API usa el puerto 54321, PostgreSQL el 54322 y el buzón de pruebas [Mailpit](http://127.0.0.1:54324) el 54324. `config:local` crea `.env.local` con la URL y la clave publicable. No sobrescribe archivos ni copia claves administrativas. Consultar [.env.example](.env.example).
+Las migraciones residen en `supabase/migrations/`. La configuración fija API en `54321`, PostgreSQL en `54322`, SMTP/Mailpit local en `54324`, `db.major_version: 17`, `db.seed.enabled: false` y Realtime, Storage, Studio y Edge Runtime deshabilitados. Por ello no aparecen datos automáticamente.
 
-**Aislamiento:** usar solo datos sintéticos en una red de confianza. Docker Desktop publicó esos tres puertos en todas las interfaces incluso con la opción de red indicada. Restringir las conexiones entrantes desde el host. No publicar `.env.local`, la salida de arranque de Supabase, códigos del correo ni sesiones.
+**Advertencia de red:** en el diagnóstico aislado H06.01, Supabase CLI `3.7.0` con Docker publicó puertos en `0.0.0.0`/`[::]`. Crear la red con `host_binding_ipv4=127.0.0.1` no bastó para demostrar un bind loopback. Ejecuta este stack solo en un host/red de confianza y aplica el control de acceso de red correspondiente; no lo expongas a Internet ni uses información real. El problema de bind permanece documentado; este README no afirma que esté corregido.
 
-**Si ya existe una base H01:** conservar las cuentas y el volumen. No iniciar dos instancias sobre el mismo volumen ni usar `db reset`. Con la instancia local de la CLI en marcha, aplicar las migraciones pendientes con `npx supabase migration up --network-id agenda-h01-local` desde la raíz. La CLI 3.7.0 apunta a la base local por defecto. Comprobar que está aplicada la [migración de reservas](supabase/migrations/20261223000000_reservas.sql) antes de iniciar el móvil.
+`npm run config:local` lee el estado del CLI en memoria, valida que la URL sea `http://127.0.0.1:54321` y extrae solo la clave publicable. Crea `.env.local` con permisos restrictivos y no la sobrescribe. No copia claves administrativas ni las imprime. El archivo [.env.example](.env.example) contiene nombres de variables, no una configuración válida ni credenciales.
 
-**Correo de ofertas:** mantener `npm run correo` en otra terminal durante la demostración. Entrega a [Mailpit](http://127.0.0.1:54324), nunca a buzones externos. Para despachar solo los avisos listos y salir, usar `npm run correo -- --una-vez`. La asignación y el vencimiento funcionan en PostgreSQL aunque el proceso de correo esté detenido.
+Supabase CLI muestra claves locales en el terminal al arrancar. No pegues ni guardes esa salida en evidencias. No publiques `.env.local`, credenciales de Auth, JWT ni archivos del volumen local.
 
-### Abrir la app
+### Cuentas locales de prueba
 
-Con un solo emulador iniciado, conectar los dos puertos y mantener Metro abierto en esta terminal. Con varios dispositivos, indicar `-s` y el identificador del emulador en cada comando `adb`.
+La configuración no carga datos semilla. `npm run demo` crea/verifica cuentas de prueba y sus roles solo en Supabase local. Requiere `AGENDA_DEMO_PASSWORD` de al menos ocho caracteres; el script la retira del entorno hijo y no restablece contraseñas de cuentas existentes. Usa una contraseña temporal, no la escribas en el historial del shell ni la guardes en el repositorio.
+
+En Bash, solicitarla de forma interactiva:
 
 ```bash
-adb reverse tcp:54321 tcp:54321
-adb reverse tcp:8081 tcp:8081
-npm start -- --port 8081 --max-workers 1
+read -s -p 'Contraseña local de demostración: ' AGENDA_DEMO_PASSWORD
+printf '\n'
+export AGENDA_DEMO_PASSWORD
+npm run demo
+unset AGENDA_DEMO_PASSWORD
 ```
 
-H04 necesita una compilación nativa con SQLCipher. Expo Go no incluye SQLCipher y no sirve para comprobar esta funcionalidad. Sigue [Compilar la APK de depuración](#compilar-la-apk-de-depuración-en-windows), instala esa APK y ábrela desde el launcher mientras Metro está activo.
+El correo de ofertas y recuperación usa Mailpit local. `npm run correo` procesa la cola local; no está configurado para enviar a cuentas externas. No ejecutes `supabase db reset`, elimines volúmenes o reutilices una base de H01 para preparar una demostración.
 
-La APK nativa debug con SQLCipher se compiló e instaló. En Android se abrió y reabrió la base cifrada; P09 comprobó sesión/outbox tras force-stop y P10 el conflicto/resolución real. El bundle iOS exportó y el prebuild temporal confirmó `expo.sqlite.useSQLCipher=true` con `ExpoSQLite` y `ExpoSecureStore` autolinked. Sin CocoaPods/Xcode ni dispositivo Apple, no valida compilación, Keychain ni Auth/P09/P10 nativos. Cerrar sesión elimina la sesión Auth; no borra el cache ni la cola locales. Si se olvida la contraseña, solicitar el código desde **Olvidé mi contraseña**, leer el mensaje en Mailpit y usarlo antes de 10 minutos. La app vuelve al acceso después del cambio.
+## 13. Ejecución del proyecto
 
-### Preparar y probar los roles
-
-1. Registrar dos cuentas de prueba desde la app. Por ejemplo, `responsable@agendauniversitaria.com` y `asistente@agendauniversitaria.com`. Ambas deben empezar sin **Mis eventos**.
-2. En una terminal administrativa del entorno local, habilitar solo a la primera. El comando debe devolver `UPDATE 1`. Para revocar, repetirlo con `false` en lugar de `true`.
-
-```bash
-docker exec -i supabase_db_agenda-universitaria-h01 psql -U postgres -d postgres -v ON_ERROR_STOP=1 -c "UPDATE public.permisos AS p SET organizador = true FROM auth.users AS u WHERE p.id = u.id AND u.email = 'responsable@agendauniversitaria.com';"
-```
-
-3. Con la cuenta habilitada, pulsar **Actualizar**, entrar en **Mis eventos** y crear un borrador con título y sala. Editar la sala y comprobar la versión. Eliminar el borrador con confirmación.
-4. En **Mis eventos**, elegir **Crear actividad**. Completar la información general y la ubicación. Elegir el día en el [calendario](docs/evidencias/h01/interfaz/selector-fecha.png) y la hora en el [reloj](docs/evidencias/h01/interfaz/selector-hora.png). El inicio debe quedar a más de 30 minutos y el término debe ser posterior, en hora de Santiago. Escribir el aforo o ajustarlo con **−** y **+**. Pulsar **Revisar publicación** para ver el resumen. Solo **Confirmar publicación** hace visible la actividad.
-5. Cerrar sesión y entrar con la otra cuenta. Buscar el taller por título y tipo, abrirlo y comprobar que no se ofrecen acciones de gestión. Si el titular cambia la sala, pulsar **Actualizar** o **Actualizar ficha**.
-6. Volver como titular y cancelar con motivo. La publicación sale de **Explorar** y conserva su historial en **Mis eventos**.
-
-En una base nueva, `npm run demo` prepara las siguientes [cuentas de demostración](scripts/demo.mjs). Usarlas solo con Supabase local y [Mailpit](http://127.0.0.1:54324), sin envío a buzones externos.
-
-| Nombre visible | Correo de acceso | Rol |
+| Modalidad | Cómo iniciar | Qué demuestra y qué no |
 |---|---|---|
-| Lukas Covarrubias | `organizador@agendauniversitaria.com` | Organizador |
-| Sebastian Morales | `organizador2@agendauniversitaria.com` | Organizador |
-| Emilia Rojas | `estudiante@agendauniversitaria.com` | Estudiante |
+| Metro/Expo | `npm start -- --port 8081 --max-workers 1` | Inicia JavaScript con el script `expo start --localhost`. No compila ni empaqueta una APK. |
+| Emulador Android | Arranca el backend local, enlaza puertos y ejecuta `npm run android` o el comando Metro anterior. | H01–H04 tienen evidencia Android/AVD. Los resultados H05 nativos no se validaron. |
+| Android físico | Instala una compilación nativa compatible, conecta al backend de desarrollo con configuración local segura. | H03 tiene confirmaciones físicas acotadas de QR/GPS/permisos. No acredita todo el recorrido H05/H04 offline en un teléfono. |
+| iOS | Requiere macOS, Xcode, CocoaPods cuando corresponda y una compilación iOS. | H04 produjo bundle JS y un prebuild/autolinking temporal; no hubo `pod install`, Xcode, simulador ni runtime iOS. No se afirma validación nativa iOS. |
+| Expo Go | Puede servir para observar UI/funciones compatibles. | No incluye el SQLCipher configurado por esta app. `offline-store.ts` comprueba `PRAGMA cipher_version` y detiene el almacenamiento si falta; Expo Go no valida P09/P10. |
 
-En la base de revisión ya están actualizadas. Para entrar con la segunda cuenta, usar **organizador2** antes de la arroba y la misma contraseña de antes. No es necesario volver a ejecutar el script.
+### Compilación Android con SQLCipher
 
-Definir `AGENDA_DEMO_PASSWORD` en el entorno local con una contraseña de prueba de al menos ocho caracteres. No guardarla en el proyecto. Si las cuentas ya existen, el script requiere su contraseña y comprueba que sean de la demo. No restablece accesos. Para recuperar una cuenta, usar **Olvidé mi contraseña** con su correo actual y consultar el código en Mailpit.
+El plugin en `app.json` usa `expo-sqlite` con `useSQLCipher: true`. Se requiere regenerar/compilar código nativo; `npm run build` **no** genera un APK. La compilación H04 se hizo en Windows en una copia nativa temporal de ruta corta, para AVD x86_64. El APK de Release H04 incorporó SQLCipher; P09/P10 Android se verificaron con esa versión anterior a H05. Las dependencias Calendar/Notifications H05 no tienen validación nativa acreditada.
 
-### Probar el último cupo
-
-1. Como titular, publicar una actividad con aforo 1 e inicio a más de 30 minutos. Como estudiante, elegir **Inscribirme** y abrir **Mi agenda**.
-2. En la cuenta del segundo organizador, abrir la misma ficha y elegir **Unirme a la lista de espera**. Verificar el primer lugar en la fila. Si otro usuario ganó el último cupo, la app pide consentimiento antes de entrar en espera.
-3. Desde la ficha de la estudiante, pulsar **Retirarme** y confirmar. En la otra cuenta, actualizar **Mi agenda** y comprobar la misma fecha límite en el buzón. Elegir **Aceptar cupo** o **Rechazar oferta**. Una oferta reserva el cupo durante una hora como máximo, sin sobrepasar el cierre.
-4. Actualizar después de un cambio de sala o de una cancelación. La actividad cancelada sale de **Explorar** y su motivo se conserva en el historial. Inscribirse, retirarse y responder requieren conexión y dejan de estar disponibles 30 minutos antes del inicio.
-
-### Repetir las comprobaciones
+Flujo general para una compilación local con SDK/JDK compatibles:
 
 ```bash
-npx expo install --check
-npx expo-doctor
-npm ls --depth=0
+npx expo prebuild --platform android --no-install
+cd android
+./gradlew.bat :app:assembleDebug
+adb install -r app/build/outputs/apk/debug/app-debug.apk
+```
+
+En Windows se debe usar una ruta de compilación corta; el CMake de React Native puede alcanzar el límite de longitud de ruta de Ninja. La compilación H04 mitigó el caso x86_64 con `-Pexpo.android.cmakeObjectPathMax=240` y Gradle limitado a dos workers. El procedimiento validado completo, APK/checksum y el límite de pruebas están en [evidencia G03/G04](docs/evidencias/h04/g03-g04-apk-autonoma.txt) y [C03 SQLCipher](docs/evidencias/h04/c03-sqlcipher.txt). La exportación JS `npm run build` no reemplaza esta compilación nativa.
+
+El proyecto no declara `expo-dev-client` ni utiliza EAS Build. No afirmamos una compilación iOS local ni una compilación cloud. Tras cambiar un módulo nativo o `app.json`, el binario debe volver a generarse; actualizar solo JavaScript en Metro no modifica el código nativo instalado.
+
+## 14. Funcionalidades implementadas
+
+| Recorrido | Implementación | Evidencia y límite |
+|---|---|---|
+| Autenticación y perfiles | Alta como estudiante, sesión Supabase Auth, perfil y cierre de sesión; el rol de organizador se administra fuera de la app. | REST H01 y UI Jest previa; P11 H05 premium/REST sigue parcial. |
+| Gestión de eventos | Borrador, validación, revisión antes de publicar, edición con versión, cancelación con motivo y eliminación de borradores. | H01 Android/REST (`docs/evidencias/h01/`); actualizaciones directas están restringidas por RLS/propietario. |
+| Inscripción y cupos | Inscripción única, consentimiento para entrar a fila, disponibilidad, retiro y actualización manual de agenda. | H02 REST/Android y pgTAP; no se representa como sincronización instantánea entre dispositivos. |
+| Lista de espera | Turno serializado, oferta temporal para primer turno, aceptar/rechazar en la app y correo local. | H02 REST, pgTAP y Mailpit. El correo informa; no reserva por sí mismo la aceptación. |
+| Asistencia | QR opaco para inscripción confirmada, lista del titular y alternativa manual; una marca por inscripción. | H03 pgTAP 81/81 y REST; confirmación física de usuario para QR en Android/iOS, sin plataforma grabada en la fila. |
+| Geolocalización | Solicitud de ubicación en primer plano y sugerencia editable de localidad; no requiere GPS para introducir sede/lugar. | AVD mostró timeout de 30 s; iOS confirmó localidad aproximada tras el ajuste. El proveedor de `reverseGeocodeAsync` no quedó verificado. |
+| Persistencia offline | Agenda/cache/outbox local por UID, UUID idempotente y conflictos visibles. | P09/P10 Android real H04. iOS nativo pendiente. |
+| Preferencias y premium | Preferencias de categorías/recordatorios; resumen de asistencias protegido por `permisos.premium`. | UI automatizada; pgTAP focal P11 H06.01 exit 0 sin conteo exacto; REST P11 pendiente. No incluye pagos. |
+| Recordatorios | Avisos locales programados desde preferencias y actividades con inscripción confirmada; contenido genérico. | P04: Jest 42/42 focal previo; entrega/permisos nativos no probados. Push remoto está desactivado. |
+| Calendario | Añadir/actualizar evento publicado en calendario elegido e importar una entrada personal a agenda local por UID. | P05/P06: Jest 38/38 focal previo con dobles; calendario/permisos nativos pendientes. |
+| API externa y sugerencias | Consulta manual de Open-Meteo Geocoding usando solo la sede pública; sugerencias similares salen del catálogo interno por tipo/lugar. | P12 HTTP 200 real y Jest; no es búsqueda detallada de recintos. P13 mide el cliente Node, no UI móvil. |
+| Compartir | Vista previa local y lista permitida de título, descripción pública, fecha y lugar antes de `Share.share`. | P14 Jest 34/34 con `Share` mockeado; hoja, destino y entrega nativos pendientes. |
+
+## 15. Diseño visual e interacción
+
+La interfaz utiliza componentes React Native y `StyleSheet`; los colores, tipografía y controles comunes están en [`src/components/ui.tsx`](src/components/ui.tsx). Las pantallas principales separan Explorar, Mi agenda, Mis eventos, ficha, perfil y asistencia. Los estados de borrador, oferta, pendiente de envío, conflicto y cancelación se explican con texto además de color.
+
+Las siguientes capturas pertenecen a hitos anteriores y a Android. Se presentan como ejemplos de jerarquía e interacción, **no** como validación visual de la versión final H05 ni de iOS.
+
+<p align="center">
+  <img src="docs/evidencias/h01/interfaz/revision-editor.png" width="190" alt="Resumen antes de confirmar la publicación de un evento">
+  <img src="docs/evidencias/h02/interfaz/explorar.png" width="190" alt="Catálogo Android de actividades">
+  <img src="docs/evidencias/h02/interfaz/mi-agenda.png" width="190" alt="Mi agenda con una oferta temporal">
+  <img src="docs/evidencias/h02/interfaz/oferta.png" width="190" alt="Oferta con plazo y acciones aceptar o rechazar">
+</p>
+
+La revisión previa muestra título, horario, sede y aforo antes de enviar. En la oferta, el tiempo límite y las acciones aparecen dentro de la misma tarjeta. H01/H02 registraron navegación con teclado y texto al 135 % en Android; las capturas individuales y contexto están en [evidencias H01](docs/evidencias/h01/) y [H02](docs/evidencias/h02/).
+
+<p align="center">
+  <img src="docs/evidencias/h03/camara-denegada-lista-manual.png" width="210" alt="Control de asistencia Android con permiso de cámara denegado y opción manual">
+  <img src="docs/evidencias/h03/asistencia-manual-registrada.png" width="210" alt="Confirmación de asistencia manual en el emulador Android">
+  <img src="docs/evidencias/h04/p10-conflict.png" width="210" alt="Conflicto offline con edición local conservada y versión del servidor">
+</p>
+
+La pantalla de asistencia ofrece búsqueda y modo manual cuando la cámara está denegada. La ficha de conflicto preserva la edición local mientras solicita una decisión; no sobrescribe la versión remota sin una acción explícita. Estas imágenes son de AVD y datos sintéticos; [P16 H03](docs/evidencias/h03/p16-fisico-20261224.txt) separa confirmaciones físicas del usuario de las capturas de emulador.
+
+## 16. Periféricos y capacidades nativas
+
+### Cámara y QR
+
+`AttendanceControl.tsx` solicita permiso de cámara cuando se inicia el lector. El plugin `expo-camera` solo declara uso de cámara: `microphonePermission: false` y `recordAudioAndroid: false`. La app escanea el código opaco `AGU1:<UUID>` y envía la credencial al servicio; PostgreSQL verifica evento, inscripción, organizador y ventana horaria. La vía manual usa la misma validación de servidor. Si la cámara se deniega, se mantiene la lista manual.
+
+### Ubicación
+
+`CampusLocation.tsx` pide permiso de primer plano al pulsar **Sugerir ubicación**, consulta el estado de servicios, obtiene la posición y solicita reverse geocoding. La sugerencia rellena solo texto editable de sede; el formulario no guarda coordenadas. El plugin de `expo-location` deshabilita permisos de ubicación en segundo plano. No se determinó si el proveedor nativo de reverse geocoding procesa coordenadas fuera del dispositivo.
+
+### Calendario y avisos
+
+El calendario se abre solo por una acción explícita. La integración usa el calendario elegido y persiste localmente el vínculo necesario para actualizar la misma entrada. La importación personal guarda solo el evento seleccionado en SecureStore por UID y no lo publica en Supabase. `expo-notifications` se limita a avisos locales y el plugin establece `enableRemoteNotifications: false`.
+
+### Evidencia por plataforma
+
+- P16 incluye confirmaciones físicas del usuario principal para lectura QR en Android/iOS; la fila del backend no incluye una columna de plataforma.
+- H03 observó en AVD Android 16/API 36.1 la denegación/restauración de cámara y alternativa manual. El GPS del AVD agotó 30 segundos y no encontró localidad; se permitió reintentar y escribir manualmente.
+- En iOS, el usuario confirmó localidad de ciudad/distrito/región y revocación/restauración de permisos en pruebas acotadas. No se conservaron capturas con ubicación real.
+- Cámara, calendario y recordatorios H05 no tienen recorrido nativo completo; las pruebas Jest usan dobles.
+
+## 17. Persistencia offline y sincronización
+
+La aplicación usa una base `agenda-h04.db` de `expo-sqlite`. La configuración `useSQLCipher: true` activa SQLCipher en la compilación nativa. Al abrir la base, `offline-store.ts` consulta `PRAGMA cipher_version`; si el binario no contiene SQLCipher, falla en lugar de continuar con SQLite sin cifrar. La clave aleatoria de 256 bits se custodia en SecureStore con disponibilidad después del primer desbloqueo. Supabase Auth guarda su sesión dentro de `auth_storage`, en la misma base cifrada.
+
+El esquema local tiene:
+
+- `account_cache`: datos mínimos de cuenta por `user_id`.
+- `event_cache`: versión del servidor y estado local por `(user_id, event_id)`.
+- `event_outbox`: operación, versión base, cambio y estado pendiente/conflicto; una clave única evita dos operaciones activas para el mismo evento y cuenta.
+
+Guardar una edición actualiza cache y outbox dentro de una transacción SQLite. El servicio intenta enviar al autenticar, al volver a primer plano, cuando `expo-network` detecta conexión y al actualizar manualmente. El UUID de operación se mantiene para reconocer reintentos. Para actualizar un evento, el servidor compara la versión base; un cambio remoto genera conflicto. La interfaz conserva la edición local y permite comparar, rebasar explícitamente sobre la versión actual o descartar la copia local.
+
+```mermaid
+sequenceDiagram
+    actor O as Organizador
+    participant UI as Formulario
+    participant S as SQLite/SQLCipher
+    participant Q as EventSyncService
+    participant API as Supabase REST
+    participant DB as PostgreSQL
+    O->>UI: Edita sin conexión
+    UI->>S: Guardar cache y outbox por UID/versión
+    S-->>UI: Mostrar Pendiente de envío
+    Note over UI,DB: No hay sincronización realtime entre dispositivos
+    O->>UI: Recupera conexión o pulsa Actualizar
+    UI->>Q: syncPending(uid)
+    Q->>API: Repetir operación con UUID estable y versión base
+    API->>DB: Validar sesión, propietario y versión
+    alt Versión vigente
+        DB-->>API: Confirmar una sola vez
+        API-->>Q: Fila y versión nueva
+        Q->>S: Actualizar cache y retirar operación confirmada
+        S-->>UI: Mostrar estado sincronizado
+    else Conflicto o permiso revocado
+        DB-->>API: Rechazo/conflicto
+        API-->>Q: Última versión o error
+        Q->>S: Conservar edición y marcar conflicto
+        S-->>UI: Solicitar resolución explícita
+    end
+```
+
+P09 y P10 se ejecutaron en Android/AVD contra un Supabase sintético aislado. P09 sobrevivió a force-stop/reapertura y se sincronizó una sola vez; P10 detectó una versión remota y terminó tras el rebase explícito. La evidencia está en [P09/P10 H04](docs/evidencias/h04/p09-p10.txt). SQLCipher raw se verificó en [C03](docs/evidencias/h04/c03-sqlcipher.txt). H04 nativo iOS sigue pendiente.
+
+Esta cola es sincronización diferida por REST, no suscripción en vivo ni propagación inmediata entre equipos. F09 se mantiene excluido por aclaración docente.
+
+## 18. Servicios web y API REST
+
+Supabase Auth identifica la sesión. `src/data/client.ts` crea el cliente con la URL local y clave publicable, persiste la sesión cifrada y, para peticiones de eventos, comprueba el UID activo y fija su bearer. PostgreSQL es responsable final de autorización y consistencia; ocultar un botón en la interfaz no sustituye RLS.
+
+### Contratos principales
+
+| Recurso | Operación | Validación/seguridad |
+|---|---|---|
+| `/rest/v1/eventos` | `POST` borrador; `GET` catálogo/ficha; `PATCH` con filtro de versión; `DELETE` de borrador propio | RLS restringe publicación/edición al titular habilitado. Un trigger cambia versión y hora del servidor. La app valida ID, estado y versión devueltos. |
+| `/rest/v1/rpc/disponibilidad_evento` | Consulta de disponibilidad y estado propio | Devuelve solo la reserva del usuario; la lógica transaccional se ejecuta en PostgreSQL. |
+| `/rest/v1/rpc/inscribirme`, `retirar_inscripcion`, `responder_oferta`, `mi_agenda` | Solicitar cupo/espera, retirarse, aceptar/rechazar y consultar agenda | UUID idempotente por operación; el servidor calcula turnos, ofertas, vencimientos y cierre. |
+| `/rest/v1/rpc/mi_credencial`, `lista_asistencia`, `registrar_asistencia` | Ver QR propio, cargar lista del titular y marcar QR/manual | RPC verifica identidad, titularidad, inscripción confirmada, código opaco y ventana temporal. La tabla privada de códigos no se expone. |
+| `/rest/v1/rpc/resumen_premium` | Resumen propio por período y categoría | Requiere `permisos.premium`; la función es `SECURITY INVOKER` y limita períodos a 30, 90 o 365 días. |
+
+Los contratos, argumentos y reglas completas están en [docs/06-CONTRATO-REST.md](docs/06-CONTRATO-REST.md). Los estados de negocio también deben revisarse cuando el RPC responde HTTP 200. Las políticas pueden filtrar una actualización y devolver cero filas; por eso el cliente verifica la representación y el número de filas antes de indicar que guardó. Las restricciones PostgreSQL/errores de autorización se traducen a mensajes de corrección, permiso o sesión.
+
+### Servicio externo
+
+La consulta manual usa [Open-Meteo Geocoding API](https://open-meteo.com/en/docs/geocoding-api), endpoint de búsqueda por nombre. El cliente envía solo el campo público `sede`, valida la respuesta con Zod, limita resultados, aplica timeout/caché/deduplicación y muestra errores/reintento. Open-Meteo devuelve coincidencias geográficas (nombre, coordenadas, región, país y zona horaria); no ofrece búsqueda garantizada de salas universitarias. La interfaz permite revisar la respuesta. Los eventos similares provienen del catálogo interno, no de Open-Meteo.
+
+La evidencia P12 incluye un smoke HTTP 200 con tres resultados reales para una sede pública. P13 midió el cliente HTTP en Node, no navegación ni renderizado móvil. Las condiciones de uso y licencia comercial deben revisarse con Open-Meteo antes de cualquier distribución comercial; el proyecto no incorpora proxy ni un servicio de producción.
+
+El correo de ofertas se probó solo en local con Supabase Cron y Mailpit. No se configuró un proveedor de correo externo. Las notificaciones push y el uso de Realtime permanecen desactivados.
+
+## 19. Seguridad y privacidad
+
+- **Identidad:** Supabase Auth gestiona sesión/renovación. Las cuentas nuevas se crean como estudiantes. Un usuario no puede asignarse organización o premium editando su perfil.
+- **Autorización:** migraciones revocan privilegios por defecto y habilitan RLS sobre perfiles, permisos, eventos, inscripciones y asistencias. Las operaciones de reserva y asistencia se ejecutan en funciones con validación del actor y controles de filas.
+- **Aislamiento de sesión:** `clientForUser` obtiene la sesión y comprueba su UID antes de crear un cliente de una operación; el bearer queda fijado para no cambiar propietario a mitad de una petición. La cache/outbox local también incluye UID.
+- **Protección local:** SQLite requiere SQLCipher y la clave se guarda en SecureStore. La sesión Auth está en SQLite cifrado. C03 validó que la copia de prueba no se leyera con SQLite convencional sin clave. Esta evidencia no prueba seguridad absoluta del dispositivo ni una certificación criptográfica.
+- **QR:** el código `AGU1` es opaco; no contiene nombre, correo ni credenciales. El servidor comprueba inscripción y evento. El usuario con inscripción en espera no obtiene una credencial válida.
+- **Servicios externos:** Open-Meteo recibe la sede pública solo cuando la persona pulsa consultar; título, descripción, UID, asistentes y tokens no se envían. El sistema de geocodificación nativo de `expo-location` puede procesar coordenadas, pero su proveedor no quedó verificado.
+- **Compartir:** el mensaje se construye con título, descripción pública, hora y ubicación; excluye ID interno, cuenta, QR, credenciales e inscripciones. `Share.share` no se validó con una hoja nativa/destino real.
+- **Secretos:** el cliente usa una clave publicable, nunca `service_role`. `config:local` copia solo la clave publicable a `.env.local`; las claves que muestra Supabase CLI en consola no deben publicarse.
+
+La revisión H05.06 fue estática más Jest; P11 REST sigue pendiente por el guard loopback. La exposición de puertos Docker descrita en la sección 12 limita el uso local: no usar el stack en una red no confiable ni declarar el endpoint un servicio público seguro.
+
+## 20. Accesibilidad y usabilidad
+
+La revisión combinó lectura del código, pruebas Jest y recorridos Android disponibles. Los mecanismos se describen por separado porque un rol en Jest no demuestra lo que anuncia un lector nativo.
+
+- `Button`, `Field`, `Message` y `Status` centralizan roles, etiquetas, ayudas y estados. Las pantallas trasladan el foco a formularios/errores relevantes y procuran devolverlo al control que abrió un diálogo.
+- En H05.06 la revisión estática calculó en sRGB los pares seleccionados: ink/white `14.71:1`, muted/paper `6.46:1`, blue/white `7.51:1`, teal/white `6.68:1`, red/paper `6.49:1` y line/paper `3.39:1`. Son mediciones de muestras de paleta, no una certificación de todas las combinaciones o estados.
+- Los botones compartidos tienen mínimo de 50 dp y los campos 52 dp. El estilo no desactiva el escalado nativo; `ActivityCard` reorganiza sus elementos cuando `fontScale > 1.3`.
+- Los mensajes diferencian carga, error, estado pendiente y conflicto. Ante cámara denegada hay alternativa manual; sede y lugar se pueden completar sin GPS.
+- H01/H02 registraron pruebas Android limitadas con texto al 135 %, Tab/Enter y un recorrido TalkBack. H05.06 no ejecutó un recorrido actual completo de TalkBack/VoiceOver, lector iOS, teclado físico, ni validó todos los diálogos nativos.
+- **P08 pendiente:** no se realizó estudio formal con participantes; no se inventan encuestas, número de usuarios, tiempos de tarea ni tasas de éxito. La inspección heurística documentada no equivale a un estudio con usuarios.
+
+WCAG2ICT ofrece orientación informativa para aplicar WCAG a software no web; no certifica por sí misma esta aplicación. El estado P07 queda parcial y no se afirma conformidad integral.
+
+## 21. Pruebas y rendimiento
+
+### Metodología y comandos
+
+Jest cubre funciones y pantallas. Los dobles sustituyen servicios nativos/API en las suites que así lo declaran. pgTAP verifica restricciones y RLS reales en PostgreSQL; los scripts REST utilizan cuentas/datos sintéticos en Supabase local. Maestro automatiza recorridos Android sobre un binario instalado. Los comandos definidos en `package.json` son:
+
+```bash
 npm run typecheck
 npm run lint
-npm test -- --runInBand tests/offline-sync.test.ts tests/screens.test.tsx tests/attendance-control.test.tsx
-npm test
+npm test -- --runInBand
 npm run test:db
 npm run test:rest
 npm run test:reservas
-npm run build -- --max-workers 1
+npm run test:asistencia
+npm run test:h05:rest
 ```
 
-La prueba REST H03 se ejecuta con `npm run test:asistencia` únicamente contra el stack desechable que valida el preflight descrito en [H03](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). Rechaza H01 y `.env.local`; nunca combinarla con `npm run db:start`.
+Ejecuta los tests de servicio solo en un backend local y aislado, con datos sintéticos; no apuntes los scripts a producción ni a una base con datos de H01. `test:asistencia` requiere la prevalidación/stack exclusivo descrito en [P16/H03](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). No copies al repositorio la salida completa del arranque Supabase, que puede incluir claves locales.
 
-Jest usa dobles en las pantallas. Ejecutar las pruebas de servicio en Supabase local aislado, sin ofertas ni turnos pendientes. Detener `npm run correo` antes de `test:reservas`: la prueba controla sus propios intentos de entrega y usa el buzón local. pgTAP revierte la transacción y los dos recorridos REST retiran sus cuentas y talleres sintéticos. `npm run build` exporta JavaScript para Hermes a `dist/`. **No genera una APK.**
+`npm run build` ejecuta `expo export --platform android`: genera un bundle JavaScript para Android en `dist/`; **no** compila ni firma una APK.
 
-### Compilar la APK de depuración en Windows
+### Resultados históricos reutilizados
 
-Se usaron JDK 21.0.12.1, Android SDK 37, Build Tools 37.0.0, NDK 27.1.12297006 y CMake 3.22.1. El proyecto ahora vive en `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`; definir `JAVA_HOME` y `ANDROID_HOME`. Usar una copia de compilación en una carpeta vacía de ruta corta, fuera del proyecto, con espacio para dependencias y Gradle. No copiar `.env.local`: Metro sirve el JavaScript desde la raíz y lee esa configuración allí. Definir `NATIVE_DIR` con esa carpeta. En Bash, desde la raíz:
+No se repitieron pruebas aprobadas durante H06.05. Los resultados son ejecuciones de los hitos citados, no una corrida nueva de este README.
 
-```bash
-(
-  set -e
-  : "${NATIVE_DIR:?Indica una carpeta de compilación vacía y de ruta corta}"
-  cp -r src app.json tsconfig.json package.json package-lock.json "$NATIVE_DIR/"
-  cd "$NATIVE_DIR"
-  mkdir -p temp
-  export TEMP="$PWD/temp" TMP="$PWD/temp" GRADLE_USER_HOME="$PWD/gradle" CI=1
-  npm ci --no-fund --no-audit
-  npx expo prebuild --platform android --no-install
-  cd android
-  NODE_ENV=development ./gradlew.bat :app:assembleDebug \
-    -Pexpo.android.cmakeObjectPathMax=240 -PreactNativeArchitectures=x86_64 \
-    -Pkotlin.compiler.execution.strategy=in-process \
-    '-Dorg.gradle.jvmargs=-Xmx2048m -XX:MaxMetaspaceSize=768m -XX:+UseSerialGC' \
-    --max-workers=2 --no-parallel --no-daemon --console=plain
-  adb install -r app/build/outputs/apk/debug/app-debug.apk
-)
-```
-
-La opción de CMake evita el error de Ninja `Filename longer than 260 characters` sin cambiar el registro de Windows. Esta APK es para el emulador x86_64, no para distribución. Usa el código servido por Metro desde el proyecto original. Con los puertos conectados y Metro listo, abrir **Agenda universitaria**. Si intenta conectarse a `10.0.2.2` y recibe HTTP 403, abrir el menú con `adb shell input keyevent 82`, elegir **Change Bundle Location**, indicar `127.0.0.1:8081`, aplicar y volver a abrir la app.
-
-Para terminar, cerrar sesión, detener Metro con Ctrl+C y detener los servicios locales con `npx supabase stop` desde la raíz. No usar `--no-backup` ni reiniciar la base para repetir las pruebas.
-
-## Demostración prevista para el examen completo
-
-H01 y H02 cubren el acceso, la gestión, las inscripciones y las ofertas locales. H03 incorpora asistencia por QR o lista manual y una sugerencia GPS opcional; [pruebas, evidencias y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
-
-1. Un organizador inicia sesión, crea un taller y lo publica.
-2. Una estudiante consulta la ficha, se inscribe y ve el taller en su agenda.
-3. Con aforo completo, otra persona se anota en la fila. Un retiro genera una oferta para el primer turno por un máximo de una hora. Se muestra en la app y se avisa por correo. Solo se confirma al aceptar.
-4. La sala cambia. Una actualización muestra el nuevo lugar. La estudiante intenta modificar el taller mediante la API y se comprueba que los datos quedan intactos.
-5. Treinta minutos antes del inicio cierran las inscripciones y retiros. Desde entonces hasta el término, el titular registra asistencia por QR o lista manual; el límite exacto se probó en [H03](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
-6. En un caso separado, el organizador elimina un borrador y cancela otra actividad publicada. El historial de la actividad cancelada permanece disponible.
-
-El profesor recomienda una API REST con autenticación y CRUD de eventos. Excluye de la evaluación las notificaciones y la sincronización de datos en tiempo real, y asigna poco peso al calendario. El proyecto conserva el uso sin red y la actualización de pendientes al reconectar.
-
-## Justificación de la elección tecnológica
-
-El profesor autorizó el uso de **TypeScript, React Native y Expo** como alternativa a Ionic y Capacitor para este examen. Conservamos React y Node.js. Para la autenticación, la base de datos y la API REST elegimos **Supabase con PostgreSQL**.
-
-Tomamos dos decisiones distintas. En el teléfono mantenemos las herramientas que usamos en [EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/tree/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561) para trabajar con permisos, navegación y almacenamiento local. En EVA3 las tareas eran privadas. En este examen un taller admite a muchos estudiantes y cada estudiante puede asistir a varios talleres. Cambiamos de Firebase a Supabase para representar esa relación en PostgreSQL, controlar duplicados con una restricción y exponer el CRUD mediante la API REST del mismo servicio.
-
-Los ejemplos siguen un mismo taller, **Introducción a Git**, utilizado en las [pruebas REST](scripts/rest.mjs). En las capturas del emulador el taller se llama **Git en equipo**. Se distingue el alcance actual de las propuestas posteriores.
-
-### 1. El organizador elige la sala desde el teléfono
-
-En H01 la sala se escribe en la sección **Ubicación** del [formulario](src/components/EventForm.tsx) y se comprueba en el [resumen](docs/evidencias/h01/interfaz/revision-editor.png). Desde H03, el formulario incluye una sugerencia GPS opcional; revisa sus [resultados y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
-
-[Ionic React](https://ionicframework.com/docs/react/overview) y [Capacitor](https://capacitorjs.com/docs) permiten construir una interfaz web con HTML y CSS y acceder a funciones del dispositivo. Serían una opción natural si partiéramos de un portal web que quisiéramos llevar al teléfono. El antecedente del equipo es una aplicación móvil que ya trabaja con [vistas nativas de Android e iOS](https://reactnative.dev/docs/intro-react-native-components).
-
-El [componente de ubicación de H03](src/components/CampusLocation.tsx) solicita permiso solo al tocar **Sugerir ubicación**. Usa [Expo Location](https://docs.expo.dev/versions/latest/sdk/location/) para sugerir ciudad, distrito o región; no guarda coordenadas y deja el lugar manual. El usuario reportó que la sugerencia física anterior era demasiado precisa; tras limitarla, las regresiones UI pasaron, pero no hubo repetición física. El AVD agotó el tiempo de geocodificación; el proveedor no se verificó. Véanse los [resultados y límites](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos).
-
-React y TypeScript también se pueden utilizar con Ionic. La ventaja para este equipo es conservar el código de interfaz y permisos que supere las pruebas del nuevo proyecto. El costo es comprobar los permisos, la navegación y la accesibilidad en cada plataforma. Por ejemplo, el [botón de retorno de EVA3](https://github.com/SebastianM69/EVA3_APP_MOVILES_COVARRUBIAS_LUKAS_MORALES_SEBASTIAN/blob/b3db4e53e24b04ff7cbb7f18a988dab9a9fe7561/src/components/BackButton.tsx) todavía anuncia «Volver a mis tareas». Al adaptarlo para la ficha deberá anunciar «Volver a la agenda» al lector de pantalla.
-
-### 2. El organizador guarda un cambio de sala sin conexión
-
-H04 Android quedó integrado en `main` con PR #1, commit `17d7f86`; la validación nativa iOS H04 sigue pendiente. [La configuración](app.json) activa SQLCipher; [offline-store.ts](src/data/offline-store.ts) exige `PRAGMA cipher_version` y falla cerrada si el binario no lo incluye. SecureStore guarda la clave local. La escritura local y el outbox ocurren en una transacción. La [capa de eventos](src/data/events.ts) cachea cuenta, agenda y fichas por UID; el [sincronizador](src/data/event-sync.ts) conserva el ID de operación, publica borradores con UUID estable y actualiza actividades con control de versión. Las rutas REST usan el bearer de la cuenta capturada, no la sesión que otra cuenta pudiera abrir después.
-
-La interfaz etiqueta los cambios **Pendiente de envío** y conserva el borrador cuando hay conflicto. El organizador puede comparar la última versión, conservar su edición con un rebase explícito o descartar su edición y volver al servidor. El servidor sigue siendo la única confirmación de publicación. La agenda reintenta al reconectar, volver al primer plano y pulsar **Actualizar**; no hay suscripciones realtime ni push.
-
-**Validación H04 observada:** 5 suites, 47/47 pruebas focales; typecheck y lint. La APK Android SQLCipher y P09/P10 REST se validaron antes de la integración con stack H04 loopback aislado. En iOS pasó el export JS y el prebuild/autolinking temporal registró SQLCipher, ExpoSQLite y ExpoSecureStore. No hubo `pod install`, compilación ni runtime. Los cuatro despachos G01 no ejecutaron un build iOS; véanse [resultados y compatibilidad](docs/evidencias/h04/ci-runners.txt). H01/H03 intactos.
-
-### 3. Una estudiante se inscribe dos veces
-
-La estudiante abre la misma [ficha](src/app/eventos/%5Bid%5D.tsx) desde el catálogo o [Mi agenda](src/components/MyAgenda.tsx). Al pulsar **Inscribirme**, el [control de participación](src/components/Participation.tsx) desactiva el botón y espera la respuesta. El [cliente REST](src/data/reservations.ts) comprueba que la respuesta corresponda al taller. Si la conexión falla, **Reintentar** conserva el identificador de la solicitud.
-
-La [base](supabase/migrations/20261223000000_reservas.sql) conserva una sola inscripción por persona y evento. Un reintento no vuelve a ejecutar un retiro ni acepta una oferta diferente. Si dos personas piden el último cupo, el servicio respeta el orden y solo agrega a la segunda a la fila si dio su consentimiento. Véanse las [pruebas de pantalla](tests/screens.test.tsx), la [prueba simultánea](scripts/reservas.mjs) y los [resultados de H02](docs/03-PLAN-PRUEBAS.md#h02-reservas-y-espera).
-
-### 4. Una cuenta de estudiante intenta publicar
-
-Implementado en H01: [alta y políticas de PostgreSQL](supabase/migrations/20261221000000_acceso_y_eventos.sql), [acciones por perfil](src/events/model.ts) y [pruebas de permisos](supabase/tests/database/acceso_y_eventos.test.sql).
-
-[Supabase Auth](https://supabase.com/docs/guides/auth/quickstarts/react-native) identifica a quien inicia sesión. Las cuentas nuevas comienzan como estudiantes. La habilitación de organizadores se administra directamente en Supabase. Como el registro nunca asigna privilegios de publicación, podemos prescindir de un panel administrativo dentro de la app.
-
-El estudiante puede consultar el taller. Si intenta cambiar la sala mediante una petición directa, los [permisos y las políticas de seguridad por fila](https://supabase.com/docs/guides/api/securing-your-api) impiden la modificación. La base comprueba la habilitación vigente y la propiedad del evento. En la prueba, solo el titular cambió la sala. La estudiante y el organizador ajeno recibieron una lista vacía de filas modificadas incluso con HTTP 200.
-
-### 5. La agenda solicita solo los datos que necesita
-
-El CRUD y el control de versión funcionan en H01. El [listado base](src/data/events.ts) todavía consulta todas las columnas en páginas de 20. La proyección y la mejora de rendimiento son una hipótesis para P13, no un resultado medido.
-
-La [API REST de Supabase](https://supabase.com/docs/guides/api) expone los recursos con PostgREST. El organizador puede crear un borrador con `POST`, consultarlo con `GET`, modificarlo con `PATCH` y eliminarlo con `DELETE`. La cancelación de un taller publicado conserva su ficha y sus inscripciones, sin ofrecer nuevos cupos.
-
-La agenda necesita título, hora y lugar. La descripción completa se consulta al abrir la ficha. Esta es la línea de petición propuesta para la primera página de actividades publicadas. Se omiten las cabeceras de sesión.
-
-```http
-GET /rest/v1/eventos?select=id,titulo,inicio,lugar,estado&estado=eq.publicado&order=inicio.asc,id.asc&limit=20 HTTP/1.1
-```
-
-Compararemos esta [selección de columnas](https://docs.postgrest.org/en/stable/references/api/tables_views.html#vertical-filtering) con una consulta que traiga todos los campos permitidos para los mismos 20 eventos de prueba, en el mismo orden. Mediremos bytes transferidos, número de solicitudes y tiempo hasta que se pueda usar la lista. También abriremos una ficha para comprobar cuál es el costo total del recorrido completo. Solo afirmaremos una mejora si las mediciones la demuestran.
-
-### Cómo defenderemos la elección con evidencia
-
-| Situación | Prueba prevista | Evidencia que esperamos obtener |
+| Evidencia | Resultado registrado | Alcance |
 |---|---|---|
-| El organizador deniega el GPS | P07 y P16 · Dispositivo con permiso rechazado y lector de pantalla | Formulario operable y sala guardada manualmente |
-| Se pierde la red al editar | P09 y P10 · Reinicio, reconexión y edición concurrente | Estado pendiente conservado y cambio confirmado una sola vez o conflicto visible |
-| La estudiante reintenta | P02 · Componente de React y dos solicitudes con la misma identidad | Ficha y agenda consistentes, una inscripción en PostgreSQL |
-| Un usuario intenta publicar sin permiso | P11 y P15 · Peticiones con tres cuentas y pruebas de políticas | Solo el organizador titular modifica la sala de su taller |
-| Se consulta la agenda | P03 y P13 · CRUD y comparación con datos equivalentes | Respuestas verificables y mediciones reproducibles |
+| Jest consolidado H05.07 | 15 suites, 115 pruebas aprobadas; TypeScript y ESLint PASS | Suite completa existente en esa revisión. Los recuentos de pruebas focales de H05 están incluidos y no se vuelven a sumar. |
+| H01 pgTAP/REST | 100 aserciones pgTAP y operaciones CRUD REST observadas | Cuenta de organizador, estudiante, edición/propiedad y eliminación de borrador en Supabase local. |
+| H02 pgTAP/REST | 91 aserciones pgTAP; REST y correo local PASS | Concurrencia de cupo, orden de fila, oferta, fronteras 17:10/17:30 y Mailpit. |
+| H03 pgTAP/REST | 81 aserciones pgTAP; script REST terminó exit 0 | QR, alternativa manual, autorización, marca única y límites temporales. Las confirmaciones de dispositivo físico son acotadas. |
+| H04 Android | P09/P10 en AVD: reinicio con edición offline, sincronización única y conflicto/rebase; C03 SQLCipher | Stack REST sintético local; H04 nativo iOS no ejecutado. |
+| H04 Maestro 2.13.0 | G03 login/reinicio de la app y G04 aislamiento entre dos cuentas en APK Android | Flujos concretos sobre APK instalada; no equivalen a suite completa/iOS. |
+| H05.01 P11 | pgTAP focal en H06.01 exit 0; el CLI no capturó número de aserciones | No declarar conteo. `npm run test:h05:rest` sigue pendiente por bind Docker 0.0.0.0/[::] frente a guard loopback. |
+| H05.02–H05.06 | Jest focal, TypeScript y ESLint PASS en evidencias por módulo | Calendar, Notifications y Share se probaron con dobles; no demuestran diálogo ni entrega nativa. |
 
-Usamos [Jest y React Native Testing Library](https://docs.expo.dev/develop/unit-testing/) para mensajes y estados de pantalla y [pruebas de PostgreSQL](https://supabase.com/docs/guides/database/testing) para las reglas de datos. La [cobertura por plataforma](docs/03-PLAN-PRUEBAS.md) separa la simulación de las pruebas con Supabase y el emulador.
+Los logs y salidas completas permanecen en [`docs/evidencias`](docs/evidencias/), con plataforma, método y límites. No se agregan los recuentos de hitos como si fueran una única campaña ni se consideran los mocks evidencia de llamadas reales.
 
-## Correspondencia con las indicaciones del examen
+### Medición P13 de optimización HTTP
 
-| Indicación de la pauta | Enfoque del proyecto | Cómo se verificará |
+Se compararon cinco consultas repetidas al mismo cliente de Open-Meteo Geocoding, en Node, con la caché desactivada frente a activa. El primer resultado de ambas condiciones fue equivalente. La primera condición hizo cinco peticiones HTTP; en la segunda, la primera petición fue de red y las cuatro siguientes fueron cache hits.
+
+| Métrica | Antes: caché desactivada | Después: caché activa |
+|---|---:|---:|
+| Solicitudes para cinco consultas iguales | 5 | 1 |
+| Volumen de respuestas | 2.120 B | 424 B |
+
+Para ese patrón repetido, la reducción observada es `1 − 1/5 = 80 %` tanto en solicitudes como en bytes de payload. La evidencia registró respuesta equivalente. La primera llamada midió 2.161 ms sin caché y 239 ms en la condición con caché; la mediana de hits fue 0 ms según un reloj `Date.now` de resolución 1 ms. Es una medición del cliente HTTP Node y del caché, no del tiempo hasta ver/usar información en Android/iOS. P13 móvil end-to-end sigue parcial.
+
+## 22. Cumplimiento de la rúbrica y limitaciones
+
+Los nombres y ponderaciones de R1–R9 se conservan desde la instrucción y `docs/01`. Los PDF originales citados en esa matriz están fuera del repositorio; esta autoevaluación usa sus descripciones operativas locales. **Los estados son una lectura de evidencia, no una calificación oficial ni una predicción de nota.** La evaluación completa con trazabilidad está en [H06.04](docs/evidencias/h06/h06.04-evaluacion-rubrica.md).
+
+### Matriz R1–R9
+
+| Indicador | Peso | Implementación y evidencia | Nivel demostrable en esta entrega | Complemento |
+|---|---:|---|---|---|
+| R1 · Fundamentos y arquitectura | 10 | Capas, flujo formulario→REST→agenda, SQLite/outbox y ER se explican con diagramas y enlaces a código real. H01–H04 aportan evidencia técnica. | **Acreditado documentalmente** para el alcance descrito; no implica evaluación docente. | [Decisiones](docs/02-DECISIONES-ARQUITECTURA.md), [contrato REST](docs/06-CONTRATO-REST.md), [flujo](docs/07-FLUJO-EVENTOS.md) |
+| R2 · Frameworks y patrones | 12 | Composición, props/callbacks, `useQuery`, `useSubmit`, validación Zod, servicios y outbox con fragmentos de código y pruebas. | **Acreditado documentalmente** en los ejemplos citados; los dobles no prueban comportamiento nativo. | [Patrones del README](#10-patrones-de-desarrollo), [H05.07](docs/evidencias/h05/h05.07-cierre.txt) |
+| R3 · Comparación tecnológica | 12 | Comparación cualitativa con criterios comunes React/Angular/Vue y React Native/Expo/Ionic/Capacitor; decisión autorizada D04. | **Acreditado documentalmente** como análisis comparativo; no se inventaron benchmarks ni se implementaron prototipos alternativos. | [D04 y antecedentes](docs/02-DECISIONES-ARQUITECTURA.md), [guion previo](docs/05-INFORME.md) |
+| R4 · Diseño visual | 12 | Paleta, tipografía, jerarquía, formularios, tarjetas y capturas reales H01–H04. Contraste medido en muestras seleccionadas. | **Parcialmente acreditado**: las capturas son históricas Android y no cubren una auditoría visual integral de la versión final/iOS. | [Capturas H01–H04](docs/evidencias/), [H06.03](docs/evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt) |
+| R5 · Interacción | 12 | CRUD, estados, inscripción, oferta, cancelación, asistencia, calendario, compartir y resolución de conflictos con estados/reintentos. | **Parcialmente acreditado**: algunas interacciones H05 dependen de mocks y no se probaron en el selector/OS real. | [Plan P01–P25](docs/03-PLAN-PRUEBAS.md) |
+| R6 · Usabilidad y accesibilidad | 12 | Revisión heurística, controles, texto ampliado, contraste, roles/labels, foco y alternativas. TalkBack Android acotado. | **Parcialmente acreditado**. P07 no cubre toda la app ni lectores actuales completos; P08 no tuvo participantes. | [Auditoría H05.06](docs/evidencias/h05/h05.06-seguridad-accesibilidad.txt), [H06.03](docs/evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt) |
+| R7 · Periféricos y rendimiento | 10 | Cámara/QR, GPS, fallback manual, emulador y benchmark HTTP de P13. | **Parcialmente acreditado**: GPS AVD agotó 30 s; faltan métricas de rendimiento visual móvil; las confirmaciones físicas no incluyen capturas ni plataforma en BD. | [P16 físico](docs/evidencias/h03/p16-fisico-20261224.txt), [P12/P13](docs/evidencias/h05/p12-p13-external-api.txt) |
+| R8 · Servicios web y API | 10 | Auth, CRUD REST, RPC, RLS, respuesta externa y pruebas de servicio H01–H04. | **Parcialmente acreditado**: P11 pgTAP focal PASS sin conteo; P11 REST H05 sigue pendiente. No hay backend de producción. | [Contrato](docs/06-CONTRATO-REST.md), [matriz H06.02](docs/evidencias/h06/matriz-h06.02-f01-f13-p01-p15.txt) |
+| R9 · Optimización de API | 10 | Caché/deduplicación redujeron de 5 a 1 solicitudes y 2.120 a 424 B con resultado equivalente. | **Parcialmente acreditado**: medición real en Node; no mide UI ni tiempo visual móvil end-to-end. | [Método y resultados P13](docs/evidencias/h05/p12-p13-external-api.txt) |
+
+### Cobertura F01–F16
+
+| Requisito | Evidencia principal | Estado y límite |
 |---|---|---|
-| Ionic CLI y Node.js | Expo CLI y Node.js | Instalación limpia, versiones fijadas y compilación reproducible |
-| Angular, React o Vue | React con TypeScript estricto | Componentes, propiedades, estado, hooks y comprobación de tipos |
-| HTML, CSS e interfaz de Ionic | Componentes nativos y `StyleSheet` | Formularios, listas, navegación, contraste, tamaños de texto y estados |
-| Capacitor para push | Avisos en tiempo real excluidos de la evaluación. Se conservan recordatorios locales en el plan. | Programación y cancelación local, si el usuario habilita el permiso |
-| Capacitor para calendario | Expo Calendar como propuesta de alcance acotado | Añadir, actualizar e importar desde un calendario del dispositivo, detallando los límites |
-| WCAG y accesibilidad de Ionic | Criterios aplicables a software móvil, API nativas y pruebas de uso | Lector de pantalla, navegación por teclado, foco y contraste |
-| Pruebas como Jest y Appium | Jest, React Native Testing Library y piloto de automatización móvil | Resultados por entorno, incluidos permisos, aislamiento y sincronización |
+| F01 · Gestión de eventos e inscripciones | P01–P03, P18–P25; H01–H03 | Implementado; las evidencias son por hito y no se suman. |
+| F02 · Notificaciones en tiempo real | Aclaración docente en `docs/01` | **Excluido**; no incumplido. El correo local de oferta y los recordatorios locales son distintos. |
+| F03 · Recordatorios locales | P04, H05.02 | Lógica automatizada; entrega y permisos OS no probados. |
+| F04 · Añadir/actualizar calendario | P05, H05.03 | Jest con doble; calendario nativo pendiente. |
+| F05 · Importar actividad seleccionada | P06, H05.03 | Jest/SecureStore con dobles; importación nativa pendiente. |
+| F06 · Calendario/avisos locales | P04–P06 | Lógica automatizada; ejecución real de Calendar/Notifications pendiente. |
+| F07 · Accesibilidad y usabilidad | P07/P08, H05.06 | P07 parcial; P08 sin estudio formal. |
+| F08 · Uso offline y reconexión | P09/P10, H04 | Android real PASS previo; iOS H04 nativo pendiente. |
+| F09 · Sincronización entre dispositivos en tiempo real | Aclaración docente en `docs/01` | **Excluido**; la app usa consulta/actualización REST y outbox. |
+| F10 · Perfil, preferencias y premium | P11, H05.01 | Perfil/preferencias implementados; P11 REST premium parcial. |
+| F11 · Geocodificación y recomendaciones | P12/P13, H05.04 | Smoke HTTP real y recomendación local; no es buscador de salas ni prueba móvil e2e. |
+| F12 · Compartir actividad | P14, H05.05 | Whitelist probada con mock; hoja/destino nativo pendiente. |
+| F13 · Seguridad y accesibilidad | P07/P11/P15, H05.06 | Revisión estática/Jest; RLS de servicio y lector nativo conservan límites. |
+| F14 · Periféricos | P16/P22/P23, H03 | Confirmaciones físicas acotadas, AVD y fallback manual; plataforma QR no queda en la BD. |
+| F15 · Emuladores y depuración | P17, H03/H04 | Evidencia AVD Android 16/API 36.1; no equivale a Release/iOS. |
+| F16 · REST autenticada | P03/P10/P11/P15, H01–H05 | CRUD y sesiones comprobados previamente; P11 REST H05 pendiente. |
 
-## Guía de lectura
+### Cobertura P01–P25
 
-| Documento | Uso |
-|---|---|
-| [01 · Requisitos y rúbrica](docs/01-REQUISITOS-RUBRICA.md) | Nueve indicadores, 100 puntos y condiciones verificables |
-| [02 · Decisiones y arquitectura](docs/02-DECISIONES-ARQUITECTURA.md) | Base técnica, evaluación de módulos de EVA3, roles y límites |
-| [03 · Plan de pruebas](docs/03-PLAN-PRUEBAS.md) | Veinticinco casos, recorrido demostrativo y protocolo de medición |
-| [04 · Bitácora](docs/04-BITACORA.md) | Acuerdos, asuntos pendientes y siguiente decisión |
-| [05 · Guion del informe](docs/05-INFORME.md) | Distribución de las seis páginas y comparación de tecnologías |
-| [06 · Contrato REST](docs/06-CONTRATO-REST.md) | Operaciones, permisos, validación y pruebas con Supabase |
-| [07 · Ciclo de una actividad](docs/07-FLUJO-EVENTOS.md) | Cupos, lista, ofertas, asistencia y horario de ejemplo |
-| [08 · Plan de desarrollo](docs/08-PLAN-DESARROLLO.md) | Seis hitos, pantallas y criterios de cierre |
-| [Instrucciones de trabajo](AGENTS.md) | Reglas para la futura sesión del agente |
+| Caso | Evidencia/resultado histórico | Límite pendiente |
+|---|---|---|
+| P01 | Alta, revisión, publicación y cancelación H01 Android/REST. | No se repitió en H06.05. |
+| P02 | Cupo concurrente, retiro e inscripción H02 REST/Android. | No se repitió. |
+| P03 | CRUD REST H01: POST/GET/PATCH/DELETE y ausencia final comprobada. | No se repitió. |
+| P04 | H05.02 Jest focal 42/42 para recordatorios locales. | Entrega/permisos nativos. |
+| P05 | H05.03 Jest verifica añadir y actualizar la misma entrada. | Calendario OS real. |
+| P06 | H05.03 Jest verifica selección, deduplicación y separación por UID. | Importación/permisos nativos. |
+| P07 | Revisión estática, Jest y recorridos Android H01/H02 acotados. | TalkBack/VoiceOver actual completo. |
+| P08 | No se realizó estudio formal de participantes. | Método, participantes, tareas y retest real. |
+| P09 | Android H04 sobrevivió force-stop/reapertura y sincronizó una vez. | iOS H04. |
+| P10 | Android H04 detectó versión remota y conservó/rebasó la edición local. | iOS H04. |
+| P11 | pgTAP focal H06.01 exit 0, sin conteo de assertions. | REST autenticado H05 bloqueado por guard loopback. |
+| P12 | Jest 4 suites/45 PASS previas; smoke Open-Meteo HTTP 200, tres resultados. | No prueba runtime móvil. |
+| P13 | Cliente Node: 5→1 requests y 2.120→424 B, respuesta equivalente. | No rendimiento visual/end-to-end móvil. |
+| P14 | Jest 2 suites/34 PASS previas con `Share` mockeado. | Hoja/destino real. |
+| P15 | REST/pgTAP H01–H03 y auditoría H05.06 reutilizados. | Servicio P11 y lector nativo completo. |
+| P16 | QR confirmado por usuario en Android/iOS; GPS y permisos con límites AVD/iOS. | BD no atribuye plataforma; no se repitió. |
+| P17 | AVD Android 16/API 36.1, Expo Go 58.0.7 y APK debug/Metro. | No valida Release ni iOS. |
+| P18 | Carrera por último cupo en H02 REST/pgTAP. | No se repitió. |
+| P19 | Orden de fila y respuesta a oferta en H02. | No se repitió. |
+| P20 | Límite de vencimiento 17:09:59/17:10 y Cron H02. | No se repitió. |
+| P21 | Cierre a 17:30 con frontera de aceptación/retiro H02. | No se repitió. |
+| P22 | Emisión de QR y marca única H03 REST/pgTAP. | Confirmación física no atribuida en la base. |
+| P23 | Rechazo QR ajeno/revocado/no confirmado H03 pgTAP/REST. | No se repitió. |
+| P24 | Oferta por correo y deduplicación H02 Mailpit/Cron/REST. | No es push ni correo externo. |
+| P25 | Aforo, vacantes, ofertas y cancelación H02 pgTAP/REST. | No se repitió. |
 
-## Evidencias de entrega
+### Límites académicos y de plataforma
 
-Las capturas de interfaz de [H01](docs/evidencias/h01/) y [H02](docs/evidencias/h02/) son de Android; no acreditan iOS ni teléfono físico. Para H03, el usuario principal confirmó GPS y lectura óptica QR en Android/iOS, y revocación/restauración de Cámara en iOS. La consulta de backend no identifica plataforma; no se escaneó QR en la última prueba de permisos. No se retuvieron direcciones ni capturas físicas, ni se acredita entrega de correo externo. El informe formal de seis páginas es independiente.
+- La evaluación de cada indicador es una autoevaluación basada en código y evidencia enlazada; el puntaje corresponde exclusivamente al docente.
+- P07 sigue parcial; P08 no tiene estudio formal con participantes.
+- P11: pgTAP focal aprobado en H06.01 sin conteo exacto; REST H05 no se ejecutó porque el stack Docker publicó `0.0.0.0`/`[::]` y el script exige loopback.
+- P13 es medición del cliente HTTP en Node, no rendimiento visual móvil end-to-end.
+- Calendar, Share y recordatorios H05 tienen lógica automatizada, pero faltan validaciones nativas completas.
+- H04 iOS tiene export JS y prebuild/autolinking estático, no `pod install`, Xcode, simulador ni runtime. H05 nativo también está pendiente.
+- F02 y F09 están excluidos por aclaración docente.
+- Por decisión del equipo, este README es el documento principal de presentación. `docs/01` conserva una referencia de la pauta a un informe Word/PDF separado de seis páginas. No consta autorización docente para omitirlo; si la pauta original lo exige además del README, ese requisito formal debe confirmarse.
+
+## 23. Conclusiones y referencias
+
+Agenda universitaria integra un cliente móvil React Native con Supabase Auth, PostgREST y PostgreSQL, y añade una persistencia cifrada que distingue cache local, operaciones pendientes y cambios confirmados. La separación permite explicar qué resuelve la interfaz, qué valida el cliente y qué debe imponer el servidor. Las pruebas H01–H04 acreditan flujos de servicio, cupos, asistencia y recuperación offline en sus plataformas señaladas; el resultado no se extiende automáticamente a iOS ni a módulos nativos H05.
+
+El trabajo también deja límites verificables. El lector de pantalla y la usabilidad requieren recorridos adicionales; P08 no se realizó. P11 REST no se acreditó en H05 por el bind de Docker, y la optimización medida en P13 corresponde al cliente HTTP Node, no al tiempo visual móvil. Los datos se mantienen locales/de prueba y no se presenta una instancia de producción.
+
+### Referencias oficiales
+
+- [React — Quick Start](https://react.dev/learn) · [Angular — What is Angular?](https://angular.dev/overview) · [Vue — Introduction](https://vuejs.org/guide/introduction.html).
+- [React Native 0.88 — Core Components and Native Components](https://reactnative.dev/docs/0.88/intro-react-native-components) · [Expo — Development builds](https://docs.expo.dev/develop/development-builds/introduction/).
+- [Ionic React Overview](https://ionicframework.com/docs/react/overview) · [Capacitor documentation](https://capacitorjs.com/docs).
+- [Expo SDK 58 — SQLite](https://docs.expo.dev/versions/v58.0.0/sdk/sqlite/) · [SecureStore](https://docs.expo.dev/versions/v58.0.0/sdk/securestore/) · [Calendar](https://docs.expo.dev/versions/v58.0.0/sdk/calendar/) · [Camera](https://docs.expo.dev/versions/v58.0.0/sdk/camera/) · [Location](https://docs.expo.dev/versions/v58.0.0/sdk/location/) · [Notifications](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/).
+- [Supabase Auth con React Native](https://supabase.com/docs/guides/auth/quickstarts/react-native) · [Supabase local CLI](https://supabase.com/docs/guides/local-development/cli/getting-started) · [Supabase Row Level Security](https://supabase.com/docs/guides/database/postgres/row-level-security) · [Supabase database testing](https://supabase.com/docs/guides/database/testing).
+- [PostgreSQL 17 — Row Security Policies](https://www.postgresql.org/docs/17/ddl-rowsecurity.html) · [PostgREST — API](https://docs.postgrest.org/en/stable/references/api.html).
+- [Open-Meteo — Geocoding API](https://open-meteo.com/en/docs/geocoding-api) · [Open-Meteo — Terms and Privacy](https://open-meteo.com/en/terms).
+- [Jest 30.5 — Getting Started](https://jestjs.io/docs/getting-started) · [Maestro documentation](https://docs.maestro.dev/).
+- [W3C — WCAG2ICT](https://www.w3.org/TR/2025/NOTE-wcag2ict-22-20251211/), orientación informativa para aplicar WCAG 2.2 a software no web; no es una certificación de esta app.
+
+### Documentación complementaria del repositorio
+
+[Requisitos y rúbrica](docs/01-REQUISITOS-RUBRICA.md) · [Decisiones de arquitectura](docs/02-DECISIONES-ARQUITECTURA.md) · [Plan P01–P25](docs/03-PLAN-PRUEBAS.md) · [Bitácora](docs/04-BITACORA.md) · [Guion previo del informe](docs/05-INFORME.md) · [Contrato REST](docs/06-CONTRATO-REST.md) · [Flujo de eventos](docs/07-FLUJO-EVENTOS.md) · [Plan de desarrollo](docs/08-PLAN-DESARROLLO.md) · [Evidencias por hito](docs/evidencias/)

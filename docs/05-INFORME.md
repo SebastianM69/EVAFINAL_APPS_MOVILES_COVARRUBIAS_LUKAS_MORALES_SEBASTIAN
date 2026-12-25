@@ -1,5 +1,8 @@
 # 05 · Guion del informe de seis páginas
 
+> **Estado tras H06.05.** Este guion previo se conserva como referencia complementaria, no como el README definitivo. El equipo decidió que `README.md` sea el documento académico principal; esa decisión no se atribuye al docente. `docs/01-REQUISITOS-RUBRICA.md` conserva la exigencia de informe Word/PDF de seis páginas y no consta autorización docente para omitirlo. Confirmar ese punto formal si la pauta original lo exige además del README.
+
+
 **Documento de trabajo.** El archivo final se redactará con el código, las capturas y las mediciones del proyecto. El informe debe poder leerse sin recorrer el repositorio. Reservar los registros extensos para los enlaces del README.
 
 ## Distribución propuesta
