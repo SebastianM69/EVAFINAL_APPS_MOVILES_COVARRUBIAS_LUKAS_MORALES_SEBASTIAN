@@ -2,7 +2,7 @@
 
 Rama: `h05/complementarias`
 Base de cierre: `5a7ae718a66b8590e83fbfa654e1d04e815889da`
-`main` y `origin/main` verificados: `fa8eb375996346c12f16a804135d2a4d9e3af8f7`.
+`main`/`origin/main` al cierre inicial H05.07: `fa8eb375996346c12f16a804135d2a4d9e3af8f7`. Integración posterior H06.00: `cb3fbbec5a24692014720219e73bcac71a6db3e3`.
 
 | Hito/requisito | Implementación | Evidencia válida | Limitaciones pendientes |
 |---|---|---|---|
@@ -12,7 +12,7 @@ Base de cierre: `5a7ae718a66b8590e83fbfa654e1d04e815889da`
 | H05.04 · F11/P12/P13 | Open-Meteo para `sede`; recomendaciones locales; cliente con caché, límite y timeout. | `p12-p13-external-api.txt`; P12 4 suites/45 PASS, smoke HTTP 200 y benchmark 5→1 requests / 2120→424 B. | P13 es cliente Node, no UI/end-to-end móvil; solo uso no comercial; la URL/API queda fija a una versión de app. |
 | H05.05 · F12/P14 | Vista previa y `Share.share`, whitelist de campos públicos. | `p14-compartir-eventos.txt`; 2 suites/34 PASS. | Hoja nativa, destino, entrega, cancelación real y retorno no probados. |
 | H05.06 · F13/P07/P11/P15 | Revisión estática, correcciones de privacidad/sesión, anuncios, foco, roles/estados, filtros y controles premium. | `h05.06-seguridad-accesibilidad.txt`; Jest focal 7 suites/59 PASS más screens 30/30, TypeScript y ESLint PASS. | P07 parcial; no aprobar TalkBack/VoiceOver completo. P11 sigue parcial por Docker. `reverseGeocodeAsync` recibe coordenadas; destino de esa llamada no verificado. |
-| H05.07 · cierre | Consolidación, revisión de integración y suite completa. | Jest completo: 15 suites/115 PASS; TypeScript/ESLint PASS; `app.json` JSON PASS; `git diff --check` PASS. | Sin merge; H06 no iniciado. |
+| H05.07 · cierre | Consolidación, revisión de integración y suite completa. | Jest completo: 15 suites/115 PASS; TypeScript/ESLint PASS; `app.json` JSON PASS; `git diff --check` PASS. | PR #2 se integró posteriormente en H06.00; H06.01 no iniciado. |
 
 ## Revisión acumulada
 
@@ -21,6 +21,13 @@ Base de cierre: `5a7ae718a66b8590e83fbfa654e1d04e815889da`
 - Se retiró una segunda entrada idéntica del plugin `expo-calendar` en `app.json`; el JSON parseó correctamente.
 - No se encontraron archivos `.env`, claves privadas, bases de datos ni binarios de build en el diferencial; un escaneo de patrones de secretos de alto riesgo no encontró coincidencias. No se imprimieron valores de credenciales.
 - El workflow de H04 es `workflow_dispatch`; no se ejecutó ni se creó workflow.
+
+## Integración posterior H06.00
+
+- PR #2 fusionado con merge commit `cb3fbbec5a24692014720219e73bcac71a6db3e3`; `main` local y `origin/main` coinciden.
+- Los commits H05.01–H05.07 están integrados. Se conservan las ramas `h04/ci-maestro` y `h05/complementarias` como respaldo.
+- `README.md` será el documento académico principal en H06.05. Si la pauta original exige además un informe independiente, verificar ese requisito formal; no consta autorización docente para omitirlo.
+- H06.00 completado; H06.01–H06.06 quedan secuenciales e independientes. H06.01 no iniciado.
 
 ## Cierre
 

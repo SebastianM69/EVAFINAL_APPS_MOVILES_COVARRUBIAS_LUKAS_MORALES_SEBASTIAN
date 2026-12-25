@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01 está publicado en `main`; H02 está publicado hasta `1c54b62`; H03 está cerrado con límites en `main` (`879a42e`). H04 Android está cerrado e integrado en `main` mediante PR #1, commit `17d7f86`; local `main` coincide con `origin/main` en `17d7f861f862c8d7b44e130af07ce6b3023edd52`. `h04/ci-maestro` sigue respaldada en local/origin (`69e28ff2`). F01–F07 cerrados; la validación nativa iOS H04 permanece pendiente. H05.01/P11 sigue parcial; H05.02/P04 y H05.03/P05-P06 tienen pruebas automatizadas; H05.04/F11 tiene cliente y benchmark HTTP real, pero P13 end-to-end y runtime nativo siguen pendientes. H05.05/F12 tiene implementación y P14 automatizado; selector y entrega nativos pendientes. H05.06/F13 tiene 7 suites/59 PASS, TypeScript/ESLint PASS y correcciones estáticas; P07 nativo sigue parcial y P11 pgTAP/REST permanece bloqueado. H05.07 consolidado con Jest completo 15/115 PASS y TypeScript/ESLint PASS; P07/P11/P13 y nativo siguen con límites documentados. H06 no iniciado. Consultar la [bitácora](04-BITACORA.md#checkpoint-h0507-cierre-consolidado-h0501h0506), la [matriz de cierre](evidencias/h05/h05.07-cierre.txt), la [evidencia C03](evidencias/h04/c03-sqlcipher.txt) y [hallazgos H04](evidencias/h04/review-p1-followups.txt).
+**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coinciden. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H04 iOS nativo pendiente; H05.01/P11, P07, P13 móvil y validaciones nativas H05 mantienen las limitaciones de la [matriz de cierre](evidencias/h05/h05.07-cierre.txt). Jest completo 15/115, TypeScript, ESLint y diff-check PASS. H06.00 completado; H06.01 no iniciado.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -9,7 +9,27 @@
 | H03 · Asistencia y periféricos | Ver el QR personal, escanear desde la lista del evento, marcar manualmente y sugerir ubicación por GPS | No se registra asistencia doble ni de otro evento. La lista y la dirección manual funcionan sin los permisos de cámara y ubicación |
 | H04 · Persistencia y recuperación | Conservar agenda y ediciones sin red, reiniciar y sincronizar al reconectar | Una edición se publica como máximo una vez. La revocación de permisos y los conflictos se informan sin perder el borrador. El cambio de cuenta aísla datos |
 | H05 · Funciones complementarias | H05.01 preferencias/premium, H05.02 recordatorios F03/P04, H05.03 calendario F04/F05/F06, H05.04 API de lugares/recomendaciones F11, H05.05 compartir eventos F12, H05.06 seguridad y accesibilidad F13, H05.07 cierre consolidado | Jest completo 15 suites/115 PASS; TypeScript/ESLint PASS. P07 parcial; P11 pgTAP/REST bloqueado; P13 end-to-end y validaciones nativas H05/iOS H04 pendientes |
-| H06 · Evaluación | Completar la demostración desde una instalación limpia, repetir pruebas, medir rendimiento y entregar evidencias e informe | Revisar R1 a R9, pruebas y enlaces. Registrar los límites observados en cada plataforma. Exportar el informe formal de seis páginas |
+| H06.00 · Sincronización y cierre de H05 | Sincronizar `main`, confirmar la integración H05 y consolidar documentación/pending evidence | `HEAD == origin/main`; siete commits H05 integrados; ramas H04/H05 preservadas; documentación y `git diff --check` PASS |
+| H06.01 · Entorno Supabase y Docker | Recuperar el entorno local y habilitar pruebas de servicio faltantes | Health checks reproducibles; pgTAP/REST P11 completados sin afectar datos H01 |
+| H06.02 · Validación funcional consolidada | Ejecutar pruebas de sistema end-to-end aplicables a H01–H05 | Matriz por requisito con datos sintéticos, entorno, resultado y evidencia verificable |
+| H06.03 · Rendimiento, accesibilidad y usabilidad | Completar mediciones P13 y recorridos por plataforma | Métricas comparables; TalkBack/VoiceOver y permisos probados realmente, sin extrapolar mocks |
+| H06.04 · Evaluación contra la rúbrica | Revisar R1–R9 y asociar cada criterio a evidencia | Matriz con estado, evidencia y límites; sin notas oficiales inventadas |
+| H06.05 · README académico integral | Redactar README como documento académico principal | Secciones académicas definidas en el encargo H06; referencias, diagramas, capturas y ejecución reproducible |
+| H06.06 · Auditoría y entrega definitiva | Revisar artefactos, seguridad y paquete final | Entrega instalable y documental con checksums/evidencias; sin secretos ni archivos accidentales |
+
+**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00 está cerrada; no comenzar H06.01 sin nueva autorización.
+
+## Decisión documental
+
+El README será el documento académico principal y sustituye el informe independiente como entregable previsto. Si la pauta original exige un archivo separado, conservar ese punto como riesgo formal y verificarlo; no existe autorización docente registrada para ignorar esa exigencia. La redacción integral corresponde solo a H06.05; H06.00 actualiza estado y plan, no redacta el README final.
+
+## Pendientes priorizados por impacto de rúbrica
+
+1. **P11 · seguridad/premium:** pgTAP y REST de RLS/RPC bloqueados por Docker; requiere recuperar entorno en H06.01.
+2. **P07/P15 · accesibilidad y autorización:** cerrar recorridos nativos TalkBack/VoiceOver y validar permisos/roles en servicio.
+3. **P13 y nativo H05:** medir flujo móvil end-to-end; validar recordatorios, calendario y Share en dispositivos.
+4. **iOS H04:** completar validación nativa de SQLCipher, SecureStore, sesión y conflictos.
+5. **R1–R9/entrega:** asociar evidencia real por criterio y revisar formato académico de la pauta.
 
 ## Navegación y componentes
 
@@ -27,9 +47,9 @@ En H01 el nombre de trabajo es **Agenda universitaria**. La propuesta conserva u
 
 Usar una ficha de evento compartida. Un organizador gestiona sus propias actividades y participa como asistente en las ajenas. Colocar la fecha, la sala y la acción principal antes de los detalles secundarios. Mantener texto explícito para disponibilidad y estados, además del color.
 
-## Estado tras cierre H04
+## Estado tras integración H05
 
-Consultar el [checkpoint H04](04-BITACORA.md#checkpoint-h04), la [evidencia F01–F04](evidencias/h04/f01-f04-corrections.txt) y los [hallazgos P1](evidencias/h04/review-p1-followups.txt). H04 Android está integrado en `main` por PR #1 (`17d7f86`); iOS nativo H04 sigue pendiente. Conservar `h04/ci-maestro` como respaldo. H05.07 está consolidado en `h05/complementarias` sin merge. H06 requiere autorización adicional; no se ejecutan workflows macOS.
+PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H04 iOS nativo, P11, P07, P13 y pruebas nativas H05 siguen pendientes. H06.00 cerrado; no iniciar H06.01 sin autorización. No ejecutar workflows macOS.
 
 ## Trabajo transversal
 

@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. Consultar el [checkpoint H04](docs/04-BITACORA.md#checkpoint-h04) y el checkpoint H05 vigente. H04 Android está cerrado e integrado en `main` por PR #1 (`17d7f86`); `h04/ci-maestro` permanece respaldada; iOS nativo H04 sigue pendiente. H05.01–H05.06 están publicados en `h05/complementarias`. H05.07 consolida H05; Jest completo 15/115, TypeScript/ESLint; P11 y validaciones nativas permanecen parciales. Sin merge de H05. H06 no iniciado y requiere autorización. No reparar Docker, compilar Android/iOS ni ejecutar GitHub Actions. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
+**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. H05 se integró en `main` mediante PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; H04 sigue integrado por PR #1 (`17d7f86`), con iOS nativo pendiente. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H06.00 sincronizó y documentó el cierre; H06.01 requiere autorización adicional. P11 pgTAP/REST, P07 lectores completos, P13 móvil, validaciones nativas H05 e iOS H04 siguen pendientes. No reparar Docker, compilar Android/iOS ni ejecutar GitHub Actions. No leer `.env.local` ni datos secretos. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
 
 ## Al iniciar una tarea
 

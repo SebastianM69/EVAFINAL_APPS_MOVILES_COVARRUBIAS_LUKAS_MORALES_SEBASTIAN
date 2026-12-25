@@ -153,7 +153,15 @@
 - Paquetes `expo-calendar` y `expo-notifications` ya pertenecen a los hitos H05.02/H05.03; H05.07 no añade ni modifica dependencias ni arquitectura.
 - Jest completo: 15 suites/115 pruebas PASS. TypeScript y ESLint PASS. [Matriz consolidada](evidencias/h05/h05.07-cierre.txt).
 - Se preservan límites: P11 pgTAP/REST sigue pendiente por Docker `exec format error`; P07 no aprueba TalkBack/VoiceOver completos; P13 end-to-end, pruebas nativas H05 e iOS nativo H04 continúan pendientes. No se repitieron builds ni pruebas nativas.
-- H05.07 consolidado; sin merge. H06 no iniciado.
+- En este checkpoint, H05.07 quedó consolidado en la rama, previo al merge; la integración posterior de PR #2 se registra en H06.00. H06.01 no iniciado.
+
+## Checkpoint H06.00 · Sincronización y cierre documental H05
+
+**25-12-2026.** Árbol limpio al inicio en `h05/complementarias` (`9c8c0cd0dfbcc33c7def4cd23e1bd7b657d662f5`). `git fetch origin`; `git switch main`; `git pull --ff-only origin main` completaron. PR #2 quedó integrado mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coinciden. Los siete commits H05 son ancestros de `main`. Se conservaron `h04/ci-maestro` (`69e28ff2bbb39a24b5fbe4e65a692f66a5e23a29`) y `h05/complementarias` (`9c8c0cd0dfbcc33c7def4cd23e1bd7b657d662f5`).
+
+- No se repitieron pruebas H05. Se reutilizan Jest 15 suites/115 PASS, TypeScript y ESLint del cierre H05.07. `git diff --check` PASS para H06.00.
+- README queda definido como documento académico principal futuro. H06.05 redactará el documento integral; la posible exigencia de informe independiente se conserva como observación formal, sin asumir aprobación docente.
+- Plan actualizado: H06.00 completo; H06.01–H06.06 requieren autorizaciones independientes. H06.01 no iniciado.
 
 ## Checkpoint H01
 

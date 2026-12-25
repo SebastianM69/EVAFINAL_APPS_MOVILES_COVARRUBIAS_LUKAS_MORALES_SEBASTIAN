@@ -50,7 +50,7 @@
 - Validación final solicitada: suite Jest completa 15 suites/115 PASS; TypeScript y ESLint PASS. `app.json` parseado después de consolidar el plugin Expo Calendar.
 - Revisión `origin/main...h05/complementarias`: dependencias Expo Calendar/Notifications corresponden a H05.02/H05.03; se eliminó una entrada duplicada de `expo-calendar` en `app.json`. No se encontraron rutas de secretos, datos de bases, binarios de build ni patrones de credenciales de alto riesgo.
 - Los resultados detallados y la matriz F10–F13 están en [evidencia de cierre](evidencias/h05/h05.07-cierre.txt). No repite pruebas históricas ni afirma validación nativa.
-- Se conservan limitaciones: H05.01/P11 pgTAP/REST bloqueado por Docker; P07 parcial; P13 end-to-end, Share/calendario/permisos nativos H05 e iOS H04 pendientes. Sin merge ni inicio de H06.
+- Se conservan limitaciones: H05.01/P11 pgTAP/REST bloqueado por Docker; P07 parcial; P13 end-to-end, Share/calendario/permisos nativos H05 e iOS H04 pendientes. PR #2 integró H05 posteriormente en H06.00; H06.01 no iniciado.
 
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 
