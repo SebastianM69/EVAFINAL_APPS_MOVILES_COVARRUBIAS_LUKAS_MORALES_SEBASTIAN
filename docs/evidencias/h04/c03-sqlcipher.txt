@@ -1,0 +1,39 @@
+# H04 · C03 SQLCipher Android · 24-12-2026
+
+## Evidencia aprobada
+
+- APK Release local x86_64: `D:/h04-URCwZi/android/app/build/outputs/apk/release/app-release.apk`.
+- SHA-256: `dd64aeafd85075b5272dd016ed2fe7ae35ed00c46fede8e9729563276346c2ad`.
+- APK contiene `assets/index.android.bundle` y `lib/x86_64/libexpo-sqlite.so`.
+- Gradle Release compiló Expo SQLite con `USE_SQLCIPHER=true`, `SQLITE_HAS_CODEC=1`, `SQLCIPHER_CRYPTO_OPENSSL` y el código fuente `vendor/sqlcipher/sqlite3.c`.
+- `src/data/offline-store.ts` obtiene la clave de `SecureStore` (`agenda-h04-sqlcipher-key-v1`), exige un valor no vacío en `PRAGMA cipher_version`, aplica `PRAGMA key` y solo después crea las tablas locales. No se leyó ni imprimió la clave.
+- Maestro `maestro/h04/c03-sqlcipher-persistence.yaml`, código de salida 0: guardó un borrador sintético, detuvo y relanzó la app, volvió a autenticar la cuenta A y encontró el borrador. Los artefactos con credenciales fueron movidos a la Papelera.
+- En conjunto, la compilación SQLCipher y la apertura/escritura/lectura de la base desde la app quedaron acreditadas; Maestro no es la única evidencia.
+
+## Límite inicial · RESUELTO EN C03
+
+- La APK Release inicial no era debuggable; `adb shell run-as cl.agendauniversitaria.campus ...` devolvió `package not debuggable`. Ese bloqueo impedía la inspección raw en la variante inicial.
+- Se resolvió con la variante diagnóstica temporal documentada al final; ambas comprobaciones raw pasaron sin acceder a la clave ni cambiar código funcional o configuración productiva.
+
+## C03 · Persistencia de app · APROBADA
+
+- Maestro `maestro/h04/c03-sqlcipher-persistence.yaml`, código de salida 0: guardó un borrador local sintético, ejecutó `stopApp`/`launchApp` sin Metro, volvió a autenticar la cuenta A y encontró el borrador después del reinicio de proceso.
+- Evidencia adicional a Maestro: APK Release x86_64 contiene `libexpo-sqlite.so`; CMake compiló el código fuente SQLCipher con `SQLITE_HAS_CODEC=1`; `offline-store.ts` verifica `PRAGMA cipher_version`, aplica la clave de SecureStore y solo después crea/usa la base. No se leyó ni imprimió la clave.
+- El intento previo `adb shell run-as cl.agendauniversitaria.campus ...` devolvió `package not debuggable`. No se obtuvo el archivo privado de base de datos; no se ejecutó el lector SQLite convencional sin clave. La comprobación directa de cifrado a nivel de archivo queda pendiente.
+- El flujo terminó con la cuenta A desconectada. La cuenta objetivo se conservó; las credenciales de ejecución no se guardaron en el flujo y los artefactos sensibles fueron movidos a la Papelera.
+
+## Estado seguro
+
+- La excepción HTTP de pruebas está solo en el workspace temporal `D:/h04-URCwZi`; la configuración productiva permanece intacta.
+- Supabase H04 permanece activo; Metro detenido; AgendaH04C02 sigue abierto.
+- No se expusieron credenciales, claves ni IDs en esta evidencia. H01–H03 y H05 no se tocaron.
+
+## C03 · Validación raw final · APROBADA (7/7)
+
+- Se buscó una copia previa por extensiones SQLite en los workspaces H04; no había una base copiada. El tercer intento diagnóstico fue necesario. Los intentos 1 y 2 quedan registrados: CMake `Debug` falló el enlace nativo; la variante `RelWithDebInfo` con `android:debuggable="true"` hardcodeado falló Lint.
+- Tercer build `:app:assembleC03Diagnostic`: `BUILD SUCCESSFUL`. Configuración local Gradle: `debuggable true` en el build type y `-DCMAKE_BUILD_TYPE=RelWithDebInfo` solo para su CMake; sin atributo `android:debuggable` en el manifiesto fuente y sin desactivar Lint globalmente. Bundle JS y SQLCipher incluidos. APK x86_64: 54,383,123 bytes; SHA-256 `84524e2f261f986b393842df0b7f137379f5dd1951025f999bde174f75a36224`. Manifiesto empaquetado debuggable; configuración de red: cleartext denegado salvo `127.0.0.1`; `lib/x86_64/libexpo-sqlite.so` presente. El certificado de firma coincide con Release (`fac61745dc0903786fb9ede62a962b399f7348f0bb6f899b8332667591033b9c`).
+- AVD identificado como AgendaH04C02 (`emulator-5554`). `adb install -r` conservó el paquete/datos; `run-as` tuvo éxito. Metro no escuchaba en 8081; ADB reverse de 55431 y 8081 seguía presente.
+- Maestro escribió el borrador sintético `C03-RAW-SQLITE-20261224-A7F1` y la app lo mostró en `Mis eventos`; las dos aserciones de visibilidad pasaron. El comando de Maestro terminó con código 1 únicamente en el paso de limpieza que buscó **Cerrar sesión**, no visible en esa pantalla. No se cuenta el flujo completo como aprobado ni se atribuye ese fallo a SQLCipher.
+- Tras `am force-stop`, se copió la base junto con `-wal` y `-shm` mediante `run-as ... cat`, sin modificar el original. Los hashes de origen no cambiaron durante la copia y coinciden con los copiados: DB 4,096 B, SHA-256 `55472d2a7000c7c0c637cf5a6e20d027a01526c5b51c241610cb05f942743bce`; WAL 379,072 B, SHA-256 `8cd8e5d7bc36f5abf907f91bb8bace9fb7ece761e2288f9f84f14ad1d9491c2d`; SHM 32,768 B, SHA-256 `8915f227e7980c30a42faa89246f848d578d57690b5b3e19abbd7751a35dcb8e`.
+- La cabecera `SQLite format 3\0` estaba ausente. El título sintético y la sala `Sala sintética C03 raw` no aparecieron en claro en DB/WAL/SHM. SQLite convencional, consulta read-only `SELECT count(*) FROM sqlite_master;`, rechazó la copia con código 26: `file is not a database`. El lector `functions.read` no ejecutó `?q=` para SQLite; se usó el binario `sqlite3` estándar del SDK.
+- No se extrajo ni imprimió la clave de SQLCipher. La APK Release aprobada se reinstaló con `adb install -r`; package, versión y firma coinciden, y no se ejecutó borrado de datos. El `build.gradle` temporal se restauró. APK diagnóstica, copia raw DB/WAL/SHM y artefactos Maestro fueron enviados a la Papelera; se conservan solo hashes y resultados saneados. No se alteraron funcionalidades, RLS ni configuración productiva.
