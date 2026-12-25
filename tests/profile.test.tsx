@@ -1,10 +1,12 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { useIsFocused } from 'expo-router';
 import Profile from '@/app/perfil';
-import { SessionId } from '@/data/session';
+import { requestLocalReminderPermission, reconcileLocalReminders } from '@/data/local-reminders';
 import {
   emptyPreferences, readPremiumSummary, readProfile, savePreferences, type PremiumSummaryRow,
 } from '@/data/profile';
+import { myAgenda } from '@/data/reservations';
+import { SessionId } from '@/data/session';
 
 const mockRouter = { dismissTo: jest.fn() };
 jest.mock('expo-router', () => ({ useRouter: () => mockRouter, useIsFocused: jest.fn() }));
@@ -12,6 +14,10 @@ jest.mock('@/data/profile', () => ({
   ...jest.requireActual('@/data/profile'),
   readProfile: jest.fn(), readPremiumSummary: jest.fn(), savePreferences: jest.fn(),
 }));
+jest.mock('@/data/local-reminders', () => ({
+  requestLocalReminderPermission: jest.fn(), reconcileLocalReminders: jest.fn(),
+}));
+jest.mock('@/data/reservations', () => ({ myAgenda: jest.fn() }));
 
 const firstUser = '40000000-0000-4000-8000-000000000001';
 const secondUser = '40000000-0000-4000-8000-000000000002';
@@ -24,6 +30,9 @@ beforeEach(() => {
   jest.mocked(readProfile).mockResolvedValue({ nombre: 'Camila', preferencias: emptyPreferences() });
   jest.mocked(readPremiumSummary).mockResolvedValue({ enabled: false, rows: [] });
   jest.mocked(savePreferences).mockImplementation(async (_id, preferences) => preferences);
+  jest.mocked(requestLocalReminderPermission).mockResolvedValue(true);
+  jest.mocked(reconcileLocalReminders).mockResolvedValue('synced');
+  jest.mocked(myAgenda).mockResolvedValue([]);
 });
 
 test('P11: persiste categorías, recordatorios y anticipación desde el perfil', async () => {
@@ -31,6 +40,7 @@ test('P11: persiste categorías, recordatorios y anticipación desde el perfil',
   expect(await screen.findByText('Camila')).toBeVisible();
   await press('Taller');
   await press('Activar recordatorios');
+  expect(requestLocalReminderPermission).toHaveBeenCalledTimes(1);
   await press('60 min');
   await press('Guardar preferencias');
 
@@ -38,6 +48,19 @@ test('P11: persiste categorías, recordatorios y anticipación desde el perfil',
     categorias_interes: ['taller'], recordatorios_activos: true, anticipacion_minutos: 60,
   }));
   expect(await screen.findByText('Preferencias guardadas.')).toBeVisible();
+  expect(reconcileLocalReminders).toHaveBeenCalledWith(firstUser, [], expect.objectContaining({
+    recordatorios_activos: true, anticipacion_minutos: 60,
+  }));
+});
+
+test('P04: no activa recordatorios si la persona deniega el permiso del dispositivo', async () => {
+  jest.mocked(requestLocalReminderPermission).mockResolvedValue(false);
+  await render(tree(firstUser));
+  await press('Activar recordatorios');
+  expect(await screen.findByText(/Permiso denegado/)).toBeVisible();
+  expect(screen.getByRole('button', { name: 'Activar recordatorios' }).props.accessibilityState)
+    .toMatchObject({ selected: false });
+  expect(savePreferences).not.toHaveBeenCalled();
 });
 
 test('P11: el resumen premium solo aparece con permiso confirmado por el servicio', async () => {

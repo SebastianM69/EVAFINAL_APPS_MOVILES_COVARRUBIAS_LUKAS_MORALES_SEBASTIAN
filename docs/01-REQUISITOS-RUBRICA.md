@@ -69,6 +69,17 @@ En los nueve indicadores y las condiciones preservadas de la matriz no aparece c
 
 **Estado F10/P11 de H05.01: parcial.** La evidencia de servicio pendiente impide declarar aprobado el control premium de extremo a extremo. Véase [resultado y límites](evidencias/h05/p11-preferencias-premium.txt).
 
+### Trazabilidad H05.02 · F03/P04
+
+| Aspecto | Evidencia | Resultado y límite |
+|---|---|---|
+| Preferencia y permiso | `src/app/perfil.tsx`; `src/data/profile.ts`; `tests/profile.test.tsx` | El permiso se solicita al activar; si se deniega, la preferencia no se activa. Verificado en UI simulada. |
+| Programación y ciclo de vida | `src/data/local-reminders.ts`; `tests/local-reminders.test.ts`; `tests/screens.test.tsx` | 42/42 pruebas focales cubren anticipación, reintento sin duplicados, cambio de hora, cancelación, baja y cuenta. Expo Notifications está limitado a avisos locales. |
+| Aislamiento | Metadatos de notificación por UID y limpieza al cerrar sesión | La regresión automatizada verifica que una cuenta no conserve los avisos de otra. No prueba el estado real del sistema operativo. |
+| Runtime nativo | [Expo Notifications SDK 58](https://docs.expo.dev/versions/v58.0.0/sdk/notifications/) | No se compiló ni ejecutó Android/iOS; no se acredita entrega real, permisos nativos ni programación del sistema. |
+
+**Estado F03/P04:** lógica automatizada PASS; entrega nativa pendiente. Véase [evidencia y límites](evidencias/h05/p04-recordatorios-locales.txt).
+
 ### Impacto académico y acciones para sobresaliente
 
 No se calcula una nota estimada. Las brechas documentales/de evidencia con mayor impacto potencial son R3 (comparación final), R6 (usabilidad con participantes) y R9 (medición reproducible de optimización); R7 también requiere separar evidencia de periféricos y rendimiento. Para defender el descriptor sobresaliente: cerrar el informe comparativo, ejecutar y documentar tareas de usabilidad con consentimiento, completar P13 con condiciones idénticas y conservar resultados por plataforma. La falta de runtime iOS H04 se presenta como límite de cobertura, no como incumplimiento demostrado de un indicador explícito.

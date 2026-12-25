@@ -1,4 +1,4 @@
-import { act, fireEvent, render, screen } from '@testing-library/react-native';
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react-native';
 import { Alert } from 'react-native';
 import type { SupabaseClient } from '@supabase/supabase-js';
 import { useIsFocused } from 'expo-router';
@@ -7,13 +7,15 @@ import { EventForm } from '@/components/EventForm';
 import { EventDetail } from '@/app/eventos/[id]';
 import Access from '@/app/acceso';
 import Agenda from '@/app/index';
-import { SessionId } from '@/data/session';
 import { client } from '@/data/client';
 import {
   discardLocalConflict, listEvents, pendingEventCount, readAccount, removeDraft,
   retryLocalConflict, saveLocalEvent, syncPending, updateEvent,
 } from '@/data/events';
+import { cancelLocalRemindersForUser, reconcileLocalReminders } from '@/data/local-reminders';
+import { readProfile, type UserPreferences } from '@/data/profile';
 import { availability, myAgenda, participate, type Reservation } from '@/data/reservations';
+import { SessionId } from '@/data/session';
 import { event, organizer } from './fixtures';
 
 const mockRouter = { dismissTo: jest.fn(), push: jest.fn() };
@@ -33,6 +35,12 @@ jest.mock('@/data/events', () => ({
 jest.mock('@/data/reservations');
 jest.mock('@/data/offline-store', () => ({ authStorage: { getItem: jest.fn(), setItem: jest.fn(), removeItem: jest.fn() } }));
 jest.mock('@/data/client', () => ({ ...jest.requireActual('@/data/client'), client: jest.fn() }));
+jest.mock('@/data/local-reminders', () => ({
+  cancelLocalRemindersForUser: jest.fn(), reconcileLocalReminders: jest.fn().mockResolvedValue('disabled'),
+}));
+jest.mock('@/data/profile', () => ({
+  ...jest.requireActual('@/data/profile'), readProfile: jest.fn(),
+}));
 const draft = { ...event, estado: 'borrador' as const, version: 1 };
 const listing = { ...event, cupos_libres: 1 };
 const student = { nombre: 'Ana', organizador: false, id: '40000000-0000-4000-8000-000000000003' };
@@ -57,6 +65,11 @@ beforeEach(() => {
   jest.mocked(syncPending).mockReset().mockResolvedValue({ confirmed: 0, pending: 0, conflicts: 0 });
   jest.mocked(availability).mockReset().mockResolvedValue(available);
   jest.mocked(myAgenda).mockReset().mockResolvedValue([]);
+  jest.mocked(readProfile).mockResolvedValue({
+    nombre: 'Ana', preferencias: { categorias_interes: [], recordatorios_activos: false, anticipacion_minutos: 30 },
+  });
+  jest.mocked(cancelLocalRemindersForUser).mockReset().mockResolvedValue(undefined);
+  jest.mocked(reconcileLocalReminders).mockReset().mockResolvedValue('disabled');
   jest.mocked(participate).mockReset();
   jest.spyOn(Date, 'now').mockReturnValue(Date.parse('2026-12-21T20:00Z'));
 });
@@ -444,6 +457,33 @@ test('P10: una consulta tardía no reemplaza los resultados del filtro actual', 
   expect(screen.queryByText(event.titulo)).toBeNull();
 });
 
+test('P04: al cerrar sesión se cancelan los recordatorios de la cuenta actual', async () => {
+  const actions: string[] = [];
+  const signOut = jest.fn().mockImplementation(async () => { actions.push('signOut'); return { error: null }; });
+  jest.mocked(cancelLocalRemindersForUser).mockImplementation(async () => { actions.push('cancel'); });
+  jest.mocked(client).mockReturnValue({ auth: { signOut } } as unknown as SupabaseClient);
+  jest.mocked(readAccount).mockResolvedValue(student);
+  jest.mocked(listEvents).mockResolvedValue({ items: [], more: false });
+  await render(<SessionId.Provider value={student.id}><Agenda /></SessionId.Provider>);
+
+  await press('Cerrar sesión');
+  await waitFor(() => expect(actions).toEqual(['cancel', 'signOut']));
+});
+
+
+test('P04: Agenda reconcilia eventos confirmados con preferencias de perfil', async () => {
+  const preferences: UserPreferences = { categorias_interes: [], recordatorios_activos: true, anticipacion_minutos: 60 };
+  const confirmed: Reservation = { ...available, estado: 'confirmada', libres: 19 };
+  jest.mocked(readAccount).mockResolvedValue(student);
+  jest.mocked(listEvents).mockResolvedValue({ items: [], more: false });
+  jest.mocked(readProfile).mockResolvedValue({ nombre: 'Ana', preferencias: preferences });
+  jest.mocked(myAgenda).mockResolvedValue([{ evento: event, reserva: confirmed }]);
+
+  await render(<SessionId.Provider value={student.id}><Agenda /></SessionId.Provider>);
+  await waitFor(() => expect(reconcileLocalReminders).toHaveBeenCalledWith(
+    student.id, [{ evento: event, reserva: confirmed }], preferences,
+  ));
+});
 test('P11/P15: la agenda se abre al recibir foco y retira la gestión tras revocar el permiso', async () => {
   const agenda = () => <SessionId.Provider value={organizer.id}><Agenda /></SessionId.Provider>;
   jest.mocked(readAccount).mockResolvedValue(organizer);

@@ -3,10 +3,12 @@ import { StyleSheet, Text, View } from 'react-native';
 import { useRouter } from 'expo-router';
 import { Button, colors, Heading, Message, Page, Request, s } from '@/components/ui';
 import { explain } from '@/data/client';
+import { reconcileLocalReminders, requestLocalReminderPermission } from '@/data/local-reminders';
 import {
   emptyPreferences, interestCategories, premiumPeriods, readPremiumSummary, readProfile, reminderLeadTimes,
   savePreferences, type InterestCategory, type PremiumPeriod, type UserPreferences,
 } from '@/data/profile';
+import { myAgenda } from '@/data/reservations';
 import { useUserId } from '@/data/session';
 import { types } from '@/events/model';
 import { useQuery, useSubmit } from '@/hooks/useRequest';
@@ -23,7 +25,10 @@ export default function Profile() {
   const summary = useQuery(useCallback(() => readPremiumSummary(userId, period), [period, userId]));
   const [draft, setDraft] = useState<PreferenceDraft>();
   const [saved, setSaved] = useState(false);
+  const [reminderPermissionDenied, setReminderPermissionDenied] = useState(false);
+  const [reminderSyncError, setReminderSyncError] = useState(false);
   const submission = useSubmit();
+  const reminderPermission = useSubmit();
   const remotePreferences = profile.data?.preferencias;
   const activeDraft = draft?.userId === userId && remotePreferences
     && JSON.stringify(draft.baseline) === JSON.stringify(remotePreferences)
@@ -34,6 +39,7 @@ export default function Profile() {
     const baseline = activeDraft?.baseline ?? remotePreferences ?? emptyPreferences();
     setDraft({ userId, baseline, value: { ...preferences, ...patch } });
     setSaved(false);
+    setReminderSyncError(false);
     submission.clear();
   }
 
@@ -43,6 +49,21 @@ export default function Profile() {
       ? preferences.categorias_interes.filter(value => value !== category)
       : [...preferences.categorias_interes, category];
     change({ categorias_interes });
+  }
+
+  async function toggleReminders() {
+    if (preferences.recordatorios_activos) {
+      setReminderPermissionDenied(false);
+      reminderPermission.clear();
+      change({ recordatorios_activos: false });
+      return;
+    }
+    setReminderPermissionDenied(false);
+    await reminderPermission.submit(async () => {
+      const granted = await requestLocalReminderPermission();
+      setReminderPermissionDenied(!granted);
+      if (granted) change({ recordatorios_activos: true });
+    });
   }
 
   const dirty = !!profile.data && JSON.stringify(preferences) !== JSON.stringify(profile.data.preferencias);
@@ -67,10 +88,13 @@ export default function Profile() {
           </View>
           <View style={styles.setting}>
             <Text accessibilityRole="header" style={s.label}>Recordatorios</Text>
-            <Text style={s.muted}>Guarda tu preferencia. Este hito no programa notificaciones.</Text>
+            <Text style={s.muted}>Recibirás un aviso local antes de tus actividades confirmadas.</Text>
             <Button label={preferences.recordatorios_activos ? 'Desactivar recordatorios' : 'Activar recordatorios'}
               tone={preferences.recordatorios_activos ? 'primary' : 'secondary'} selected={preferences.recordatorios_activos}
-              onPress={() => change({ recordatorios_activos: !preferences.recordatorios_activos })} />
+              busy={reminderPermission.pending} disabled={reminderPermission.pending} onPress={toggleReminders} />
+            {reminderPermissionDenied && <Message>Permiso denegado. Activa las notificaciones de la app en los ajustes del dispositivo.</Message>}
+            {!!reminderPermission.error && <Message>{explain(reminderPermission.error)}</Message>}
+            {reminderSyncError && <Message>No se pudieron actualizar los recordatorios locales. Actualiza la agenda e inténtalo de nuevo.</Message>}
           </View>
           <View style={styles.setting}>
             <Text accessibilityRole="header" style={s.label}>Anticipación del recordatorio</Text>
@@ -84,10 +108,22 @@ export default function Profile() {
           {saved && <Text accessibilityRole="status" accessibilityLiveRegion="polite" style={s.muted}>Preferencias guardadas.</Text>}
           <Button label="Guardar preferencias" busy={submission.pending} disabled={!dirty || profile.pending}
             onPress={() => void submission.submit(async () => {
+              const previous = profile.data?.preferencias;
               const persisted = await savePreferences(userId, preferences);
               setDraft({ userId, baseline: persisted, value: persisted });
               setSaved(true);
+              setReminderSyncError(false);
               profile.reload();
+              if (persisted.recordatorios_activos || previous?.recordatorios_activos) {
+                setReminderSyncError(false);
+                try {
+                  const items = persisted.recordatorios_activos ? await myAgenda() : [];
+                  const result = await reconcileLocalReminders(userId, items, persisted);
+                  setReminderPermissionDenied(result === 'permission-denied');
+                } catch {
+                  setReminderSyncError(true);
+                }
+              }
             })} />
         </View>
       </>}

@@ -77,7 +77,7 @@
 | H02 · Inscripción y espera | Publicado en `main` hasta `1c54b62`; comprobado en Supabase local y Android | Revisión del equipo |
 | H03 · Asistencia | Cerrado en `main` (`879a42e`); usuario principal aprueba funcionamiento al 100%; QR/GPS Android/iOS y cámara final iOS confirmados | Cerrado con límites documentados |
 | H04 · Recuperación | Cerrado e integrado en `main` por PR #1 (`17d7f86`); `h04/ci-maestro` respaldada en local/origin | Android cerrado; validación nativa iOS pendiente |
-| H05 · Complementos | H05.01 implementado localmente; P11 parcial | pgTAP y REST aislados bloqueados por `exec format error` al iniciar la base; P11 Android no validado; H05.02 no iniciado |
+| H05 · Complementos | H05.01 publicado con P11 parcial; H05.02 F03/P04 implementado | 42/42 pruebas focales; TypeScript y ESLint PASS; runtime nativo pendiente; pgTAP/REST de H05.01 siguen sin resultado; H05.03 no iniciado |
 | H06 · Evaluación | Planificado | Revisar los nueve indicadores y el informe de seis páginas |
 
 ## Checkpoint H05.01 P11 parcial
@@ -89,6 +89,16 @@
 - Tras el traslado a D:, el primer arranque aislado detectó una plantilla ausente en el workspace temporal; se copió `recuperar.html` allí. El segundo falló al iniciar la base con `exec /usr/local/bin/docker-entrypoint.sh: exec format error`; la CLI informó limpieza incompleta. Inventario de solo lectura: sin contenedores, redes ni volúmenes H05. No se ejecutó `stack destroy`.
 - pgTAP y REST no se ejecutaron. No hubo runtime Android ni compilación nativa. H01–H04 no se usaron ni modificaron. Ver [evidencia](evidencias/h05/p11-preferencias-premium.txt).
 - P11 permanece parcial; no se hizo commit ni push porque faltan las pruebas de servicio. H05.02 no iniciado.
+
+## Checkpoint H05.02 F03/P04
+
+**25-12-2026.** Rama `h05/complementarias`; checkpoint H05.01 `01bed7955e643a57188ad1b735e7773d0c9f94e0` publicado en origin con P11 parcial.
+
+- Preferencias de recordatorio y anticipación reutilizan el perfil H05.01. Solo se programan actividades publicadas con inscripción confirmada; el aviso se calcula respecto del inicio.
+- Permiso solicitado al activar; denegación deja la preferencia inactiva. La reconciliación actualiza/cancela cambios, evita duplicados, filtra por UID y elimina los avisos propios al cerrar sesión.
+- 42/42 pruebas focales, TypeScript y ESLint PASS. Son pruebas automatizadas con Expo Notifications simulado; no hubo build ni runtime nativo.
+- `expo-notifications` `~58.1.12` agregado; `app.json` deshabilita notificaciones remotas. No se implementó push.
+- P11 pgTAP/REST sigue pendiente por el bloqueo Docker documentado en el checkpoint H05.01. H05.03 no iniciado; sin merge.
 
 ## Checkpoint H01
 

@@ -7,7 +7,15 @@
 - Preferencias y resumen premium están implementados en `public.perfiles.preferencias` y `public.resumen_premium`; la función comprueba `public.permisos.premium` y RLS de asistencia.
 - Evidencia previa válida: `NODE_ENV=test npm run typecheck` PASS, `NODE_ENV=test npm run lint` PASS y Jest focal (`tests/profile.test.tsx`, `tests/screens.test.tsx`) PASS, 2 suites y 31/31 pruebas. No se repitieron porque el código no cambió.
 - pgTAP `h05_premium.test.sql` y REST (`npm run test:h05:rest`) no se ejecutaron. Tras corregir una plantilla ausente en la copia temporal, el arranque del contenedor DB aislado falló con `exec format error`; no hubo recursos H05 activos. No se hicieron más intentos.
-- No hubo runtime Android ni compilación nativa. H01–H04 no se usaron ni modificaron. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02 sigue sin iniciar.
+- No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02 F03/P04 se registra aparte; H05.03 no iniciado.
+
+## H05.02 · F03/P04 · recordatorios locales
+
+- Reutiliza `public.perfiles.preferencias`: solo programa eventos publicados con inscripción confirmada, a `inicio - anticipacion_minutos`.
+- Solicita permiso al activar. Si se deniega, no guarda `recordatorios_activos=true`; revocación cancela los avisos. Reconciliación al cargar/actualizar la agenda evita duplicados, reemplaza horas/títulos obsoletos y limpia avisos al cerrar sesión.
+- Solo notificaciones locales. `expo-notifications` `~58.1.12`; el plugin de `app.json` deshabilita notificaciones remotas.
+- `NODE_ENV=test npm test -- --runInBand tests/local-reminders.test.ts tests/profile.test.tsx tests/screens.test.tsx`: 3 suites, 42/42 pruebas PASS. `NODE_ENV=test npm run typecheck`, `NODE_ENV=test npm run lint` y parseo JSON de `app.json`: PASS.
+- Las pruebas simulan Expo Notifications. No hubo build ni runtime Android/iOS; la entrega y los permisos del sistema operativo siguen sin validar. Véase [evidencia](evidencias/h05/p04-recordatorios-locales.txt).
 
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 

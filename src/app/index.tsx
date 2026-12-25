@@ -10,6 +10,8 @@ import { explain } from '@/data/client';
 import {
   listEvents, pendingEventCount, readAccount, subscribeToLocalChanges, syncPending,
 } from '@/data/events';
+import { cancelLocalRemindersForUser, reconcileLocalReminders } from '@/data/local-reminders';
+import { readProfile } from '@/data/profile';
 import { myAgenda } from '@/data/reservations';
 import { signOut, useUserId } from '@/data/session';
 import { closeMargin, type Fields } from '@/events/model';
@@ -34,6 +36,11 @@ export default function Agenda() {
   const own = currentSection === 'Mis eventos' || currentSection === 'Cambios pendientes';
   const personal = currentSection === 'Mi agenda';
   const agenda = useQuery(myAgenda);
+  const reminderProfile = useQuery(useCallback(() => readProfile(id), [id]));
+  const [reminderNotice, setReminderNotice] = useState<{ userId: string; message: string }>();
+  const reminderNoticeText = reminderProfile.error
+    ? 'No se pudieron leer tus preferencias para sincronizar los recordatorios.'
+    : reminderNotice?.userId === id ? reminderNotice.message : undefined;
   const reloadProfile = profile.reload;
   const reloadPending = pending.reload;
   const reloadAgenda = agenda.reload;
@@ -41,6 +48,22 @@ export default function Agenda() {
   useEffect(() => subscribeToLocalChanges(id, () => {
     reloadProfile(); reloadPending(); reloadAgenda();
   }), [id, reloadProfile, reloadPending, reloadAgenda]);
+  useEffect(() => {
+    const preferences = reminderProfile.data?.preferencias;
+    if (agenda.pending || agenda.error || agenda.data === undefined || reminderProfile.pending || !preferences) return;
+    let active = true;
+    void reconcileLocalReminders(id, agenda.data, preferences).then(
+      result => {
+        if (active) setReminderNotice(result === 'permission-denied'
+          ? { userId: id, message: 'El permiso de notificaciones está desactivado; no recibirás recordatorios.' }
+          : undefined);
+      },
+      () => {
+        if (active) setReminderNotice({ userId: id, message: 'No se pudieron actualizar los recordatorios locales. Actualiza la agenda e inténtalo de nuevo.' });
+      },
+    );
+    return () => { active = false; };
+  }, [id, agenda.data, agenda.error, agenda.pending, reminderProfile.data?.preferencias, reminderProfile.pending]);
   let offers = 0, offerTitle = '', next = Infinity;
   for (const { evento, reserva } of agenda.data ?? []) {
     if (reserva.vence) {
@@ -80,10 +103,14 @@ export default function Agenda() {
       </View>
       <View style={s.inline}>
         <Button label="Perfil" tone="secondary" onPress={() => router.push('/perfil')} />
-        <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(signOut)} busy={out.pending} />
+        <Button label="Cerrar sesión" tone="plain" onPress={() => out.submit(async () => {
+          await cancelLocalRemindersForUser(id);
+          await signOut();
+        })} busy={out.pending} />
       </View>
     </View>
     {!!out.error && <Message>{explain(out.error)}</Message>}
+    {reminderNoticeText && <Message>{reminderNoticeText}</Message>}
     <Request {...profile}>
       {account && <>
         <View style={styles.switcher}>
