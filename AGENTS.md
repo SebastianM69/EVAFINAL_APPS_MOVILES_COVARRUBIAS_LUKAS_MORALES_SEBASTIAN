@@ -1,6 +1,6 @@
 # Instrucciones para el agente del examen de Aplicaciones Móviles
 
-**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. H05 está integrado en `main` mediante PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; H04 sigue integrado por PR #1 (`17d7f86`), con iOS nativo pendiente. H06.00–H06.05 están cerrados dentro de sus alcances y límites; H06.05 publicó el README académico. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). P11 REST, P07/P08, P13 móvil, validaciones nativas H05 e iOS H04 siguen limitadas. No iniciar H06.06 sin autorización expresa. No reparar Docker, compilar Android/iOS ni ejecutar GitHub Actions durante H06.05. No leer `.env.local` ni datos secretos. El [primer encargo](00-PLAN-DE-IMPLEMENTACION-INICIAL.md) corresponde a H01.
+**Punto de partida.** La raíz oficial es `D:/EVAFINAL_APPS_MOVILES_LUKAS_COVARRUBIAS_SEBASTIAN_MORALES`. H01–H05 permanecen integrados en `main`; H04 Android está cerrado y el runtime iOS sigue pendiente. H06.00–H06.06 se completaron dentro de sus alcances. H06.06 documenta la auditoría en `docs/evidencias/h06/h06.06-auditoria-final.md`; se conservaron `h04/ci-maestro` y `h05/complementarias`. P07/P08/P11 REST/P13 móvil, nativos H05 e iOS H04 mantienen límites. No hay otra etapa autorizada. No reparar Docker, compilar Android/iOS, ejecutar GitHub Actions ni leer `.env.local` o datos secretos.
 
 ## Al iniciar una tarea
 

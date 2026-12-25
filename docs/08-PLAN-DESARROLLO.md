@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coincidían al iniciar H06.05. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H06.01 dejó el stack temporal detenido y el aislamiento de red pendiente. H06.02–H06.04 consolidaron la matriz funcional, evidencias y evaluación. H06.05 completó el README académico de 23 secciones y sus matrices/diagramas; P11 REST, P07/P08, P13 móvil y validaciones nativas H05/iOS H04 siguen limitadas. H06.06 no iniciado.
+**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`. H06.01–H06.06 están documentados y cerrados dentro de sus límites; el stack temporal Supabase quedó detenido y el aislamiento de red sigue pendiente. H06.05 publicó el README académico; H06.06 auditó el repo sin repetir pruebas. P11 REST, P07/P08, P13 móvil y validaciones nativas H05/iOS H04 siguen limitadas. La entrega formal conserva la salvedad del informe independiente de seis páginas.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -15,9 +15,9 @@
 | H06.03 · Rendimiento, accesibilidad y usabilidad | Consolidar medición P13 y evidencia accesible/periféricos ya existentes; complementar solo cuando se autorice y sea viable | H06.03 evidencia consolidada en `evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt`; P07/P08 y validaciones nativas siguen pendientes, sin afirmar aprobación de lectores |
 | H06.04 · Evaluación contra la rúbrica | Revisar R1–R9 y asociar cada criterio a evidencia | Completado: matriz R1–R9, F01–F16, P01–P25 y contenidos README en `docs/evidencias/h06/h06.04-evaluacion-rubrica.md`; sin notas oficiales |
 | H06.05 · README académico integral | Redactar README como documento académico principal | Completado en `README.md`: 23 secciones, matriz R1–R9/F01–F16/P01–P25, diagramas, capturas históricas etiquetadas, comandos y límites; `git diff --check` PASS; sin repetir pruebas |
-| H06.06 · Auditoría y entrega definitiva | Revisar artefactos, seguridad y paquete final | Entrega instalable y documental con checksums/evidencias; sin secretos ni archivos accidentales |
+| H06.06 · Auditoría y entrega definitiva | Auditar integridad, documentación, reproducibilidad y requisitos formales | Completado: `docs/evidencias/h06/h06.06-auditoria-final.md`; Git como ruta elegida, sin ZIP porque no aparece como requisito; informe Word/PDF de seis páginas permanece por confirmar |
 
-**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00–H06.05 completadas dentro de sus alcances y límites; no iniciar H06.06 sin autorización expresa.
+**Autorización por etapa.** H06.00–H06.06 completados dentro de sus alcances y límites. No iniciar etapas nuevas sin autorización expresa.
 
 ## Decisión documental
 
@@ -49,7 +49,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Estado tras integración H05
 
-PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H06.01 dejó servicios temporales detenidos; loopback y P11 REST pendientes. H06.02 matriz, H06.03 evidencia, H06.04 evaluación y H06.05 README están documentados. H06.06 no iniciado; esperar autorización expresa.
+PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H06.01 dejó servicios temporales detenidos; loopback y P11 REST pendientes. H06.02 matriz, H06.03 evidencia, H06.04 evaluación, H06.05 README y H06.06 auditoría están documentados. H06.06 cerró el plan; no reabrir sin autorización nueva.
 
 ## Trabajo transversal
 

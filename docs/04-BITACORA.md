@@ -216,6 +216,20 @@ Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 - No se ejecutaron tests, builds ni GitHub Actions. La verificación de enlaces, imágenes y anchors fue estática; no se ejecutó renderer local de Mermaid.
 - H06.06 no iniciado; requiere autorización adicional.
 
+## Checkpoint H06.06 · Auditoría final y preparación de entrega
+
+**25-12-2026.** Rama `main`; base de inicio `fc9e366a720a4c8e860a4bcc7f4fe2db614d032e`. Auditoría estática/documental, sin instalaciones, tests, builds ni GitHub Actions.
+
+- Estado inicial limpio y sincronizado; `main`, `origin/main` y remoto coincidían. Se conservaron `h04/ci-maestro` (`69e28ff2bbb39a24b5fbe4e65a692f66a5e23a29`) y `h05/complementarias` (`9c8c0cd0dfbcc33c7def4cd23e1bd7b657d662f5`).
+- Código, manifests/lockfile, config, cuatro migraciones, cuatro pruebas SQL, 16 pruebas Jest, scripts y evidencias se encuentran rastreados. No hay `.env` con secretos, DB, `node_modules`, builds o archivos de llave rastreados; `.env.local` no se leyó y está ignorado.
+- `.gitignore` cubre `.env*` (excepto `.env.example`), dependencias, exportaciones, builds y caches locales. No incluye patrón genérico `*.db`/`*.sqlite`; no hay archivo de ese tipo rastreado y el almacenamiento app vive fuera del workspace. No se modificó `.gitignore`.
+- README auditado contra código, migrations, scripts, app config y lockfile. Tiene 23 secciones, matrices y cuatro diagramas; GitHub renderiza los diagramas y se verificaron anchors/index y enlace cruzado a pruebas. Capturas H01–H04 permanecen identificadas como históricas.
+- Reproducibilidad se revisó estáticamente; no se presenta como instalación limpia. Los `npm run` del README existen en `package.json`. Supabase CLI/Docker conserva limitación de bind no-loopback descrita en H06.01.
+- Se preservan resultados históricos: Jest 15 suites/115 PASS, TypeScript/ESLint, REST/pgTAP por hito, P09/P10/C03 Android y P13 5→1 requests / 2120→424 B. No se suman recuentos superpuestos ni se repiten pruebas.
+- Limitaciones sin cambio: P07 parcial, P08 sin estudio de participantes, P11 REST pendiente, P13 no móvil e2e, H05 nativo e iOS H04 pendientes; F02/F09 excluidos.
+- El repo no contiene los PDF originales citados en `docs/01`. La pauta local exige un informe Word/PDF separado de seis páginas y registra Git/RAR como opciones; el equipo eligió Git. README principal es decisión del equipo, no autorización docente para omitir el informe. No se creó ZIP; el requisito formal del informe queda por confirmar.
+- Finalizado H06.06; no se abre otra etapa.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.
