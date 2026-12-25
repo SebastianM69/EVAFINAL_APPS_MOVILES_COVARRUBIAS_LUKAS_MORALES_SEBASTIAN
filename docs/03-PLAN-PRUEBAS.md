@@ -59,6 +59,12 @@
 - Runtime nativo Supabase loopback: CLI local 3.7.0 solo expone `supabase start` para stack local Docker; no hay `postgres` nativo en PATH y Docker publica 0.0.0.0/[::]. No se habilitó runtime alternativo, no se cambió firewall ni se repitió REST P11. P11 REST permanece pendiente.
 - H06.02 queda parcialmente consolidado; no iniciar H06.03 hasta autorización.
 
+## H06.03 · R9/P07/P08/R7 · consolidación de evidencia existente
+
+- P13 reutiliza el benchmark real de H05.04 (`docs/evidencias/h05/p12-p13-external-api.txt`): caché fría 5 requests/2120 B frente a 1 request/424 B con cache hit; equivalencia verdadera. Latencias Node registradas; no es mobile e2e. No se repitió la API.
+- Contraste, áreas táctiles, fontScale, foco, roles, mensajes y denegaciones se consolidan desde H05.06; P07 sigue parcial. No se realizaron participantes/usability study (P08) ni pruebas nativas H06.03.
+- F14/F15/P16/P17 reutilizan evidencia física H03 y AVD Android 16/API 36.1 más Expo Go/APK debug/Metro (detalles, permisos, límites y enlaces en [evidencia H06.03](evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt)). No repetir QR/GPS/permisos ya acreditados.
+
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 
 **24-12-2026 · H04 autorizado (estado previo al merge); C02 7/7 y C03 7/7.** El código publicado en `h04/ci-maestro` hasta `e15e87c615` configura SQLCipher y separa cache/outbox por UID. P09/P10 reales pasaron en Android/REST aislado; G03/G04 locales pasaron. C03 verificó el archivo cifrado y el rechazo de SQLite sin clave; [evidencia raw](evidencias/h04/c03-sqlcipher.txt). La Release aprobada quedó reinstalada. H04 sigue sin fusionarse a `main`; C04–C07 se revisaron y documentaron.

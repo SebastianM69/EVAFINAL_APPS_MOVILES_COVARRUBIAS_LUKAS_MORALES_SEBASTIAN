@@ -1,0 +1,47 @@
+# H06.03 · Rendimiento, accesibilidad, usabilidad y periféricos
+
+**Alcance:** consolidación de evidencia existente H01–H05. No se repitieron llamadas externas, builds ni recorridos nativos; no se inició H06.04.
+
+## R9 · Rendimiento H05.04
+
+Fuente: `docs/evidencias/h05/p12-p13-external-api.txt`, medición real de `OpenMeteoGeocodingClient`.
+
+| Condición | Método | HTTP real | Payload medido | Latencia registrada |
+|---|---|---:|---:|---|
+| Caché desactivada | 5 repeticiones del mismo query público en el mismo dispositivo/red/proveedor | 5 solicitudes | 5 × 424 B = 2.120 B | Primera 2.161 ms; mediana de repeticiones 1.013 ms |
+| Caché activada | 5 repeticiones; primera de red y siguientes desde caché | 1 solicitud + 4 hits | 424 B | Cold 239 ms; hits mediana 0 ms según reloj de 1 ms |
+
+- La respuesta encontrada fue equivalente en ambas condiciones. Reducción observada: **80 %** en solicitudes y bytes para repetición. Cache de resultados 6 h/empty 30 min; deduplicación en vuelo y rate limit del cliente 1 req/s.
+- Metodología/limitación: Node `measure-place-api.mjs`, consulta pública `Santiago, Chile`, medición del cliente HTTP, no render, navegación, red móvil ni tiempo visual. No presenta esta cifra como e2e móvil. No se repitió porque la evidencia real ya existe.
+
+## R6 · Accesibilidad y usabilidad
+
+Fuente principal: `docs/evidencias/h05/h05.06-seguridad-accesibilidad.txt`; contraste revisado por cálculo estático sRGB.
+
+| Dimensión | Evidencia previa | Alcance/límite |
+|---|---|---|
+| Contraste | ink/white 14.71:1; muted/paper 6.46:1; blue/white 7.51:1; teal/white 6.68:1; red/paper 6.49:1; line/paper 3.39:1 | Pares de paleta seleccionados; no es una medición de capturas a 200 % |
+| Controles táctiles | `Button` mínimo 50 dp; `Field` 52 dp | Componentes compartidos; no se midieron individualmente todos los targets/iconos |
+| Escalado | No hay overrides que deshabiliten font scaling; `ActivityCard` cambia disposición sobre `fontScale > 1.3` | No se recorrió toda la app a escalado máximo en dispositivo |
+| Roles/nombres/estados | `Button`, `Field`, `Message`, `Status`, etiquetas únicas para asistencia/QR, filtro `expanded` | Jest previo; semántica real de lector queda pendiente |
+| Foco y mensajes | Foco programático inicial/retorno en cambio de acceso, confirmaciones y pickers; estado/error con roles y anuncios | Revisión estática/código y Jest; foco/locución real no se valida con mocks |
+| Permisos | Cámara denegada ofrece Ajustes/manual; GPS usa sede editable; calendario y avisos tienen estados de error | Evidencia nativa acotada abajo; no todos los ciclos de permiso se repitieron |
+| Usuario final | Revisión heurística de formularios, lector/navegación y controles | No hubo estudio, encuesta ni medición con participantes P08 |
+
+Revisión heurística basada en UI/componentes existentes; **no** es una prueba con usuarios. P07 no aprueba TalkBack/VoiceOver completos. Evidencia Android previa acotada de H01/H02: texto 135 %, Tab/Enter y un recorrido TalkBack; no cubre toda la app ni H05.
+
+## R7 · F14/F15 y P16/P17 · periféricos y depuración
+
+Fuente: `docs/evidencias/h03/p16-fisico-20261224.txt`, `informe-revision-h03-20261224.md`, `docs/evidencias/h03/pgtap.txt`, `rest.txt`, capturas enumeradas allí y `docs/03-PLAN-PRUEBAS.md`.
+
+- **F14 QR/asistencia:** usuario principal confirmó lectura óptica en Android e iOS; consulta posterior verificó una sola fila (`event_match=1`, `attendance_rows=1`, `qr_rows=1`, `method=qr`). La fila no identifica plataforma. Tras los fixes, iOS confirmó lectura QR en prueba separada; el flujo final de permisos no escaneó QR. En el AVD, el fixture no tenía inscripción confirmada, por lo que no se registró marca manual.
+- **F14 permisos/cámara:** evidencia física de revocar/restaurar Cámara en iOS; Android AVD muestra alternativa Ajustes/manual al denegar y abre preview tras restaurar. No se atribuye a un lector/grabación de cámara completo después de los fixes.
+- **F14 GPS:** usuario confirmó que una versión previa sugería ubicación demasiado precisa; después del fix de privacidad, iOS mostró ciudad/distrito/región. En AVD Android 16 la consulta agotó 30 s, desbloqueó reintento y permitió sede manual; no obtuvo localidad. Permiso GPS denegado tiene alternativa manual. No se guardó ni comparte dirección precisa; transferencia por `Location.reverseGeocodeAsync` permanece sin verificar.
+- **F15/P17 depuración:** Android AVD Android 16/API 36.1, x86_64, 900×2000, 400 dpi; Expo Go 58.0.7 y APK debug 0.1.0 con JavaScript servido por Metro. Se reprodujo una espera de acceso, y se documentó corrección/revalidación en Expo Go y APK; otra incidencia 403 a `10.0.2.2:8081` se resolvió con puertos ADB invertidos/Metro en `127.0.0.1`. No es APK de distribución.
+- **Plataformas:** P16 incluye confirmaciones de dispositivo físico del usuario; no se retuvieron capturas ni direcciones. El backend no separa plataforma de la marca QR. El AVD aportó observación de GPS timeout y permiso de cámara; no se repitieron las pruebas aprobadas.
+
+## Estado final
+
+- Evidencia reutilizada; sin nuevas llamadas a Open-Meteo ni builds.
+- P07 y P13 permanecen parciales; P08 sin estudio de usuarios. iOS H04 nativo y validaciones nativas H05 pendientes. No declarar TalkBack/VoiceOver aprobados.
+- H06.03 documentado; H06.04 no iniciado.

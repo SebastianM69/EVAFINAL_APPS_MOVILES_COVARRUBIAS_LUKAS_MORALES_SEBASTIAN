@@ -185,6 +185,15 @@ Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 - P11 pgTAP focal previo en H06.01 exit 0 con cantidad de assertions no capturada; REST sigue pendiente. P07, P13 móvil, validaciones nativas H05 e iOS H04 siguen limitadas.
 - H06.02 parcial; H06.03 no iniciado.
 
+## Checkpoint H06.03 · Consolidación rendimiento, accesibilidad y periféricos
+
+**25-12-2026.** `main`; commit base H06.02 `89686ec695cd4a231230a2bfb2c1161dd1cba148`.
+
+- Rendimiento R9: se reutiliza el benchmark real existente H05.04; no se repitió la API. 5→1 requests y 2120→424 B (80 %), respuestas equivalentes; latencias del cliente Node, sin medir UI móvil.
+- Accesibilidad R6: se consolidan heurísticas y datos de contraste/targets/escalado/foco/roles; P07 parcial, P08 sin estudio de participantes. No se ejecutó TalkBack/VoiceOver completo.
+- Periféricos R7/F14/F15: se reutiliza evidencia física H03 y Android AVD H01/H02/H03; reportes identifican versiones, APK/Metro, permisos revocados/concedidos, QR/GPS y alternativas. No se repitieron pruebas aprobadas.
+- [Evidencia H06.03](evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt) preparada para H06.05; no es un README académico final. H06.04 no iniciado.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.

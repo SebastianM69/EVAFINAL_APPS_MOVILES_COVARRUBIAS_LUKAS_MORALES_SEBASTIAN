@@ -125,8 +125,8 @@ Los identificadores siguientes son internos. Las asociaciones con la rúbrica fa
 | F11 | API de información adicional | Mostrar datos útiles de un lugar y recomendaciones de eventos similares. Explicar fuente, autorización, límites y respuesta ante errores. | R8, R9 | P12, P13 |
 | F12 | Compartir evento | Desde la ficha de una actividad publicada, revisar y compartir por la hoja nativa solo título, descripción pública, fecha, hora y ubicación. Cancelar sin mutar el evento; excluir IDs privados, credenciales, datos personales, inscripciones y códigos QR. | R5, R6, R8 | P14 |
 | F13 | Seguridad automatizada y auditorías de accesibilidad periódicas | Verificar aislamiento, permisos y acceso premium; auditar roles, estados, foco, contraste y texto ampliado. Separar evidencia estática, automatizada y nativa; no declarar TalkBack/VoiceOver aprobados sin ejecución real. | R4–R6, R8 | P07, P11, P15; H05.07 y matriz H06.02 |
-| F14 | Periféricos | El titular usa la cámara para leer el QR de la inscripción y tiene una lista manual alternativa. Se propone GPS para sugerir la ubicación del campus. | R7 | P16, P22, P23 |
-| F15 | Uso de emuladores y depuración | Reproducir un problema, documentar diagnóstico, corrección y prueba de regresión. Registrar sistema, versión, dispositivo y compilación. | Resultado 1.5, R5–R9 | P17 |
+| F14 | Periféricos | El titular usa la cámara para leer el QR de la inscripción y tiene una lista manual alternativa. Se propone GPS para sugerir la ubicación del campus. | R7 | P16, P22, P23; evidencia H06.03 |
+| F15 | Uso de emuladores y depuración | Reproducir un problema, documentar diagnóstico, corrección y prueba de regresión. Registrar sistema, versión, dispositivo y compilación. | Resultado 1.5, R5–R9 | P17; evidencia H06.03 |
 | F16 | API REST autenticada · recomendación docente | Demostrar la sesión, las cuatro operaciones CRUD, la propiedad del evento y la restricción de publicación. Medir una mejora de las consultas. | R8, R9 | P03, P10, P11, P13, P15 |
 
 ### Decisiones de producto y pruebas
