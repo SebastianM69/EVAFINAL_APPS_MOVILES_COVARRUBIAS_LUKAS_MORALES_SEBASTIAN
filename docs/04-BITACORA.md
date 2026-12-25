@@ -194,6 +194,15 @@ Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 - Periféricos R7/F14/F15: se reutiliza evidencia física H03 y Android AVD H01/H02/H03; reportes identifican versiones, APK/Metro, permisos revocados/concedidos, QR/GPS y alternativas. No se repitieron pruebas aprobadas.
 - [Evidencia H06.03](evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt) preparada para H06.05; no es un README académico final. H06.04 no iniciado.
 
+## Checkpoint H06.04 · Evaluación académica R1–R9
+
+**25-12-2026.** `main`; commit base H06.03 `1b949ca27d03c5186a57390b61f5ac46799fb257`.
+
+- Se revisaron las ponderaciones provistas en el encargo y la matriz `docs/01`. Los PDF originales citados en `docs/01` no están en el repositorio; no se infieren condiciones adicionales ni puntajes.
+- R1–R9 se clasifican por evidencia demostrable en [evaluación H06.04](evidencias/h06/h06.04-evaluacion-rubrica.md); ninguna calificación oficial se asigna. R3 queda parcial porque la comparación final no se incorporó al README académico.
+- La matriz cubre F01–F16 y P01–P25, con F02/F09 marcados como excluidos por aclaración docente. Se preservan P11 REST, P07/P08, P13 móvil, validaciones nativas H05 e iOS H04 como pendientes.
+- README académico final aún no redactado; H06.05 requiere autorización. La posible obligación de informe Word/PDF separado queda como riesgo formal sin autorización docente para omitirlo.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.

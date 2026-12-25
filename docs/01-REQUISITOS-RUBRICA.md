@@ -38,6 +38,8 @@ El puntaje corresponde a la rúbrica recibida. Las pruebas, los componentes y lo
 
 La evaluación vale el 60 % de la nota final. La [decisión D04](02-DECISIONES-ARQUITECTURA.md) registra la alternativa autorizada a Ionic y Capacitor. Los criterios R1, R2 y R3 se demostrarán con arquitectura, patrones y comparación de tecnologías aplicados al mismo recorrido.
 
+La evaluación consolidada H06.04, con el nivel demostrable, evidencia y límites por indicador, está en [matriz R1–R9 y cobertura](evidencias/h06/h06.04-evaluacion-rubrica.md). No asigna puntajes oficiales.
+
 ## Trazabilidad H04 frente a R1–R9
 
 Los IDs y máximos son los de la rúbrica original de la tabla anterior; esta matriz no estima ni asigna puntajes. Separa la evidencia H04 de resultados anteriores y de plataformas no ejecutadas. Las correcciones de conflictos, rebase e HTTP 5xx están documentadas en [F01–F04](evidencias/h04/f01-f04-corrections.txt); los hallazgos P1 del diferencial se cerraron en [esta evidencia](evidencias/h04/review-p1-followups.txt); la Release SQLCipher raw sigue en [C03](evidencias/h04/c03-sqlcipher.txt).

@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coinciden. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H06.01 recuperó Docker/Supabase de forma operativa; el stack temporal está detenido y el aislamiento de red queda pendiente. P11 pgTAP focal PASS, REST del servicio pendiente por el guard de loopback; P07, P13 y validaciones nativas H05/iOS H04 siguen limitadas. H06.00 y la recuperación H06.01 completadas; H06.02 no iniciado.
+**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coinciden. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H06.01 recuperó Docker/Supabase de forma operativa; el stack temporal está detenido y el aislamiento de red queda pendiente. H06.02 consolidó la matriz F/P sin repetir suite; H06.03 consolidó evidencias R6/R7/R9; H06.04 evaluó R1–R9. P11 REST, P07/P08, P13 móvil y validaciones nativas H05/iOS H04 siguen limitadas. H06.05 no iniciado.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -13,11 +13,11 @@
 | H06.01 · Entorno Supabase y Docker | Recuperación operativa en scratch aislado | Postgres 17.12 y 4 migraciones; Auth/REST health HTTP 200; pgTAP focal exit 0; REST P11 queda pendiente por bind no-loopback. Stack temporal detenido; volúmenes preservados. |
 | H06.02 · Validación funcional consolidada | Consolidar F01–F13/P01–P15, reutilizar evidencia aprobada y ejecutar solo pendientes viables | Matriz con plataforma, método, resultado, evidencia y límite; REST P11 sigue loopback-pendiente y no se repite suite completa |
 | H06.03 · Rendimiento, accesibilidad y usabilidad | Consolidar medición P13 y evidencia accesible/periféricos ya existentes; complementar solo cuando se autorice y sea viable | H06.03 evidencia consolidada en `evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt`; P07/P08 y validaciones nativas siguen pendientes, sin afirmar aprobación de lectores |
-| H06.04 · Evaluación contra la rúbrica | Revisar R1–R9 y asociar cada criterio a evidencia | Matriz con estado, evidencia y límites; sin notas oficiales inventadas |
+| H06.04 · Evaluación contra la rúbrica | Revisar R1–R9 y asociar cada criterio a evidencia | Completado: matriz R1–R9, F01–F16, P01–P25 y contenidos README en `docs/evidencias/h06/h06.04-evaluacion-rubrica.md`; sin notas oficiales |
 | H06.05 · README académico integral | Redactar README como documento académico principal | Secciones académicas definidas en el encargo H06; referencias, diagramas, capturas y ejecución reproducible |
 | H06.06 · Auditoría y entrega definitiva | Revisar artefactos, seguridad y paquete final | Entrega instalable y documental con checksums/evidencias; sin secretos ni archivos accidentales |
 
-**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00/H06.01 cerradas con límites; H06.02 parcialmente consolidada, runtime loopback pendiente. No comenzar H06.03 sin autorización.
+**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00–H06.04 completadas dentro de su alcance y límites; no iniciar H06.05 sin autorización expresa.
 
 ## Decisión documental
 
@@ -49,7 +49,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Estado tras integración H05
 
-PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H06.01 recuperó servicios en stack temporal, ahora detenido; loopback y P11 REST pendientes. H06.00/H06.01 cerrados con limitación; H06.02 no iniciar sin autorización. No ejecutar workflows macOS.
+PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H06.01 recuperó servicios en stack temporal, ahora detenido; loopback y P11 REST pendientes. H06.02 matriz, H06.03 evidencia y H06.04 evaluación están documentadas. H06.05 no iniciado; no ejecutar workflows macOS.
 
 ## Trabajo transversal
 
