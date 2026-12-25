@@ -145,6 +145,16 @@
 - Jest focal: 7 suites/59 pruebas PASS. TypeScript, ESLint PASS. Contraste, áreas táctiles, escalado y roles se documentan en [evidencia/matriz](evidencias/h05/h05.06-seguridad-accesibilidad.txt).
 - P07 sigue parcial: TalkBack previo H01/H02 es limitado; no se ejecutó VoiceOver/TalkBack actual, prueba de locución/foco, pantalla bloqueada ni permisos/dispositivos. P11 sigue parcial por Docker `exec format error`, sin reparar/reintentar; ubicación inversa queda no verificada, sin investigar proveedor. Sin builds/CI/merge; H05.07 no iniciado.
 
+## Checkpoint H05.07 · Cierre consolidado H05.01–H05.06
+
+**25-12-2026.** Rama `h05/complementarias`, base verificada H05.06 `5a7ae718a66b8590e83fbfa654e1d04e815889da`. `main`/`origin/main` `fa8eb375996346c12f16a804135d2a4d9e3af8f7`.
+
+- Estado inicial limpio; `origin/h05/complementarias` coincidía con HEAD. Diferencial revisado para integración, secretos y artefactos. Se detectó una entrada duplicada del plugin `expo-calendar` en `app.json` y se retiró una; el JSON quedó parseable. No había archivos `.env`, claves privadas, bases o binarios de build en el diferencial ni coincidencias con patrones de secretos de alto riesgo.
+- Paquetes `expo-calendar` y `expo-notifications` ya pertenecen a los hitos H05.02/H05.03; H05.07 no añade ni modifica dependencias ni arquitectura.
+- Jest completo: 15 suites/115 pruebas PASS. TypeScript y ESLint PASS. [Matriz consolidada](evidencias/h05/h05.07-cierre.txt).
+- Se preservan límites: P11 pgTAP/REST sigue pendiente por Docker `exec format error`; P07 no aprueba TalkBack/VoiceOver completos; P13 end-to-end, pruebas nativas H05 e iOS nativo H04 continúan pendientes. No se repitieron builds ni pruebas nativas.
+- H05.07 consolidado; sin merge. H06 no iniciado.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.

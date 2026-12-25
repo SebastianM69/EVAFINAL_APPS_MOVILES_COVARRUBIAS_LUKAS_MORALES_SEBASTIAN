@@ -45,6 +45,13 @@
 - P07 continúa parcial. Evidencia Android previa de H01/H02 cubre tareas acotadas con Tab/Enter, texto al 135% y un recorrido TalkBack; no acredita el conjunto actual ni H05. No se probaron en dispositivo VoiceOver, locución actualizada, foco real, vista de bloqueo, hoja Share, calendario/cámara/ubicación/permisos.
 - P11 H05.01 sigue parcial: pgTAP y REST `h05_premium.test.sql`/`npm run test:h05:rest` pendientes por Docker `exec format error`. No se reparó/reintentó Docker. La transmisión de coordenadas por `Location.reverseGeocodeAsync` queda no verificada; no se investigó proveedor. Véase [matriz H05.06](evidencias/h05/h05.06-seguridad-accesibilidad.txt).
 
+## H05.07 · Cierre consolidado H05.01–H05.06
+
+- Validación final solicitada: suite Jest completa 15 suites/115 PASS; TypeScript y ESLint PASS. `app.json` parseado después de consolidar el plugin Expo Calendar.
+- Revisión `origin/main...h05/complementarias`: dependencias Expo Calendar/Notifications corresponden a H05.02/H05.03; se eliminó una entrada duplicada de `expo-calendar` en `app.json`. No se encontraron rutas de secretos, datos de bases, binarios de build ni patrones de credenciales de alto riesgo.
+- Los resultados detallados y la matriz F10–F13 están en [evidencia de cierre](evidencias/h05/h05.07-cierre.txt). No repite pruebas históricas ni afirma validación nativa.
+- Se conservan limitaciones: H05.01/P11 pgTAP/REST bloqueado por Docker; P07 parcial; P13 end-to-end, Share/calendario/permisos nativos H05 e iOS H04 pendientes. Sin merge ni inicio de H06.
+
 ## H04 Persistencia y recuperación · F01–F07 integrados en Android; iOS nativo pendiente
 
 **24-12-2026 · H04 autorizado (estado previo al merge); C02 7/7 y C03 7/7.** El código publicado en `h04/ci-maestro` hasta `e15e87c615` configura SQLCipher y separa cache/outbox por UID. P09/P10 reales pasaron en Android/REST aislado; G03/G04 locales pasaron. C03 verificó el archivo cifrado y el rechazo de SQLite sin clave; [evidencia raw](evidencias/h04/c03-sqlcipher.txt). La Release aprobada quedó reinstalada. H04 sigue sin fusionarse a `main`; C04–C07 se revisaron y documentaron.

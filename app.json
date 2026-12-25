@@ -55,13 +55,6 @@
           "writeOnlyAccess": false
         }
       ],
-      [
-        "expo-calendar",
-        {
-          "calendarPermission": "Agenda pide acceso al calendario cuando eliges añadir una actividad universitaria o importar un evento personal seleccionado.",
-          "writeOnlyAccess": false
-        }
-      ],
       "expo-asset"
     ]
   }
