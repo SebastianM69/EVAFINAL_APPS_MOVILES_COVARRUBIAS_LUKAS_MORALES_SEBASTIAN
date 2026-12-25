@@ -2,11 +2,11 @@
 
 **Alcance confirmado** · Aplicación móvil de actividades universitarias, talleres y charlas. Los resultados de la evaluación anterior no se heredan.
 
-## H05.01 · F10/P11 · verificación parcial; servicio bloqueado
+## H05.01 · F10/P11 · verificación parcial; REST P11 pendiente
 
 - Preferencias y resumen premium están implementados en `public.perfiles.preferencias` y `public.resumen_premium`; la función comprueba `public.permisos.premium` y RLS de asistencia.
 - Evidencia previa válida: `NODE_ENV=test npm run typecheck` PASS, `NODE_ENV=test npm run lint` PASS y Jest focal (`tests/profile.test.tsx`, `tests/screens.test.tsx`) PASS, 2 suites y 31/31 pruebas. No se repitieron porque el código no cambió.
-- pgTAP `h05_premium.test.sql` y REST (`npm run test:h05:rest`) no se ejecutaron. Tras corregir una plantilla ausente en la copia temporal, el arranque del contenedor DB aislado falló con `exec format error`; no hubo recursos H05 activos. No se hicieron más intentos.
+- Historial: el stack previo informó `exec format error`, pero no se halló en los logs conservados ni se reprodujo en H06.01; la causa no está confirmada. La prueba focal `h05_premium.test.sql` se invocó dos veces en una transacción sintética, ambas con exit 0; el CLI reportó “All tests successful”, sin conteo de assertions. El REST focal `npm run test:h05:rest` sigue pendiente: requiere `HostIp=127.0.0.1`, pero Docker publicó 0.0.0.0/[::]. El stack temporal fue detenido sin borrar volúmenes. [Evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 - No hubo runtime Android ni compilación nativa para H05.01. [Evidencia y límites](evidencias/h05/p11-preferencias-premium.txt). H05.02–H05.05 se registran aparte; H05.06 se documenta abajo.
 
 ## H05.02 · F03/P04 · recordatorios locales
@@ -43,7 +43,7 @@
 - Jest focal: `NODE_ENV=test npm test -- --runInBand tests/local-reminders.test.ts tests/calendar-ui.test.tsx tests/screens.test.tsx tests/attendance-control.test.tsx tests/profile.test.tsx tests/places-ui.test.tsx tests/event-share.test.tsx` · 7 suites/59 pruebas PASS. `NODE_ENV=test npm run typecheck` PASS; `NODE_ENV=test npm run lint` PASS.
 - Revisión estática de contraste sRGB: ink/white 14.71:1, muted/paper 6.46:1, blue/white 7.51:1, teal/white 6.68:1, red/paper 6.49:1, line/paper 3.39:1. Botones comparten mínimo 50 dp y campos 52 dp; no se encontraron overrides que deshabiliten el escalado nativo; la tarjeta de actividad se reordena sobre fontScale 1.3.
 - P07 continúa parcial. Evidencia Android previa de H01/H02 cubre tareas acotadas con Tab/Enter, texto al 135% y un recorrido TalkBack; no acredita el conjunto actual ni H05. No se probaron en dispositivo VoiceOver, locución actualizada, foco real, vista de bloqueo, hoja Share, calendario/cámara/ubicación/permisos.
-- P11 H05.01 sigue parcial: pgTAP y REST `h05_premium.test.sql`/`npm run test:h05:rest` pendientes por Docker `exec format error`. No se reparó/reintentó Docker. La transmisión de coordenadas por `Location.reverseGeocodeAsync` queda no verificada; no se investigó proveedor. Véase [matriz H05.06](evidencias/h05/h05.06-seguridad-accesibilidad.txt).
+- P11 H05.01 sigue parcial: pgTAP focal reportó exit 0 en H06.01; REST `npm run test:h05:rest` permanece pendiente porque el stack Docker publica 0.0.0.0/[::] y el script exige loopback. El bloqueo previo `exec format error` no se reprodujo y su causa no se confirmó. La transmisión de coordenadas por `Location.reverseGeocodeAsync` sigue sin verificar. Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
 
 ## H05.07 · Cierre consolidado H05.01–H05.06
 

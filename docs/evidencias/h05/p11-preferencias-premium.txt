@@ -17,4 +17,4 @@ Pruebas de servicio bloqueadas
 - No se ejecutó runtime Android ni compilación nativa. H01–H04 no se usaron ni modificaron; H05.02 no iniciado.
 - No se creó commit ni push porque los gates de servicio siguen sin validarse.
 
-Estado P11: PARCIAL. Jest, TypeScript y ESLint pasan con evidencia previa; pgTAP y REST no tienen resultado. No atribuir F10/P11 completo.
+Estado actualizado H06.01: pgTAP focal `h05_premium.test.sql` exit 0 / CLI “All tests successful”; cantidad de assertions no capturada. P11 REST sigue pendiente por la exigencia loopback de `scripts/h05-premium.mjs` frente al bind 0.0.0.0/[::] del stack Docker. Docker/DB/Auth/REST se recuperaron en un stack temporal, ahora detenido con volumen/config preservados. Véase [evidencia H06.01](../h06/h06.01-supabase-recovery.txt). P11 continúa parcial; no se declara F10/P11 completo.

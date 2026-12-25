@@ -163,6 +163,19 @@
 - README queda definido como documento académico principal futuro. H06.05 redactará el documento integral; la posible exigencia de informe independiente se conserva como observación formal, sin asumir aprobación docente.
 - Plan actualizado: H06.00 completo; H06.01–H06.06 requieren autorizaciones independientes. H06.01 no iniciado.
 
+## Checkpoint H06.01 · Recuperación operativa Supabase
+
+**25-12-2026.** Rama `main`, commit `c19bd29188aeb26e145296f8cdb0db00d0fcc4cd`; stack temporal separado de H01 y SGPP.
+
+- Docker 29.10.1 Linux amd64, WSL2 v2; Supabase CLI local 3.7.0. Config aislada `agenda-h05-h06-01-20261225` en `D:/Android/Temp/agenda-h06-01-20261225`; no se copió `.env` ni estado `.temp/.branches` de H01.
+- PostgreSQL 17.12 respondió `pg_isready`; 4 migraciones registradas. Auth health HTTP 200 y REST root HTTP 200. La prueba pgTAP focal se invocó dos veces antes de la orden de detener; ambas exit 0 y el CLI reportó “All tests successful”, sin conteo de assertions. No se repitió después.
+- El error histórico `exec format error` no aparece en los logs guardados del contenedor H01 (exited 0, alcanzó `database system is ready`) ni se reprodujo en el stack temporal. El origen permanece sin confirmar; no se repulled imagen ni reparó Docker.
+- Supabase Docker publica API/DB/SMTP en `0.0.0.0`/`[::]`. El script REST requiere loopback; P11 REST queda pendiente. No se modificó el script ni el firewall. H06.01 queda como **recuperación operativa conseguida, aislamiento de red pendiente**.
+- Por instrucción de cierre se ejecutó `docker stop` únicamente sobre los cinco contenedores temporales; quedaron `Exited (0)`. Se preservaron config y volúmenes, incluido `supabase_db_agenda-h06-01-20261225` y el antiguo `supabase_db_agenda-universitaria-h01`.
+- SGPP PostgreSQL y MongoDB permanecieron `Up (healthy)`; `sgpp_postgres_data` y `sgpp_mongodb_data` intactos. H06.02 no iniciado.
+
+Véase [evidencia H06.01](evidencias/h06/h06.01-supabase-recovery.txt).
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.

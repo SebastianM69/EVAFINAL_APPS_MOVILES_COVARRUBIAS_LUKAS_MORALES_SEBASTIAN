@@ -1,0 +1,28 @@
+# H06.01 · Recuperación controlada Supabase/Docker
+
+**Estado:** recuperación operativa conseguida; aislamiento de red pendiente. El stack temporal se detuvo al cierre, conservando volumen y configuración. No se inició H06.02.
+
+## Diagnóstico acreditado
+
+- Docker Desktop engine 29.10.1, Linux `x86_64/amd64`; WSL2 versión 2 (`docker-desktop` Running). La ruta host `D:/Docker/Data` existe; Docker informa `/var/lib/docker` como root interno Linux. No se cambió la ubicación ni se revirtió la migración.
+- Proyecto previo `supabase_agenda-universitaria-h01`: DB `public.ecr.aws/supabase/postgres:17.12.0.009`, local `linux/amd64`, estado previo `Exited (0)`. Sus logs guardados incluyen `database system is ready to accept connections`, sin el marcador `exec format error`. El manifiesto oficial consultado soporta `linux/amd64`. Por tanto, la causa histórica del error no quedó confirmada; no se atribuye a arquitectura ni se hizo pull/reparación.
+- Supabase CLI local `3.7.0`; configuración `supabase/config.jsonc`, Postgres major 17, API 54321, DB 54322, SMTP local 54324. `db.seed.enabled=false`.
+- Stack aislado en `D:/Android/Temp/agenda-h06-01-20261225`, `project_id=agenda-h05-h06-01-20261225`, network `agenda-h06-01-isolated-20261225`. Scratch copió config, migrations, tests y template de correo; no copió `.env`, `.temp`, `.branches` ni volúmenes H01.
+
+## Recuperación y comprobaciones observadas antes de detener
+
+- `supabase start --workdir ... --network-id agenda-h06-01-isolated-20261225 ...`: exit 0; no marcó `exec format error`.
+- PostgreSQL `pg_isready`: `accepting connections`; `current_database=postgres`, versión `17.12`; `supabase_migrations.schema_migrations`: 4 migraciones.
+- Auth `/auth/v1/health`: HTTP 200. REST `/rest/v1/`: HTTP 200 (root/OpenAPI; no se hizo una operación de tabla autenticada en H06.01).
+- La prueba focal existente `supabase/tests/database/h05_premium.test.sql` se invocó dos veces antes de la orden de detener el diagnóstico; ambas terminaron con exit 0 y el CLI reportó “All tests successful”. No se capturó cantidad de assertions. El archivo usa fixtures sintéticos en una transacción con `ROLLBACK`; no dejó filas de prueba permanentes. No se volvió a ejecutar después de la redirección.
+- P11 REST `npm run test:h05:rest` **no ejecutado**. El script exige que los puertos publicados tengan `HostIp=127.0.0.1`; el stack Docker observó bindings `0.0.0.0`/`[::]` en 54321, 54322 y 54324.
+
+## Aislamiento y protección de datos
+
+- Supabase CLI avisa que sus stacks Docker/Podman escuchan en todas las interfaces; solo el runtime nativo soporta escucha exclusivamente `127.0.0.1`. No hay clave/host bind válido en `config.jsonc`. No se modificó Windows Firewall ni se debilitó `scripts/h05-premium.mjs`; el aislamiento de red sigue pendiente.
+- Al detener el stack se usó `docker stop` únicamente sobre sus cinco contenedores (`supabase_db/rest/auth/kong/inbucket_agenda-h05-h06-01-20261225`). Todos quedaron `Exited (0)`. No se eliminaron contenedores, redes, volúmenes ni configuración.
+- `supabase_db_agenda-h05-h06-01-20261225` y el volumen anterior `supabase_db_agenda-universitaria-h01` permanecen. `sgpp-postgres-1` y `sgpp-mongodb-1` siguieron `Up (healthy)` en puertos 5433/27018; `sgpp_postgres_data` y `sgpp_mongodb_data` se conservaron.
+
+## Estado y siguiente decisión
+
+El error histórico `exec format error` no aparece en los logs guardados del contenedor H01 y no se reprodujo al iniciar el stack aislado; su causa sigue **no confirmada**. H06.01 alcanzó operación de Docker, Supabase, PostgreSQL, Auth y endpoint REST, pero queda **parcial** por la publicación no-loopback. No iniciar H06.02 hasta resolver la política de exposición con autorización explícita.

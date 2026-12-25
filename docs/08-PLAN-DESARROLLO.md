@@ -1,6 +1,6 @@
 # 08 · Orden de desarrollo y criterios de cierre
 
-**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coinciden. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H04 iOS nativo pendiente; H05.01/P11, P07, P13 móvil y validaciones nativas H05 mantienen las limitaciones de la [matriz de cierre](evidencias/h05/h05.07-cierre.txt). Jest completo 15/115, TypeScript, ESLint y diff-check PASS. H06.00 completado; H06.01 no iniciado.
+**Estado de hitos.** H01–H05 están integrados en `main` por PR #2, merge `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` coinciden. Se conservan `h04/ci-maestro` (`69e28ff2`) y `h05/complementarias` (`9c8c0cd0`). H06.01 recuperó Docker/Supabase de forma operativa; el stack temporal está detenido y el aislamiento de red queda pendiente. P11 pgTAP focal PASS, REST del servicio pendiente por el guard de loopback; P07, P13 y validaciones nativas H05/iOS H04 siguen limitadas. H06.00 y la recuperación H06.01 completadas; H06.02 no iniciado.
 
 | Hito | Qué se podrá hacer al cerrar | Prueba de salida |
 |---|---|---|
@@ -8,16 +8,16 @@
 | H02 · Reserva y espera | Consultar cupos, inscribirse, retirarse, gestionar la fila con ofertas de hasta una hora, recibir el aviso en la app y por correo, y acceder a Mi agenda | La prueba de dos solicitudes por el último cupo mantiene el aforo. Un retiro respeta el orden, los reintentos no duplican reservas y el buzón local recibe el aviso. Probar el límite de 30 minutos antes del inicio |
 | H03 · Asistencia y periféricos | Ver el QR personal, escanear desde la lista del evento, marcar manualmente y sugerir ubicación por GPS | No se registra asistencia doble ni de otro evento. La lista y la dirección manual funcionan sin los permisos de cámara y ubicación |
 | H04 · Persistencia y recuperación | Conservar agenda y ediciones sin red, reiniciar y sincronizar al reconectar | Una edición se publica como máximo una vez. La revocación de permisos y los conflictos se informan sin perder el borrador. El cambio de cuenta aísla datos |
-| H05 · Funciones complementarias | H05.01 preferencias/premium, H05.02 recordatorios F03/P04, H05.03 calendario F04/F05/F06, H05.04 API de lugares/recomendaciones F11, H05.05 compartir eventos F12, H05.06 seguridad y accesibilidad F13, H05.07 cierre consolidado | Jest completo 15 suites/115 PASS; TypeScript/ESLint PASS. P07 parcial; P11 pgTAP/REST bloqueado; P13 end-to-end y validaciones nativas H05/iOS H04 pendientes |
+| H05 · Funciones complementarias | H05.01 preferencias/premium, H05.02 recordatorios F03/P04, H05.03 calendario F04/F05/F06, H05.04 API de lugares/recomendaciones F11, H05.05 compartir eventos F12, H05.06 seguridad y accesibilidad F13, H05.07 cierre consolidado | Jest completo 15 suites/115 PASS; TypeScript/ESLint PASS. P07 parcial; P11 pgTAP focal exit 0, REST loopback pendiente; P13 end-to-end y validaciones nativas H05/iOS H04 pendientes |
 | H06.00 · Sincronización y cierre de H05 | Sincronizar `main`, confirmar la integración H05 y consolidar documentación/pending evidence | `HEAD == origin/main`; siete commits H05 integrados; ramas H04/H05 preservadas; documentación y `git diff --check` PASS |
-| H06.01 · Entorno Supabase y Docker | Recuperar el entorno local y habilitar pruebas de servicio faltantes | Health checks reproducibles; pgTAP/REST P11 completados sin afectar datos H01 |
+| H06.01 · Entorno Supabase y Docker | Recuperación operativa en scratch aislado | Postgres 17.12 y 4 migraciones; Auth/REST health HTTP 200; pgTAP focal exit 0; REST P11 queda pendiente por bind no-loopback. Stack temporal detenido; volúmenes preservados. |
 | H06.02 · Validación funcional consolidada | Ejecutar pruebas de sistema end-to-end aplicables a H01–H05 | Matriz por requisito con datos sintéticos, entorno, resultado y evidencia verificable |
 | H06.03 · Rendimiento, accesibilidad y usabilidad | Completar mediciones P13 y recorridos por plataforma | Métricas comparables; TalkBack/VoiceOver y permisos probados realmente, sin extrapolar mocks |
 | H06.04 · Evaluación contra la rúbrica | Revisar R1–R9 y asociar cada criterio a evidencia | Matriz con estado, evidencia y límites; sin notas oficiales inventadas |
 | H06.05 · README académico integral | Redactar README como documento académico principal | Secciones académicas definidas en el encargo H06; referencias, diagramas, capturas y ejecución reproducible |
 | H06.06 · Auditoría y entrega definitiva | Revisar artefactos, seguridad y paquete final | Entrega instalable y documental con checksums/evidencias; sin secretos ni archivos accidentales |
 
-**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00 está cerrada; no comenzar H06.01 sin nueva autorización.
+**Autorización por etapa.** Cada etapa H06.01–H06.06 se ejecuta de forma independiente, solo después de autorización expresa. H06.00 y recuperación H06.01 completadas; aislamiento de red pendiente. No comenzar H06.02 sin nueva autorización.
 
 ## Decisión documental
 
@@ -25,7 +25,7 @@ El README será el documento académico principal y sustituye el informe indepen
 
 ## Pendientes priorizados por impacto de rúbrica
 
-1. **P11 · seguridad/premium:** pgTAP y REST de RLS/RPC bloqueados por Docker; requiere recuperar entorno en H06.01.
+1. **P11 · seguridad/premium:** pgTAP focal reportó PASS; REST RLS/RPC permanece sin ejecutar porque la CLI Docker publica 0.0.0.0 y el smoke requiere loopback. Resolver el aislamiento aprobado en H06.02.
 2. **P07/P15 · accesibilidad y autorización:** cerrar recorridos nativos TalkBack/VoiceOver y validar permisos/roles en servicio.
 3. **P13 y nativo H05:** medir flujo móvil end-to-end; validar recordatorios, calendario y Share en dispositivos.
 4. **iOS H04:** completar validación nativa de SQLCipher, SecureStore, sesión y conflictos.
@@ -49,7 +49,7 @@ Usar una ficha de evento compartida. Un organizador gestiona sus propias activid
 
 ## Estado tras integración H05
 
-PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H04 iOS nativo, P11, P07, P13 y pruebas nativas H05 siguen pendientes. H06.00 cerrado; no iniciar H06.01 sin autorización. No ejecutar workflows macOS.
+PR #2 integró H05 mediante `cb3fbbec5a24692014720219e73bcac71a6db3e3`; local `main` y `origin/main` se sincronizaron. Se conservan `h04/ci-maestro` y `h05/complementarias` como respaldo. H06.01 recuperó servicios en stack temporal, ahora detenido; loopback y P11 REST pendientes. H06.00/H06.01 cerrados con limitación; H06.02 no iniciar sin autorización. No ejecutar workflows macOS.
 
 ## Trabajo transversal
 
