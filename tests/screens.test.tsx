@@ -342,6 +342,7 @@ test('P09: el detalle identifica cambios que aún no confirmó el servidor', asy
 test.each([{ ...organizer, organizador: false }, { ...organizer, id: 'otra' }])('P15: ficha pública de solo lectura para cuenta sin gestión', async account => {
   await render(<EventDetail item={event} account={account} reload={jest.fn()} />);
   expect(screen.getByText('B-204')).toBeVisible();
+  expect(button('Compartir evento')).toBeVisible();
   expect(screen.queryByRole('button', { name: /Editar|Cancelar|Eliminar|Publicar/i })).toBeNull();
   expect(button('Actualizar ficha')).toBeEnabled();
 });
@@ -362,6 +363,7 @@ test('P01: cancelar exige motivo y confirmación; no elimina la publicación', a
 
 test('P03: eliminar exige confirmación; volver no borra', async () => {
   await render(<EventDetail item={draft} account={organizer} reload={jest.fn()} />);
+  expect(screen.queryByRole('button', { name: 'Compartir evento' })).toBeNull();
   await press('Eliminar borrador');
   await press('Volver sin cambios');
   expect(removeDraft).not.toHaveBeenCalled();

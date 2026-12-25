@@ -1,0 +1,21 @@
+H05.05 · F12/P14 · Compartir eventos
+Fecha: 25-12-2026
+Rama: h05/complementarias
+Base: 92dc1b38c21e8eb9a6aba336c56e969c614caec0 (H05.04)
+
+Alcance implementado
+- Acción disponible solo para actividades publicadas en su ficha.
+- Vista previa local; al confirmar usa `Share.share` de React Native, sin nueva dependencia.
+- El mensaje se arma mediante whitelist: título, descripción pública, inicio y fin en hora `America/Santiago`, y ubicación (`lugar`/`sede`). `title` y `message` del payload contienen solo esos datos; no se añade URL.
+- No serializa ID del evento, organizador, asistentes, inscripción, QR, credenciales u otros datos personales. No llama almacenamiento, sincronización ni mutaciones del evento.
+
+Pruebas automatizadas
+- Comando: `NODE_ENV=test npm test -- --runInBand tests/event-share.test.tsx tests/screens.test.tsx`
+- Resultado observado: 2 suites, 34/34 pruebas PASS.
+- `tests/event-share.test.tsx`: texto exacto de la whitelist, exclusión de marcadores sintéticos privados, acción solo en publicado, vista previa antes del selector, cancelar sin abrir Share, respuesta `dismissedAction`, error genérico y objeto de evento sin cambios.
+- `tests/screens.test.tsx`: compartir visible en ficha publicada y ausente en borrador.
+- `NODE_ENV=test npm run typecheck`: PASS.
+- `NODE_ENV=test npm run lint`: PASS.
+
+Límite nativo
+`Share.share` está mockeado en Jest. No se abrió la hoja real del sistema, no se verificó un destino, entrega, cancelación nativa ni retorno desde otra app. P14 nativo sigue pendiente. No se ejecutó build Android/iOS ni GitHub Actions. No se reparó Docker. H05.01 P11 pgTAP/REST sigue pendiente por el error Docker ya documentado. H05.06 no iniciado; sin merge con `main`.

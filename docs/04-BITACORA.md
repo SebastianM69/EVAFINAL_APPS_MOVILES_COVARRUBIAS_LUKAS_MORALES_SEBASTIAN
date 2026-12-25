@@ -121,6 +121,16 @@
 - Open-Meteo: uso no comercial, cuota gratuita, logs de IP/URL, sin SLA; el proveedor está aislado, pero no hay proxy/cambio remoto. Nominatim se rechazó por sus restricciones públicas de cambio y cuota.
 - Docker no se reparó; P11 pgTAP/REST pendiente. H05.05 no iniciado; sin merge.
 
+## Checkpoint H05.05 · Compartir eventos
+
+**25-12-2026.** Rama `h05/complementarias`, basada en H05.04 `92dc1b38c21e8eb9a6aba336c56e969c614caec0`.
+
+- **F12:** desde el detalle de una actividad publicada se muestra una vista previa y la hoja nativa de React Native `Share`. El mensaje se construye con título, descripción pública, inicio/fin formateados en `America/Santiago` y ubicación (`lugar`/`sede`). No adjunta enlaces ni lee/serializa ID, organizador, asistentes, inscripción, QR, credenciales u otros datos personales.
+- **P14 automatizado:** `tests/event-share.test.tsx` cubre whitelist, exclusiones sintéticas, estado publicado, previsualización, cancelación antes del selector, respuesta `dismissedAction`, error nativo genérico y ausencia de mutación del evento. `tests/screens.test.tsx` cubre la acción en ficha publicada y su ausencia en borrador.
+- Jest focal: `NODE_ENV=test npm test -- --runInBand tests/event-share.test.tsx tests/screens.test.tsx` · 2 suites/34 pruebas PASS. `NODE_ENV=test npm run typecheck` PASS; `NODE_ENV=test npm run lint` PASS. [Evidencia P14](evidencias/h05/p14-compartir-eventos.txt).
+- La prueba nativa de `Share.share` usa un mock. No se abrió una hoja del sistema, no se eligió un destino ni se verificó entrega, cancelación real o retorno de una app externa. P14 nativo sigue pendiente; no hubo build Android/iOS.
+- Sin dependencias ni cambios de esquema, sincronización o H05.04. P11 pgTAP/REST continúa pendiente por el bloqueo Docker existente. No merge; H05.06 no iniciado.
+
 ## Checkpoint H01
 
 **23-12-2026 · Agenda universitaria 0.1.0 · Publicado en `main` hasta `9f8ec64`.** La [revisión del aforo y la accesibilidad](03-PLAN-PRUEBAS.md#aforo-y-accesibilidad-en-android) partió de `34ef710`. Se verificaron el [encabezado ampliado y el teclado al navegar con Tab](03-PLAN-PRUEBAS.md#navegación-con-tab-y-texto-ampliado). El correo de recuperación de H01 es distinto del aviso de oferta de H02. El nombre comercial, el estilo final y los datos de entrega siguen abiertos. El [plan completo](08-PLAN-DESARROLLO.md) mantiene el orden y los criterios de salida.
