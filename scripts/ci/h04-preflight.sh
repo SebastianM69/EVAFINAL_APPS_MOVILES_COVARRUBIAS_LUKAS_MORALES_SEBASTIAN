@@ -13,6 +13,8 @@ export DEVELOPER_DIR="/Applications/Xcode_27.2.app/Contents/Developer"
 export SUPABASE_EXPERIMENTAL_STACK_ENABLED=1
 export MAESTRO_VERSION=2.13.0
 export MAESTRO_DIR="$RUNNER_TEMP/maestro"
+MAESTRO_SHA256='ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff'
+MAESTRO_DOWNLOAD_DIR="$RUNNER_TEMP/maestro-install-$GITHUB_RUN_ID"
 
 ROOT="$GITHUB_WORKSPACE"
 REPORT_DIR="$RUNNER_TEMP/h04-g01"
@@ -50,6 +52,7 @@ cleanup() {
   if (( STACK_MAYBE_STARTED )); then
     "$SUPABASE" --workdir "$WORKDIR" stack stop --stack "$STACK_NAME" >"$LOG_DIR/stack-stop.log" 2>&1 || true
   fi
+  rm -rf "$MAESTRO_DOWNLOAD_DIR"
   if (( exit_code == 0 )); then
     record "cleanup: H04 native stack stopped; the single simulator shut down"
   else
@@ -82,6 +85,9 @@ record "node: $NODE_VERSION"
 record "npm: $(npm --version)"
 record "java: $(java -version 2>&1 | sed -n '1p')"
 record "cocoapods: $(pod --version)"
+command -v curl >/dev/null 2>&1 || fail "curl is required to fetch the pinned Maestro release"
+command -v unzip >/dev/null 2>&1 || fail "unzip is required to extract the pinned Maestro release"
+command -v shasum >/dev/null 2>&1 || fail "shasum is required to verify the pinned Maestro release"
 
 npm ci --no-audit --no-fund
 require_free_space "$(free_kib)" 7 after_npm_ci
@@ -90,15 +96,23 @@ SUPABASE_VERSION="$("$SUPABASE" --version 2>/dev/null)"
 [[ "$SUPABASE_VERSION" == *"3.7.0"* ]] || fail "expected Supabase CLI 3.7.0"
 record "supabase_cli: $SUPABASE_VERSION"
 
-set +e
-curl --fail --silent --show-error https://get.maestro.mobile.dev | bash >"$LOG_DIR/maestro-install.log" 2>&1
-MAESTRO_INSTALL_EXIT=$?
-set -e
-if (( MAESTRO_INSTALL_EXIT != 0 )); then
-  printf 'Failed command: MAESTRO_VERSION=%s curl --fail --silent --show-error https://get.maestro.mobile.dev | bash\nExit code: %s\nInstaller output (last 20 lines):\n' "$MAESTRO_VERSION" "$MAESTRO_INSTALL_EXIT" >&2
-  tail -n 20 "$LOG_DIR/maestro-install.log" >&2 || true
-  fail "Maestro 2.13.0 installer failed"
+MAESTRO_ARCHIVE="$MAESTRO_DOWNLOAD_DIR/maestro.zip"
+MAESTRO_URL="https://github.com/mobile-dev-inc/Maestro/releases/download/cli-$MAESTRO_VERSION/maestro.zip"
+mkdir -p "$MAESTRO_DOWNLOAD_DIR/unpack"
+curl --fail --silent --show-error --location "$MAESTRO_URL" --output "$MAESTRO_ARCHIVE" \
+  || fail "failed to download pinned Maestro $MAESTRO_VERSION archive"
+if ! printf '%s  %s\n' "$MAESTRO_SHA256" "$MAESTRO_ARCHIVE" | shasum -a 256 -c - >"$LOG_DIR/maestro-checksum.log" 2>&1; then
+  fail "Maestro $MAESTRO_VERSION archive checksum mismatch"
 fi
+record "maestro_release: cli-$MAESTRO_VERSION sha256=$MAESTRO_SHA256"
+unzip -tq "$MAESTRO_ARCHIVE" >"$LOG_DIR/maestro-archive-test.log" 2>&1 \
+  || fail "pinned Maestro archive is corrupt"
+unzip -q "$MAESTRO_ARCHIVE" -d "$MAESTRO_DOWNLOAD_DIR/unpack" \
+  || fail "failed to extract pinned Maestro archive"
+[[ -x "$MAESTRO_DOWNLOAD_DIR/unpack/maestro/bin/maestro" ]] \
+  || fail "pinned Maestro archive has no executable bin/maestro"
+mkdir -p "$MAESTRO_DIR"
+cp -R "$MAESTRO_DOWNLOAD_DIR/unpack/maestro/." "$MAESTRO_DIR/"
 export PATH="$MAESTRO_DIR/bin:$PATH"
 printf '%s\n' "$MAESTRO_DIR/bin" >> "$GITHUB_PATH"
 if MAESTRO_VERSION_OUTPUT="$(maestro --version 2>&1)"; then
@@ -108,9 +122,9 @@ else
   printf 'Failed command: maestro --version\nExit code: %s\nOriginal output: %s\n' "$MAESTRO_VERSION_EXIT" "$MAESTRO_VERSION_OUTPUT" >&2
   fail "Maestro CLI version command failed"
 fi
-if [[ "$MAESTRO_VERSION_OUTPUT" != *"2.13.0"* ]]; then
+if [[ "$MAESTRO_VERSION_OUTPUT" != *"$MAESTRO_VERSION"* ]]; then
   printf 'Command output: %s\n' "$MAESTRO_VERSION_OUTPUT" >&2
-  fail "Maestro 2.13.0 installation/version check failed"
+  fail "Maestro $MAESTRO_VERSION installation/version check failed"
 fi
 record "maestro: $MAESTRO_VERSION_OUTPUT"
 
