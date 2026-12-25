@@ -1,0 +1,16 @@
+# H04 · Correcciones F01–F04 · 2026-12-25
+
+## Reproducciones y resultados
+
+- **F01 — Conflicto sin snapshot.** Antes del fix, los tests demostraron que `retryConflict` dejaba el borrador en conflicto aun después de restaurar permisos y que `discardConflict` no eliminaba la operación tras la acción explícita. Fix: reencolar la operación existente sin alterar su kind/base si no hay snapshot; el descarte de una copia local exige confirmación destructiva y vuelve a la lista. Validado con dos tests del servicio y uno de pantalla.
+- **F02 — Rebase create.** Antes del fix, el rebase conservaba `kind=create` y volvía a intentar el POST. Fix: cuando hay snapshot del mismo propietario, el rebase actualiza la operación a `update` y fija la versión base del servidor; rechaza el snapshot de otro propietario. Validado con idempotencia, versión 3→4, conservación local y no-overwrite de owner ajeno.
+- **F03 — Errores HTTP.** El adaptador PostgREST lanzaba `PostgrestError` sin conservar el status HTTP. Fix: preservar `response.status`; tratar 408/429/5xx como transitorios, mantener la operación pendiente y permitir retry; 403 queda como permiso y 422 como rechazo de validación. Validado con HTTP 500, 503, 422 y la prueba del adaptador `updateEvent`.
+- **F04 — Maestro CI.** Sustituido el `curl | bash` no fijado por el ZIP `cli-2.13.0` de GitHub Releases. SHA-256 fijado: `ccc536679ed35e3a84b7e9e5c364f2371204c291fb331fec8c00e3e496dda5ff`; coincide con `checksums_sha256.txt` oficial. El script valida checksum antes de extraer/ejecutar, valida la ruta `maestro/bin/maestro` y conserva la comprobación de versión. `bash -n` pasó. No se descargó el ZIP ni se ejecutó el workflow macOS.
+
+## Entorno y validaciones
+
+- El shell heredaba `NODE_ENV=production`; el test runner sin override no exponía `React.act`. `NODE_ENV=test` expone `React.act` correctamente. `NODE_OPTIONS` contiene un preload, sin override de `NODE_ENV`; el modo de prueba funciona con y sin `NODE_OPTIONS`.
+- RNTL 14.1.1, React 19.3.0 y el peer `test-renderer` 1.3.3 están declarados, bloqueados e instalados. No se instalaron dependencias ni se cambiaron versiones productivas.
+- Smoke real de RNTL con un componente `Text`: PASS bajo `NODE_ENV=test`; el archivo temporal de smoke fue enviado a la Papelera.
+- Jest focal: 4 suites, 43/43 pruebas PASS (`offline-sync`, `screens`, `attendance-control`, `events-http-errors`).
+- `NODE_ENV=test npm run typecheck`: PASS. `NODE_ENV=test npm run lint`: PASS. No se repitieron build Android, SQLCipher ni pruebas físicas.

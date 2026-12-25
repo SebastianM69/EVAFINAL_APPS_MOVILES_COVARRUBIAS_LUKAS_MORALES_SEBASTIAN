@@ -40,7 +40,7 @@ La evaluación vale el 60 % de la nota final. La [decisión D04](02-DECISIONES-A
 
 ## Trazabilidad H04 frente a R1–R9
 
-Los IDs y máximos son los de la rúbrica original de la tabla anterior; esta matriz no estima ni asigna puntajes. Separa la evidencia H04 de resultados anteriores y de plataformas no ejecutadas.
+Los IDs y máximos son los de la rúbrica original de la tabla anterior; esta matriz no estima ni asigna puntajes. Separa la evidencia H04 de resultados anteriores y de plataformas no ejecutadas. Las correcciones de conflictos, rebase e HTTP 5xx están documentadas en [F01–F04](evidencias/h04/f01-f04-corrections.txt); los hallazgos P1 del diferencial se cerraron en [esta evidencia](evidencias/h04/review-p1-followups.txt); la Release SQLCipher raw sigue en [C03](evidencias/h04/c03-sqlcipher.txt).
 
 | R | Implementación verificable | Evidencia | Plataforma | Brecha actual |
 |---|---|---|---|---|
