@@ -11,29 +11,29 @@ Agenda universitaria es una aplicación móvil para publicar actividades del cam
 
 ## 02. Índice navegable
 
-1. [Presentación académica](#01-presentación-académica)
-2. [Índice navegable](#02-índice-navegable)
-3. [Introducción](#03-introducción)
-4. [Objetivos](#04-objetivos)
-5. [Alcance del proyecto](#05-alcance-del-proyecto)
-6. [Repositorio y organización](#06-repositorio-y-organización)
-7. [Stack tecnológico](#07-stack-tecnológico)
-8. [Comparación y justificación tecnológica](#08-comparación-y-justificación-tecnológica)
-9. [Arquitectura del sistema](#09-arquitectura-del-sistema)
-10. [Patrones de desarrollo](#10-patrones-de-desarrollo)
-11. [Modelo de datos](#11-modelo-de-datos)
-12. [Instalación y configuración](#12-instalación-y-configuración)
-13. [Ejecución del proyecto](#13-ejecución-del-proyecto)
-14. [Funcionalidades implementadas](#14-funcionalidades-implementadas)
-15. [Diseño visual e interacción](#15-diseño-visual-e-interacción)
-16. [Periféricos y capacidades nativas](#16-periféricos-y-capacidades-nativas)
-17. [Persistencia offline y sincronización](#17-persistencia-offline-y-sincronización)
-18. [Servicios web y API REST](#18-servicios-web-y-api-rest)
-19. [Seguridad y privacidad](#19-seguridad-y-privacidad)
-20. [Accesibilidad y usabilidad](#20-accesibilidad-y-usabilidad)
-21. [Pruebas y rendimiento](#21-pruebas-y-rendimiento)
-22. [Cumplimiento de la rúbrica y limitaciones](#22-cumplimiento-de-la-rúbrica-y-limitaciones)
-23. [Conclusiones y referencias](#23-conclusiones-y-referencias)
+1. [Presentación académica](#user-content-01-presentación-académica)
+2. [Índice navegable](#user-content-02-índice-navegable)
+3. [Introducción](#user-content-03-introducción)
+4. [Objetivos](#user-content-04-objetivos)
+5. [Alcance del proyecto](#user-content-05-alcance-del-proyecto)
+6. [Repositorio y organización](#user-content-06-repositorio-y-organización)
+7. [Stack tecnológico](#user-content-07-stack-tecnológico)
+8. [Comparación y justificación tecnológica](#user-content-08-comparación-y-justificación-tecnológica)
+9. [Arquitectura del sistema](#user-content-09-arquitectura-del-sistema)
+10. [Patrones de desarrollo](#user-content-10-patrones-de-desarrollo)
+11. [Modelo de datos](#user-content-11-modelo-de-datos)
+12. [Instalación y configuración](#user-content-12-instalación-y-configuración)
+13. [Ejecución del proyecto](#user-content-13-ejecución-del-proyecto)
+14. [Funcionalidades implementadas](#user-content-14-funcionalidades-implementadas)
+15. [Diseño visual e interacción](#user-content-15-diseño-visual-e-interacción)
+16. [Periféricos y capacidades nativas](#user-content-16-periféricos-y-capacidades-nativas)
+17. [Persistencia offline y sincronización](#user-content-17-persistencia-offline-y-sincronización)
+18. [Servicios web y API REST](#user-content-18-servicios-web-y-api-rest)
+19. [Seguridad y privacidad](#user-content-19-seguridad-y-privacidad)
+20. [Accesibilidad y usabilidad](#user-content-20-accesibilidad-y-usabilidad)
+21. [Pruebas y rendimiento](#user-content-21-pruebas-y-rendimiento)
+22. [Cumplimiento de la rúbrica y limitaciones](#user-content-22-cumplimiento-de-la-rúbrica-y-limitaciones)
+23. [Conclusiones y referencias](#user-content-23-conclusiones-y-referencias)
 
 ## 03. Introducción
 
@@ -283,7 +283,7 @@ erDiagram
 
 Las políticas RLS aplican junto con privilegios SQL. Las tablas `private` se revocan a los roles cliente; las funciones públicas controlan operaciones que necesitan atomicidad. Los tests SQL están en [`supabase/tests/database`](supabase/tests/database/).
 
-La persistencia del dispositivo no es parte del ER del servidor: SQLite crea `auth_storage`, `account_cache`, `event_cache` y `event_outbox`; sus claves de cuenta y evento incluyen el UID. Véase [persistencia offline](#17-persistencia-offline-y-sincronización).
+La persistencia del dispositivo no es parte del ER del servidor: SQLite crea `auth_storage`, `account_cache`, `event_cache` y `event_outbox`; sus claves de cuenta y evento incluyen el UID. Véase [persistencia offline](#user-content-17-persistencia-offline-y-sincronización).
 
 ## 12. Instalación y configuración
 
@@ -540,7 +540,7 @@ npm run test:asistencia
 npm run test:h05:rest
 ```
 
-Ejecuta los tests de servicio solo en un backend local y aislado, con datos sintéticos; no apuntes los scripts a producción ni a una base con datos de H01. `test:asistencia` requiere la prevalidación/stack exclusivo descrito en [P16/H03](docs/03-PLAN-PRUEBAS.md#h03-asistencia-y-periféricos). No copies al repositorio la salida completa del arranque Supabase, que puede incluir claves locales.
+Ejecuta los tests de servicio solo en un backend local y aislado, con datos sintéticos; no apuntes los scripts a producción ni a una base con datos de H01. `test:asistencia` requiere la prevalidación/stack exclusivo descrito en [P16/H03](docs/03-PLAN-PRUEBAS.md#user-content-h03-asistencia-y-periféricos). No copies al repositorio la salida completa del arranque Supabase, que puede incluir claves locales.
 
 `npm run build` ejecuta `expo export --platform android`: genera un bundle JavaScript para Android en `dist/`; **no** compila ni firma una APK.
 
@@ -581,7 +581,7 @@ Los nombres y ponderaciones de R1–R9 se conservan desde la instrucción y `doc
 | Indicador | Peso | Implementación y evidencia | Nivel demostrable en esta entrega | Complemento |
 |---|---:|---|---|---|
 | R1 · Fundamentos y arquitectura | 10 | Capas, flujo formulario→REST→agenda, SQLite/outbox y ER se explican con diagramas y enlaces a código real. H01–H04 aportan evidencia técnica. | **Acreditado documentalmente** para el alcance descrito; no implica evaluación docente. | [Decisiones](docs/02-DECISIONES-ARQUITECTURA.md), [contrato REST](docs/06-CONTRATO-REST.md), [flujo](docs/07-FLUJO-EVENTOS.md) |
-| R2 · Frameworks y patrones | 12 | Composición, props/callbacks, `useQuery`, `useSubmit`, validación Zod, servicios y outbox con fragmentos de código y pruebas. | **Acreditado documentalmente** en los ejemplos citados; los dobles no prueban comportamiento nativo. | [Patrones del README](#10-patrones-de-desarrollo), [H05.07](docs/evidencias/h05/h05.07-cierre.txt) |
+| R2 · Frameworks y patrones | 12 | Composición, props/callbacks, `useQuery`, `useSubmit`, validación Zod, servicios y outbox con fragmentos de código y pruebas. | **Acreditado documentalmente** en los ejemplos citados; los dobles no prueban comportamiento nativo. | [Patrones del README](#user-content-10-patrones-de-desarrollo), [H05.07](docs/evidencias/h05/h05.07-cierre.txt) |
 | R3 · Comparación tecnológica | 12 | Comparación cualitativa con criterios comunes React/Angular/Vue y React Native/Expo/Ionic/Capacitor; decisión autorizada D04. | **Acreditado documentalmente** como análisis comparativo; no se inventaron benchmarks ni se implementaron prototipos alternativos. | [D04 y antecedentes](docs/02-DECISIONES-ARQUITECTURA.md), [guion previo](docs/05-INFORME.md) |
 | R4 · Diseño visual | 12 | Paleta, tipografía, jerarquía, formularios, tarjetas y capturas reales H01–H04. Contraste medido en muestras seleccionadas. | **Parcialmente acreditado**: las capturas son históricas Android y no cubren una auditoría visual integral de la versión final/iOS. | [Capturas H01–H04](docs/evidencias/), [H06.03](docs/evidencias/h06/h06.03-rendimiento-accesibilidad-perifericos.txt) |
 | R5 · Interacción | 12 | CRUD, estados, inscripción, oferta, cancelación, asistencia, calendario, compartir y resolución de conflictos con estados/reintentos. | **Parcialmente acreditado**: algunas interacciones H05 dependen de mocks y no se probaron en el selector/OS real. | [Plan P01–P25](docs/03-PLAN-PRUEBAS.md) |

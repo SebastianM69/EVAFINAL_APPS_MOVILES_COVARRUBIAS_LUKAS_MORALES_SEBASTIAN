@@ -176,7 +176,7 @@ Revisión posterior al checkpoint `85fcac4`. Android 16 (36.1), 900 × 2000 px a
 ### Cuentas de demostración
 
 - **P11 · Identidad.** En la base de revisión se actualizaron los dos organizadores existentes. Se verificaron el nombre visible y el correo en el perfil y en Supabase Auth. Se conservaron identificadores, contraseñas, permisos y sesiones. No había actividades asociadas. La cuenta de Emilia Rojas no cambió.
-- **P11 y P15 · Ingreso y permisos.** En una instancia aislada se probaron el alta con el [script de demostración](../scripts/demo.mjs) y el cambio de los perfiles anteriores. Las mismas contraseñas sintéticas permitieron entrar con las [direcciones actuales](../README.md#preparar-y-probar-los-roles). En Android, [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) y [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) accedieron a **Mis eventos** y **Crear actividad**. La estudiante no recibió esas acciones. Se cerraron las tres sesiones. Las capturas anteriores conservan los nombres de sus respectivas pruebas.
+- **P11 y P15 · Ingreso y permisos.** En una instancia aislada se probaron el alta con el [script de demostración](../scripts/demo.mjs) y el cambio de los perfiles anteriores. Las mismas contraseñas sintéticas permitieron entrar con las [direcciones actuales](../README.md#user-content-12-instalación-y-configuración). En Android, [Lukas Covarrubias](evidencias/h01/interfaz/explorar-lukas.png) y [Sebastian Morales](evidencias/h01/interfaz/mis-eventos-sebastian.png) accedieron a **Mis eventos** y **Crear actividad**. La estudiante no recibió esas acciones. Se cerraron las tres sesiones. Las capturas anteriores conservan los nombres de sus respectivas pruebas.
 
 ### Editor de actividades
 
